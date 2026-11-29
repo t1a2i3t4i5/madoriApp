@@ -5,7 +5,7 @@ CLAUDE.md を整理した際に、アーキテクチャ各項と「生成ロジ�
 注意:
 - 以下は整理前の時点の記述で、古い版の値や「未実装」「PR2 以降」といった当時の予定を含む。現行の状態は CLAUDE.md を正とする。
 - スライシング木の土台（`src/core/tree.ts`・`tree.test.ts`・`layoutFloorTree`）は削除済み（スライシング木の PR2・PR3 は行わない）。下の `tree.ts` の記述は当時のもの。設計書の R-SPACE-40〜42 も欠番にした。
-- 過去の版の fixture（gen-v1〜v9）と移行検証（`*.archive.test.ts`・`npm run test:archive`）も削除した。必要なら git の履歴から取り出す。
+- 過去の版の fixture（gen-v3〜v9）と移行検証（`*.archive.test.ts`・`npm run test:archive`）も削除した。必要なら git の履歴から取り出す。
 
 ## アーキテクチャ（旧記述）
 
