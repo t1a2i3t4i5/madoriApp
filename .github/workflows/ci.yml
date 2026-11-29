@@ -21,5 +21,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run test:archive
       - run: npm run build

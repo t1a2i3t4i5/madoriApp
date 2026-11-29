@@ -9,8 +9,8 @@ import type { SamplesFile } from './fixtureSamples'
 
 /**
  * 計測系テストの標本（部分二階を総二階と同じ条件集合で）の記録 gen-v<GEN_VERSION>-samples.json が、ライブ生成と一致することの検査。
- * 通常の npm test には入れない（192条件近いグリッドを生成するので重い）。版を上げるときは npm run test:archive で確かめる。
- * 更新: UPDATE_GOLDEN=1 npm run test:archive（genVersion が同じまま中身が変わる更新は拒否。UPDATE_GOLDEN=force で許可）
+ * 通常の npm test で回す（グリッドを生成するので重い）。標本の鮮度（版の一致・生成との一致）を毎回担保する。
+ * 更新: UPDATE_GOLDEN=1 npx vitest run src/core/samples.test.ts（genVersion が同じまま中身が変わる更新は拒否。UPDATE_GOLDEN=force で許可）
  */
 const FILE = new URL(`./__fixtures__/gen-v${GEN_VERSION}-samples.json`, import.meta.url)
 

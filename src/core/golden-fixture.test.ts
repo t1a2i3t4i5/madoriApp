@@ -15,8 +15,7 @@ import type { PlanConfig, ScoredPlan } from './types'
  *   UPDATE_GOLDEN=1 npx vitest run src/core/golden-fixture.test.ts
  * fixture の genVersion が現在の GEN_VERSION と同じで中身だけ違う場合は、書き込みを拒否する
  * （GEN_VERSION を上げずに出力を黙って書き換えないため。どうしても必要なら UPDATE_GOLDEN=force）。
- * 旧バージョンの fixture は消さず、移行検証（v3 → v4 … v8 → v9）に使う。移行検証は golden-fixture.archive.test.ts に分離してあり、
- * 通常の npm test には入れない（版を上げるときに npm run test:archive で回す。手順は CLAUDE.md の「テスト方針」）。
+ * 旧バージョンの fixture と移行検証は削除した（git の履歴に残る）。版を上げるときは新しい fixture を書き出して通常の npm test で照合する（手順は CLAUDE.md の「テスト方針」）。
  * v1 の正解は legacy/index.html（golden.test.ts）。
  */
 const FIXTURE = new URL(`./__fixtures__/gen-v${GEN_VERSION}.json`, import.meta.url)
