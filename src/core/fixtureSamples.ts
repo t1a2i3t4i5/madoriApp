@@ -6,7 +6,7 @@
  * - 総二階・平屋のグリッド: `gen-v<GEN_VERSION>.json` の grid
  * - 部分二階のグリッド（24〜40坪の5条件）: `gen-v<GEN_VERSION>-partial.json` の grid
  * - 部分二階のグリッド（総二階と同じ条件集合 × story: 'partial'。chokka・similarity の標本）: `gen-v<GEN_VERSION>-samples.json`
- *   （`samples.archive.test.ts` が生成と一致を検査する。更新は UPDATE_GOLDEN=1 npm run test:archive）
+ *   （`samples.test.ts` が生成と一致を検査する。更新は UPDATE_GOLDEN=1 npx vitest run src/core/samples.test.ts）
  *
  * 計測側が見るのは版の一致だけ。生成が変われば golden-fixture が落ちる。各テストは `genVersion` が GEN_VERSION と一致することを検査する
  */
@@ -37,7 +37,7 @@ export function loadGrid(name: string, pick: (json: { genVersion: number; grid?:
   try {
     text = readFileSync(url(name), 'utf8')
   } catch (e) {
-    throw new Error(`${name} を読み込めません。UPDATE_GOLDEN=1 npm run test:archive で書き出してください（${e instanceof Error ? e.message : String(e)}）`)
+    throw new Error(`${name} を読み込めません。UPDATE_GOLDEN=1 npx vitest run src/core/samples.test.ts で書き出してください（${e instanceof Error ? e.message : String(e)}）`)
   }
   const json = JSON.parse(text) as { genVersion: number; grid?: Record<string, string[]>; gridPartAlt?: Record<string, string[]> }
   const grid = pick(json) ?? {}

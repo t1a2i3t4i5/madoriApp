@@ -128,7 +128,7 @@ describe('収納率の退行防止（人気6条件 × 6 seed、feasibility グ�
   })
 
   it('グリッド（fixture と同じ条件）: 収納率の中央値 ≥ 8%。洗面の最大面積超過は実測（91室／240案）以下', () => {
-    // fixture（gen-v9.json）の提示案の planKey から組み直す（ライブ生成しない）
+    // fixture の提示案の planKey から組み直す（ライブ生成しない）
     expect(gridFullSample().genVersion).toBe(GEN_VERSION)
     const grid: number[] = []
     let washOver = 0

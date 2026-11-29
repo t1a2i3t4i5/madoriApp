@@ -16,7 +16,7 @@ export const CONDITIONS: { name: string; cfg: PlanConfig }[] = [
   { name: '34坪/平屋/ランドリー+書斎', cfg: { ...base, area: 34, floors: 1, rooms: 4, feats: ['laundry', 'study', 'kitchenFace'] } },
 ]
 
-/** 部分二階の条件セット（gen-v4-partial fixture・不変条件テストで共有）。先頭3件が人気条件 */
+/** 部分二階の条件セット（fixture・不変条件テストで共有）。先頭3件が人気条件 */
 export const PARTIAL_CONDITIONS: { name: string; cfg: PlanConfig }[] = [
   { name: '部分二階: 30坪/個室3', cfg: { ...base, area: 30, floors: 2, rooms: 3, feats: ['kitchenFace', 'wic'], story: 'partial' } },
   { name: '部分二階: 35坪/個室4', cfg: { ...base, area: 35, floors: 2, rooms: 4, feats: ['kitchenFace', 'wic'], story: 'partial' } },

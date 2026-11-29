@@ -300,7 +300,7 @@ const DIR = { W: '西', E: '東' } as const
 
 /**
  * 敷地の解説文（R-TEXT-02: 当てはまる事実だけ。PR3）。`explainPlan` とは別関数
- * （explainPlan の出力は gen-v8-partial.json の fixture に入っているので、ここに文を足さない）。
+ * （explainPlan の出力は fixture に入っているので、ここに文を足さない）。
  * 洗濯の1文（`laundryClause`。R-TEXT-11）は含めない（laundry.ts が siteLayout を使うので、site.ts から参照すると循環する）。
  * 洗濯の文まで含めた敷地の文は `siteText.ts` の `explainSite`。書くことがなければ空文字
  */
