@@ -1,6 +1,6 @@
 import type { Plan, PlanConfig, Room } from './types'
 
-/** テスト用の入力条件セット（generate / golden / invariants で共有） */
+/** テスト用の入力条件セット（generate / golden 等で共有） */
 const base = { parking: 2, garden: 1 }
 
 export const CONDITIONS: { name: string; cfg: PlanConfig }[] = [
@@ -71,7 +71,7 @@ export function defined<T>(v: T | null | undefined, what = '値'): T {
 }
 
 /**
- * validatePlan とは独立した検証用の部品（invariants / enumerate のテストで共有）。
+ * validatePlan とは独立した検証用の部品（enumerate 等のテストで共有）。
  * validator 自身のバグで不正なプランが素通りしないよう、同じ関数（touchesOuterWall など）は使わず、
  * セル塗りと素朴な座標比較で確かめる。
  */

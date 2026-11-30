@@ -50,7 +50,8 @@ const legacy = loadLegacyCore()
 const copy = (cfg: PlanConfig): PlanConfig => ({ ...cfg, feats: [...cfg.feats] })
 
 describe('legacy との比較（planName / planTags / feasibility）', () => {
-  for (const { name, cfg } of [...CONDITIONS, ...BOUNDARY]) {
+  // BOUNDARY（0案の条件）は案が出ず空振りになるので、照合は CONDITIONS だけ
+  for (const { name, cfg } of CONDITIONS) {
     it(`${name}: planName / planTags が legacy と一致`, () => {
       for (const seed of SEEDS.slice(0, 2)) {
         for (const p of generatePlans(copy(cfg), seed)) {

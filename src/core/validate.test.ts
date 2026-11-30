@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { ArchId, Plan, Room, RoomType, Variant } from './types'
 import { wetViolations, validatePlan, shortSideViolations } from './validate'
 import { candidatePool } from './generate'
-import { MIN_SHORT } from './rooms'
+import { MIN_SHORT, ROOM } from './rooms'
 import { buildPlan } from './archetypes'
 import { footprintList } from './slicing'
-import { CONDITIONS, defined } from './testing'
+import { CONDITIONS, LIVING, defined } from './testing'
 
 function room(type: RoomType, x: number, y: number, w = 4, h = 4): Room {
   return { type, name: type, x, y, w, h, area: w * h, target: w * h, minArea: 8 }
@@ -123,5 +123,11 @@ describe('shortSideViolations（最小の短辺）', () => {
     expect(shortSideViolations([at('kitchen', 2, 12)])).toHaveLength(1)
     expect(shortSideViolations([at('kitchen', 3, 12)])).toEqual([])
     expect(shortSideViolations([at('pantry', 2, 12)])).toEqual([])
+  })
+})
+
+describe('testing.ts の独立定義', () => {
+  it('居室の定義が rooms.ts の ROOM カテゴリと矛盾しない（独立定義のずれ検出）', () => {
+    for (const t of LIVING) expect(['living', 'bed']).toContain(ROOM[t as keyof typeof ROOM].cat)
   })
 })

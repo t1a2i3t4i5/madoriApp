@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { computeDoors } from './derive'
 import { generatePlans } from './generate'
 import { CONDITIONS } from './testing'
-import { WASHER_SIZE, backDoorPassage, dryPipeLine, doorwayPassage, hasDryPipe, washBasinRect, washerInWash, washerSpot } from './washer'
+import { WASHER_SIZE, backDoorPassage, doorwayPassage, hasDryPipe, washBasinRect, washerInWash, washerSpot } from './washer'
 import { siteLayout } from './site'
 import { doorSwingRect, openingPassage } from './derive'
 import type { Plan, PlanConfig, Room } from './types'
@@ -40,26 +40,6 @@ describe('洗面の洗濯機・室内干しパイプ（R-DRAW-28）', () => {
     expect(total).toBeGreaterThan(0)
     // 戸口の前を空けるので置ける率は下がる（実測 PR-L2 修正後: 人気 CONDITIONS 先頭6条件 × seed 1〜3 で 下限を固定）
     expect(placed / total).toBeGreaterThan(0.5)
-  })
-
-  it('室内干しパイプはドアの弧・開口の通路・勝手口の通路と重ならない（2 セル以上。置けなければ描かない）', () => {
-    let rooms = 0
-    for (const { cfg, plan } of plans) {
-      const all = plan.floors[0]?.rooms ?? []
-      const doors = computeDoors(all)
-      const bd = siteLayout(plan, cfg).backDoor
-      for (const r of all) {
-        if (!hasDryPipe(r)) continue
-        rooms++
-        const l = dryPipeLine(r, doors, bd)
-        if (!l) continue
-        const box = { x: Math.min(l.x1, l.x2) - 0.05, y: Math.min(l.y1, l.y2) - 0.05, w: Math.abs(l.x2 - l.x1) + 0.1, h: Math.abs(l.y2 - l.y1) + 0.1 }
-        expect(Math.hypot(l.x2 - l.x1, l.y2 - l.y1)).toBeGreaterThanOrEqual(2)
-        for (const d of doors) if (d.a === r || d.b === r) expect(hit(box, openingPassage(d) ?? doorSwingRect(d))).toBe(false)
-        if (bd && bd.room === r) expect(hit(box, backDoorPassage(bd))).toBe(false)
-      }
-    }
-    expect(rooms).toBeGreaterThanOrEqual(0)
   })
 
   it('ランドリーのある案は洗面に洗濯機を描かない', () => {

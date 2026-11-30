@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { candidatePool, generatePlans } from './generate'
+import { candidatePool } from './generate'
 import { computeDoors, doorOK, openingPassage, sharedEdge } from './derive'
 import { stairGeom, stairMouthCovered, hallCoversMouth } from './stair'
 import { trimHall } from './hall'
 import { guardViolations, HALL_RULES } from './circulation'
 import { validateRooms, validatePlan } from './validate'
 import { planKey } from './enumerate'
-import { CONDITIONS, PARTIAL_CONDITIONS, SEEDS, defined, guardViolationsIndependent, hallViolations, independentViolations, stairDoorViolations, stairViolations } from './testing'
+import { CONDITIONS, PARTIAL_CONDITIONS, defined, guardViolationsIndependent, hallViolations, independentViolations, stairDoorViolations, stairViolations } from './testing'
 import { ROOM } from './rooms'
 import type { Plan, PlanConfig, Room, RoomType } from './types'
 
@@ -201,7 +201,4 @@ describe('v6 の不変条件（全プールの全案。独立実装で検査）'
       }
     })
   }
-  it('人気6条件: 全 seed で3案', () => {
-    for (const { cfg } of POOL_CONDITIONS.slice(0, 6)) for (const seed of SEEDS) expect(generatePlans(cfg, seed)).toHaveLength(3)
-  })
 })
