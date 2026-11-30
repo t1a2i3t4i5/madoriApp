@@ -23,7 +23,10 @@ describe('enumeratePlans（候補プール）', () => {
         }
       }
     })
+  }
 
+  // BOUNDARY（0案の条件）は候補が空で空振りになるので、独立検証は CONDITIONS だけ
+  for (const { name, cfg } of CONDITIONS) {
     it(`${name}: 全件 独立検証を通過・sig 重複なし・key 重複なし・スコア降順・再現性`, () => {
       const all = enumeratePlans(cfg)
       for (const p of all) expect(independentViolations(p), planKey(p)).toEqual([])

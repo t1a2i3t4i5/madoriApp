@@ -7,11 +7,6 @@ function room(type: RoomType, x: number): Room {
 }
 
 describe('doorOK', () => {
-  it('玄関-浴室はドアを付けない（引数の順序によらない）', () => {
-    expect(doorOK(room('entry', 0), room('bath', 4))).toBe(false)
-    expect(doorOK(room('bath', 0), room('entry', 4))).toBe(false)
-  })
-
   it('NO_DOOR の全ペアが両順序で false', () => {
     for (const [a, b] of NO_DOOR_PAIRS) {
       expect(doorOK(room(a, 0), room(b, 4)), `${a}-${b}`).toBe(false)
@@ -24,11 +19,6 @@ describe('doorOK', () => {
       expect(doorOK(room(a, 0), room(b, 4)), `${a}-${b}`).toBe(true)
       expect(doorOK(room(b, 0), room(a, 4)), `${b}-${a}`).toBe(true)
     }
-  })
-
-  it('浴室-LDK はドアを付けない（両順序・固定の期待値）', () => {
-    expect(doorOK(room('bath', 0), room('ldk', 4))).toBe(false)
-    expect(doorOK(room('ldk', 0), room('bath', 4))).toBe(false)
   })
 
   it('NO_DOOR の主要ペアは表に依存せず両順序で false', () => {
@@ -49,11 +39,6 @@ describe('doorOK', () => {
       expect(doorOK(room('bath', 0), room(t, 4)), `bath-${t}`).toBe(false)
       expect(doorOK(room(t, 0), room('bath', 4)), `${t}-bath`).toBe(false)
     }
-  })
-
-  it('階段-トイレはドアを付けない（両順序）', () => {
-    expect(doorOK(room('stair', 0), room('wc', 4))).toBe(false)
-    expect(doorOK(room('wc', 0), room('stair', 4))).toBe(false)
   })
 
   it('定義の全エントリが正規形（pairKey と一致する形）であること', () => {
