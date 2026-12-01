@@ -6,6 +6,13 @@ import { CONDITIONS } from './testing'
 import type { Room } from './types'
 
 const EPS = 1e-9
+// 同じ階の computeDoors は複数のテストで使うので、階（rooms 配列）ごとに1回だけ計算する（候補プールはキャッシュされ、同じ配列を返す）
+const doorsMemo = new WeakMap<Room[], ReturnType<typeof computeDoors>>()
+const doorsOf = (rooms: Room[]) => {
+  let d = doorsMemo.get(rooms)
+  if (!d) doorsMemo.set(rooms, (d = computeDoors(rooms)))
+  return d
+}
 const inside = (s: { x: number; y: number; w: number; h: number }, r: Room) =>
   s.x >= r.x - EPS && s.y >= r.y - EPS && s.x + s.w <= r.x + r.w + EPS && s.y + s.h <= r.y + r.h + EPS
 
@@ -17,7 +24,7 @@ describe('ドアの開き形状（全条件・全候補・全階）', () => {
       let entries = 0
       for (const p of candidatePool(cfg)) {
         for (const fl of p.floors) {
-          for (const d of computeDoors(fl.rooms)) {
+          for (const d of doorsOf(fl.rooms)) {
             doors++
             const s = d.swing
             const room = s.opens === 'a' ? d.a : d.b
@@ -73,7 +80,7 @@ describe('ドアの開き形状（全条件・全候補・全階）', () => {
       for (const p of candidatePool(cfg)) {
         for (const fl of p.floors) {
           floors++
-          const ds = computeDoors(fl.rooms)
+          const ds = doorsOf(fl.rooms)
           let ov = false
           // 開口（kind 'open'。階段とホール・玄関・土間・LDK、ホールどうし）は弧がない（矩形の幅・高さ 0）ので対象外
           const arcs = ds.filter((d) => d.kind !== 'open')
@@ -121,7 +128,7 @@ describe('ドアの開き形状（全条件・全候補・全階）', () => {
     {
       for (const p of candidatePool(cfg)) {
         for (const fl of p.floors) {
-          for (const d of computeDoors(fl.rooms)) {
+          for (const d of doorsOf(fl.rooms)) {
             n++
             if (d.kind === 'fold') {
               // 折れ戸（付属収納）は弧を描かない: swing.rect は共有辺に沿う薄い矩形（厚み 0.3）

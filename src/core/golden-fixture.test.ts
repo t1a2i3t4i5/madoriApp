@@ -6,7 +6,7 @@ import { GEN_VERSION, candidatePool, generatePlans } from './generate'
 import { feasibility } from './program'
 import { planName, planTags } from './describe'
 import { planKey } from './enumerate'
-import { BOUNDARY, CONDITIONS, PARTIAL_CONDITIONS, SEEDS, chokkaRate, fullWidthHall2F, hallRatioIndependent, quantile, stairViolations } from './testing'
+import { BOUNDARY, CONDITIONS, PARTIAL_CONDITIONS, SEEDS, fullWidthHall2F, hallRatioIndependent, quantile, stairViolations } from './testing'
 import type { PlanConfig, ScoredPlan } from './types'
 
 /**
@@ -129,7 +129,7 @@ describe(`gen-v${GEN_VERSION} スナップショット`, () => {
   })
 
   // 退行防止の指標（hall-stair-spec §10.3）。しきい値は GEN_VERSION 6 の実測（括弧内）に余裕を持たせた値
-  describe('退行防止の指標（v6 の廊下率・LDK・階段、v8 の直下率）', () => {
+  describe('退行防止の指標（v6 の廊下率・LDK・階段。直下率は chokka.test.ts）', () => {
     const pct = (xs: readonly number[]) => xs.map((x) => x * 100)
     it('グリッド（総二階・平屋 seed 1 の提示案）: 廊下率の中央値 ≤ 8.5%（GEN_VERSION 9 の実測 8.3。v8 は 8.1、寄せの前は 7.9。選抜の変更による標本の入れ替わり）、8%以下の案 ≥ 40%（実測 44.0%。v8 は 47.8%。v6 は 54.1%）', () => {
       const hall = pct(gridPlans.map(hallRatioIndependent))
@@ -137,12 +137,9 @@ describe(`gen-v${GEN_VERSION} スナップショット`, () => {
       expect(quantile(hall, 0.5)).toBeLessThanOrEqual(8.5)
       expect(hall.filter((h) => h <= 8).length / hall.length).toBeGreaterThanOrEqual(0.40)
     })
-    it('グリッド2階建て: 直下率の中央値 ≥ 52%（GEN_VERSION 9 の実測 56.0%。v8 は 54.4%、v7 は 47.5%）、40%未満の案 ≤ 10%（実測 4.3%。v8 は 8.6%、v7 は 18.3%）、1Fの LDK 面積の中央値 ≥ 90 セル²（v5 の値。実測 104）', () => {
+    it('グリッド2階建て: 1Fの LDK 面積の中央値 ≥ 90 セル²（v5 の値。実測 104）。直下率は chokka.test.ts が同じ標本で守る', () => {
       const two = gridPlans.filter((p) => p.floors.length === 2)
       expect(two.length).toBeGreaterThan(80)
-      const rates = pct(two.map(chokkaRate))
-      expect(quantile(rates, 0.5)).toBeGreaterThanOrEqual(52)
-      expect(rates.filter((r) => r < 40).length / rates.length).toBeLessThanOrEqual(0.10)
       expect(quantile(two.map((p) => p.floors[0]?.rooms.find((r) => r.type === 'ldk')?.area ?? 0), 0.5)).toBeGreaterThanOrEqual(90)
     })
     it('グリッドの提示案: 階段の矩形が上下で一致し、4×5 / 4×6 の折り返しのみ（4×4 はゼロ）。3案が出る条件は 69 以上', () => {
@@ -152,13 +149,12 @@ describe(`gen-v${GEN_VERSION} スナップショット`, () => {
       expect([...sizes].sort()).toEqual(['4x5', '4x6'])
       expect(Object.keys(now.grid).filter((k) => now.grid[k]?.length === 3).length).toBeGreaterThanOrEqual(69)
     })
-    it('人気6条件 × 6 seed: 廊下率の中央値 ≤ 12.0%（GEN_VERSION 10 の実測 11.9。玄関ホールを廊下率に数える R-SPACE-46。v9 は 10.7）、2F の全幅ホールの案 ≤ 45%（実測 16.7%）、直下率の中央値 ≥ 55%（GEN_VERSION 10 の実測 60.2%。v8 は 55.6%、v7 は 55.9%。個室収納を減らさない条件を足す前は 58.8%）', () => {
+    it('人気6条件 × 6 seed: 廊下率の中央値 ≤ 12.0%（GEN_VERSION 10 の実測 11.9。玄関ホールを廊下率に数える R-SPACE-46。v9 は 10.7）、2F の全幅ホールの案 ≤ 45%（実測 16.7%）。直下率は chokka.test.ts が同じ標本で守る', () => {
       const plans = [...CONDITIONS.slice(0, 3), ...PARTIAL_CONDITIONS.slice(0, 3)].flatMap(({ cfg }) => SEEDS.flatMap((s) => generatePlans(copy(cfg), s)))
       expect(plans).toHaveLength(6 * SEEDS.length * 3)
       expect(quantile(pct(plans.map(hallRatioIndependent)), 0.5)).toBeLessThanOrEqual(12.0)
       const two = plans.filter((p) => p.floors.length === 2)
       expect(two.filter(fullWidthHall2F).length / two.length).toBeLessThanOrEqual(0.45)
-      expect(quantile(pct(two.map(chokkaRate)), 0.5)).toBeGreaterThanOrEqual(55)
     })
   })
 })

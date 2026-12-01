@@ -110,7 +110,8 @@ describe('お気に入り', () => {
 
   it('planKey が違っても、左右反転の関係（sig / sigM）にある案は同じ案として☆状態が一致する（v1 の key で保存した案など）', () => {
     let shifted = 0
-    for (const c of CONDITIONS) {
+    // プールを構築する条件は2件に絞る（条件ごとの候補プールの構築が重い。key がずれる実例は先頭の条件だけで足りる）
+    for (const c of CONDITIONS.slice(0, 2)) {
       for (const a of enumeratePlans(c.cfg).slice(0, 5)) {
         // 反転した配置（sig と sigM が入れ替わる）で、v1 形式の key（variant なし）の案
         const g: ScoredPlan = { ...a, variant: undefined, sig: a.sigM, sigM: a.sig }

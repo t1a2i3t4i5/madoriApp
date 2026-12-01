@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { chokkaBreakdown, chokkaRate } from './chokka'
 import { GEN_VERSION, generatePlans } from './generate'
-import { gridFullSample, gridPartAltSample } from './fixtureSamples'
+import { gridFullSample, gridPartSample } from './fixtureSamples'
 import { ROOM } from './rooms'
 import { CONDITIONS, PARTIAL_CONDITIONS, SEEDS, chokkaRate as chokkaRateIndependent, quantile } from './testing'
 import type { Plan, Room, RoomType } from './types'
@@ -39,7 +39,7 @@ describe('chokkaRate / chokkaBreakdown: 小さな手計算の例', () => {
   })
 })
 
-/** 提示案の標本。人気6＝CONDITIONS の先頭3件＋PARTIAL_CONDITIONS の先頭3件 × SEEDS（108案、うち2階建て90案）。グリッド＝feasibility グリッド × seed 1 の2階建て */
+/** 提示案の標本。人気6＝CONDITIONS の先頭3件＋PARTIAL_CONDITIONS の先頭3件 × SEEDS（108案、うち2階建て90案）。グリッド＝feasibility グリッド × seed 1 の2階建て（総二階は gen-v10.json の93案、部分二階は gen-v10-partial.json の132案） */
 const popular: Plan[] = []
 let gridFull: Plan[] = []
 let gridPart: Plan[] = []
@@ -52,14 +52,14 @@ function build() {
   }
   // グリッドは fixture の提示案の planKey から組み直す（ライブ生成しない）。総二階は 2階建ての条件だけ
   gridFull = gridFullSample().groups.filter((g) => g.every((p) => p.floors.length === 2)).flat()
-  gridPart = gridPartAltSample().plans
+  gridPart = gridPartSample().plans
 }
 const TIMEOUT = 600_000
 
 describe('標本 fixture の版', () => {
-  it('gen-v10.json・gen-v10-samples.json の genVersion が現在の GEN_VERSION と一致する（生成が変われば golden-fixture が落ちる）', () => {
+  it('gen-v10.json・gen-v10-partial.json の genVersion が現在の GEN_VERSION と一致する（生成が変われば golden-fixture が落ちる）', () => {
     expect(gridFullSample().genVersion).toBe(GEN_VERSION)
-    expect(gridPartAltSample().genVersion).toBe(GEN_VERSION)
+    expect(gridPartSample().genVersion).toBe(GEN_VERSION)
   })
 })
 const pct = (ps: Plan[]) => ps.map((p) => (chokkaRate(p) ?? NaN) * 100).filter((x) => !Number.isNaN(x))
@@ -103,10 +103,10 @@ describe('直下率: 独立実装との一致と、実測（GEN_VERSION 8）', (
     expect(quantile(xs, 0.5)).toBeGreaterThanOrEqual(52)
     expect(xs.filter((x) => x < 40).length / xs.length).toBeLessThanOrEqual(0.1)
   }, TIMEOUT)
-  it('グリッド部分二階（seed 1・99案）: 中央値 ≥ 54%（GEN_VERSION 9 の実測 60.3。v8 は 54.5、v7 は 54.3）、40%未満 ≤ 10%', () => {
+  it('グリッド部分二階（seed 1・132案。golden-partial の標本）: 中央値 ≥ 54%（GEN_VERSION 10 の実測 59.5%、40%未満 0%。標本差し替え前の99案は GEN_VERSION 9 で 60.3。v8 は 54.5、v7 は 54.3）、40%未満 ≤ 10%', () => {
     build()
     const xs = pct(gridPart)
-    expect(xs).toHaveLength(99)
+    expect(xs).toHaveLength(132)
     expect(quantile(xs, 0.5)).toBeGreaterThanOrEqual(54)
     expect(xs.filter((x) => x < 40).length / xs.length).toBeLessThanOrEqual(0.1)
   }, TIMEOUT)

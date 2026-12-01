@@ -7,7 +7,7 @@ import { computeFlows } from '../lib/flow'
 import { hasDryPipe } from './washer'
 import { backDoorTextSuppressed, laundryClause, laundryRoutes, laundryStats, makeRouter, type LaundryStats } from './laundry'
 import { siteLayout, siteStats, CAR_D, DRY_D, DRY_L, WRAP_MARGIN, type SiteRect } from './site'
-import { CONDITIONS, PARTIAL_CONDITIONS, SEEDS, laundryIndependent, quantile } from './testing'
+import { CONDITIONS, PARTIAL_CONDITIONS, SEEDS, defined, laundryIndependent, quantile } from './testing'
 import type { Plan, PlanConfig, Room } from './types'
 
 const POPULAR = [...CONDITIONS.slice(0, 3), ...PARTIAL_CONDITIONS.slice(0, 3)]
@@ -21,7 +21,25 @@ const part: Item[] = gridPartSample().plans.map((plan) => ({ cfg: CFG, plan }))
 const rate = (n: number, d: number) => (d === 0 ? 0 : n / d)
 const overlap = (a: SiteRect, b: SiteRect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 
-const stats = (xs: Item[]) => xs.map(({ cfg, plan }) => laundryStats(plan, cfg))
+// 同じ案の laundryStats・独立実装（laundryIndependent）は複数のテストで使うので、案ごとに1回だけ計算する
+const statsMemo = new WeakMap<Item, LaundryStats>()
+const statsOf = (x: Item): LaundryStats => {
+  let s = statsMemo.get(x)
+  if (!s) statsMemo.set(x, (s = laundryStats(x.plan, x.cfg)))
+  return s
+}
+const indMemo = new WeakMap<Plan, ReturnType<typeof laundryIndependent>>()
+const indOf = (plan: Plan) => {
+  let r = indMemo.get(plan)
+  if (!r) indMemo.set(plan, (r = laundryIndependent(plan, computeDoors)))
+  return r
+}
+const statsCache = new WeakMap<Item[], LaundryStats[]>()
+const stats = (xs: Item[]) => {
+  let r = statsCache.get(xs)
+  if (!r) statsCache.set(xs, (r = xs.map(statsOf)))
+  return r
+}
 const med = (xs: LaundryStats[], f: (s: LaundryStats) => number | undefined) => quantile(xs.map(f).filter((v): v is number => v !== undefined), 0.5)
 
 describe('標本 fixture の版', () => {
@@ -78,18 +96,21 @@ describe('laundryStats: 洗濯動線の観測（生成・スコアには効か�
   }
 
   it('庭までの中央値が実測（GEN_VERSION 10 の見直し後: 人気6 8.1m・グリッド 9.4m・部分二階 7.0m。v9 は 9.4m・9.6m・8.4m）の近くにある', () => {
-    expect(med(stats(popular), (s) => s.toGarden?.len) * 0.455).toBeGreaterThan(7.5)
-    expect(med(stats(popular), (s) => s.toGarden?.len) * 0.455).toBeLessThan(10.3)
-    expect(med(stats(full), (s) => s.toGarden?.len) * 0.455).toBeGreaterThan(8.7)
-    expect(med(stats(full), (s) => s.toGarden?.len) * 0.455).toBeLessThan(10.5)
-    expect(med(stats(part), (s) => s.toGarden?.len) * 0.455).toBeGreaterThan(6.5)
-    expect(med(stats(part), (s) => s.toGarden?.len) * 0.455).toBeLessThan(9.3)
+    const m = (xs: Item[]) => med(stats(xs), (s) => s.toGarden?.len) * 0.455
+    const [mp, mf, mq] = [m(popular), m(full), m(part)]
+    expect(mp).toBeGreaterThan(7.5)
+    expect(mp).toBeLessThan(10.3)
+    expect(mf).toBeGreaterThan(8.7)
+    expect(mf).toBeLessThan(10.5)
+    expect(mq).toBeGreaterThan(6.5)
+    expect(mq).toBeLessThan(9.3)
   })
 
   it('しまう（干す場所 → 主寝室）は、主寝室が 2F にあれば階をまたぐ', () => {
-    for (const { cfg, plan } of [...popular, ...full, ...part]) {
-      const s = laundryStats(plan, cfg)
-      const ind = laundryIndependent(plan, computeDoors)
+    for (const x of [...popular, ...full, ...part]) {
+      const { plan } = x
+      const s = statsOf(x)
+      const ind = indOf(plan)
       if (ind.masterFloor === null || !s.dryToMaster) continue
       expect(s.dryToMaster.floors > 0, `${plan.W}x${plan.H}`).toBe(ind.masterFloor > 0)
     }
@@ -97,9 +118,10 @@ describe('laundryStats: 洗濯動線の観測（生成・スコアには効か�
 
   it('独立実装（セル格子・幅優先探索）と、洗濯機の部屋・勝手口の候補・洗面の入口・LDK を通る必要が一致する', () => {
     let crossNeeded = 0
-    for (const { cfg, plan } of [...popular, ...full, ...part]) {
-      const s = laundryStats(plan, cfg)
-      const ind = laundryIndependent(plan, computeDoors)
+    for (const x of [...popular, ...full, ...part]) {
+      const { cfg, plan } = x
+      const s = statsOf(x)
+      const ind = indOf(plan)
       const r = laundryRoutes(plan, cfg)
       expect(s.washer).toBe(ind.washer)
       expect(s.washOnlyFromLdk).toBe(ind.washOnlyFromLdk)
@@ -115,19 +137,19 @@ describe('laundryStats: 洗濯動線の観測（生成・スコアには効か�
   })
 
   it('洗濯機の部屋は、ランドリーがあればランドリー、なければ洗面。室内干しはランドリーのときだけ', () => {
-    for (const { cfg, plan } of [...popular, ...full, ...part]) {
-      const rooms = plan.floors[0]?.rooms ?? []
-      const s = laundryStats(plan, cfg)
+    for (const x of [...popular, ...full, ...part]) {
+      const rooms = x.plan.floors[0]?.rooms ?? []
+      const s = statsOf(x)
       expect(s.washer).toBe(rooms.some((r) => r.type === 'laundry') ? 'laundry' : 'wash')
     }
-    expect(full.some((x) => laundryStats(x.plan, x.cfg).indoorDry)).toBe(true)
+    expect(full.some((x) => statsOf(x).indoorDry)).toBe(true)
   })
 
   it('純関数: 入力の案を書き換えず、同じ入力で同じ結果。生成の入力（駐車・庭）以外の cfg は見ない', () => {
     const x = full[0]
     if (!x) throw new Error('標本なし')
     const before = JSON.stringify(x.plan)
-    const a = laundryStats(x.plan, x.cfg)
+    const a = statsOf(x)
     expect(JSON.stringify(x.plan)).toBe(before)
     expect(laundryStats(x.plan, x.cfg)).toEqual(a)
   })
@@ -221,6 +243,7 @@ describe('勝手口と物干し場の導出（R-FLOW-07・R-IN-09）', () => {
     }
   })
 
+  // site.test.ts にあった「前庭の駐車が LDK を塞ぐときだけ建物の横へ出し、間口を台数分広げる」はこの式に含まれるのでここに寄せた
   it('lot の間口 = 基準 + 横付けの台数分 + 物干し場の拡幅（PR-L2 から拡幅を lot に含める）', () => {
     let widened = 0
     for (const { plan } of samples) {
@@ -321,15 +344,16 @@ describe('flow.ts の生活動線と laundry の経路の長さ（退行防止�
 })
 
 describe('敷地の文の洗濯の1文（R-TEXT-11。PR-L3）', () => {
-  const cfg = { parking: 1, garden: 1 }
-  const { plans: full } = gridFullSample()
-  const { plans: part } = gridPartSample()
-  const all = [...full, ...part]
+  const cfg = CFG
+  // 標本は上の full・part（cfg = CFG）と同じ案。laundryStats は statsOf で共有する
+  const items = [...full, ...part]
+  const all = items.map((x) => x.plan)
+  const statsByPlan = new Map(items.map((x) => [x.plan, statsOf(x)]))
 
   it('勝手口の文は、勝手口がある案で、文を出さない形を除いて出る。出る文は勝手口の側・部屋と一致する', () => {
     let said = 0
     for (const plan of all) {
-      const s = laundryStats(plan, cfg)
+      const s = defined(statsByPlan.get(plan))
       const t = laundryClause(plan, cfg)
       const L = siteLayout(plan, cfg)
       const says = t.includes('勝手口')
@@ -349,10 +373,10 @@ describe('敷地の文の洗濯の1文（R-TEXT-11。PR-L3）', () => {
   })
 
   it('文を出さない形は、勝手口の経路が LDK を横切り庭より長い案で、グリッドの提示案に12件（GEN_VERSION 10 の見直し後の実測: 総二階・平屋 3＋部分二階 9。見直し前は100件、v9 は 10 件。R-IDX-11）', () => {
-    const sup = all.filter((p) => backDoorTextSuppressed(laundryStats(p, cfg)))
+    const sup = all.filter((p) => backDoorTextSuppressed(defined(statsByPlan.get(p))))
     expect(sup.length).toBe(12)
     for (const p of sup) {
-      const s = laundryStats(p, cfg)
+      const s = defined(statsByPlan.get(p))
       expect(s.backDoor).toBe('C')
       expect(s.washOnlyFromLdk).toBe(true)
       expect(laundryClause(p, cfg)).not.toContain('勝手口')
@@ -362,7 +386,7 @@ describe('敷地の文の洗濯の1文（R-TEXT-11。PR-L3）', () => {
 
   it('勝手口がない案・文を出さない案は、庭ありなら庭・デッキで干す文、庭なしなら室内干しの文か空', () => {
     for (const plan of all) {
-      const s = laundryStats(plan, cfg)
+      const s = defined(statsByPlan.get(plan))
       const noBack = !siteLayout(plan, cfg).backDoor || backDoorTextSuppressed(s)
       if (!noBack) continue
       const withGarden = laundryClause(plan, cfg)
@@ -373,7 +397,7 @@ describe('敷地の文の洗濯の1文（R-TEXT-11。PR-L3）', () => {
   })
 
   it('洗濯機の部屋がない案は空', () => {
-    const base = full[0]
+    const base = full[0]?.plan
     if (!base) throw new Error('標本なし')
     const noWash = { ...base, floors: base.floors.map((f) => ({ ...f, rooms: f.rooms.filter((r) => r.type !== 'wash' && r.type !== 'laundry') })) }
     expect(laundryClause(noWash, cfg)).toBe('')

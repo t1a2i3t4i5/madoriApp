@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { candidatePool, dedupeBySig, generatePlans, generatePlansUncached, poolSizeWithoutStairUnify, selectPlans } from './generate'
 import { planSignature } from './diversity'
 import { planKey } from './enumerate'
@@ -130,11 +130,27 @@ describe('人気条件での生成', () => {
 })
 
 describe('0案の診断 diagnoseEmpty', () => {
+  const zeros = [
+    { name: 'ZERO_PLAN', cfg: ZERO_PLAN },
+    ...BOUNDARY.filter((b) => b.expected === 0).map((b) => ({ name: b.name, cfg: b.cfg })),
+  ]
+
+  // diagnoseEmpty は重い（代替案ごとに生成を試す）ので、0案の条件ごとに1回だけ計算して各テストで共有する
+  const diags = new Map<string, ReturnType<typeof diagnoseEmpty>>()
+  let zeroPlanBefore = ''
+  let zeroPlanAfter = ''
+  const diagOf = (name: string) => defined(diags.get(name))
+  beforeAll(() => {
+    zeroPlanBefore = JSON.stringify(ZERO_PLAN)
+    for (const { name, cfg } of zeros) diags.set(name, diagnoseEmpty(cfg))
+    zeroPlanAfter = JSON.stringify(ZERO_PLAN)
+  }, 300_000)
+
   it('短辺が原因の0案（30坪/平屋/個室5）: 理由に短辺の文言があり、代替に「個室を4室にする」がある', () => {
-    const cfg = defined(BOUNDARY.find((b) => b.name.includes('個室5'))).cfg
+    const { name, cfg } = defined(BOUNDARY.find((b) => b.name.includes('個室5')))
     expect(feasibility(cfg).ok).toBe(true)
     expect(candidatePool(cfg)).toHaveLength(0)
-    const d = diagnoseEmpty(cfg)
+    const d = diagOf(name)
     expect(d.reason).toContain('短辺')
     expect(d.reason.startsWith('平屋では、'), d.reason).toBe(true)
     expect(d.reason).not.toContain('最低面積を満たせません')
@@ -163,18 +179,13 @@ describe('0案の診断 diagnoseEmpty', () => {
     for (const { name, cfg } of stairZeros) {
       expect(candidatePool(cfg), name).toHaveLength(0)
       expect(poolSizeWithoutStairUnify(cfg), name).toBeGreaterThan(0)
-      const d = diagnoseEmpty(cfg)
+      const d = diagOf(name)
       expect(d.reason.startsWith('階段が上下で同じ形に収まりません'), `${name}: ${d.reason}`).toBe(true)
       expect(d.alts.length, name).toBeGreaterThan(0)
     }
     // 階段以外が原因の0案には出ない
-    expect(diagnoseEmpty(ZERO_PLAN).reason).not.toContain('階段が上下で')
+    expect(diagOf('ZERO_PLAN').reason).not.toContain('階段が上下で')
   }, 120_000)
-
-  const zeros = [
-    { name: 'ZERO_PLAN', cfg: ZERO_PLAN },
-    ...BOUNDARY.filter((b) => b.expected === 0).map((b) => ({ name: b.name, cfg: b.cfg })),
-  ]
 
   it('0案の条件は実現可能と判定されるのに、全 seed で0案', () => {
     expect(zeros.length).toBeGreaterThanOrEqual(3)
@@ -186,7 +197,7 @@ describe('0案の診断 diagnoseEmpty', () => {
 
   it('理由が出て、代替案は最大3件で、どれを適用しても実際に3案出る', () => {
     for (const { name, cfg } of zeros) {
-      const d = diagnoseEmpty(cfg)
+      const d = diagOf(name)
       expect(d.reason.length, name).toBeGreaterThan(10)
       expect(d.alts.length, name).toBeLessThanOrEqual(3)
       expect(d.alts.length, `${name}: 代替案が1件以上ある`).toBeGreaterThan(0)
@@ -199,9 +210,7 @@ describe('0案の診断 diagnoseEmpty', () => {
   }, 180_000)
 
   it('入力 cfg を破壊しない', () => {
-    const before = JSON.stringify(ZERO_PLAN)
-    diagnoseEmpty(ZERO_PLAN)
-    expect(JSON.stringify(ZERO_PLAN)).toBe(before)
+    expect(zeroPlanAfter).toBe(zeroPlanBefore) // beforeAll の診断の前後で比べる
   })
 
   it('境界で不適切な提案をしない（40坪を超える延床・個室2からの減室を出さない）', () => {
@@ -211,7 +220,7 @@ describe('0案の診断 diagnoseEmpty', () => {
   })
 
   it('理由は1F/2Fのどちらが崩れたかを区別する（実測の条件で文面が変わる）', () => {
-    const reasons = new Set(zeros.map(({ cfg }) => diagnoseEmpty(cfg).reason))
+    const reasons = new Set(zeros.map(({ name }) => diagOf(name).reason))
     expect(reasons.size).toBeGreaterThan(1)
   }, 120_000)
 })
