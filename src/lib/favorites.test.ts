@@ -7,7 +7,8 @@ import {
   FAVORITES_STORAGE_KEY, MAX_FAVORITES, addFavorite, isFavorited, isOldVersion, loadFavorites, removeFavorite, saveFavorites,
   type Favorite, type KeyValueStorage,
 } from './favorites'
-import { planMetrics, storageCount, storageMark } from './metrics'
+import { planMetrics, storageMark } from './metrics'
+import { privateStorageCount as storageCount } from '../core/closets'
 import { pctFloor } from './format'
 
 function memory(initial?: string): KeyValueStorage & { data: Map<string, string> } {

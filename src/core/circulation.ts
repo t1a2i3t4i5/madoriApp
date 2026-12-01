@@ -33,7 +33,7 @@ const CIRC: ReadonlySet<string> = new Set(['hall', 'entry', 'doma'])
  * - G3 個室: 主寝室・洋室・書斎・和室は、ホール・玄関・土間・LDK のいずれかとつながる（主寝室・洋室は LDK を除く）
  * - G4 階段と玄関のある階（2階建ての1F）: 玄関（なければ土間）が階段と直接つながるか、玄関・ホール・階段がつながる
  */
-export function guardViolations(rooms: readonly Room[], doors: readonly Door[] = computeDoors(rooms as Room[])): string[] {
+export function guardViolations(rooms: readonly Room[], doors: readonly Door[] = computeDoors(rooms)): string[] {
   const out: string[] = []
   const nb = (r: Room): Room[] => doors.filter((d) => d.a === r || d.b === r).map((d) => (d.a === r ? d.b : d.a))
   const types = (r: Room) => nb(r).map((n) => n.type as string)

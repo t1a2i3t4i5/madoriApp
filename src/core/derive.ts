@@ -1,5 +1,5 @@
 import type { Door, DoorSwing, Edge, Pt, Room, RoomType } from './types'
-import { VIA, isEntryHall } from './rooms'
+import { VIA, isEntryHall, isOwnerOf } from './rooms'
 
 /** 2部屋の共有辺。ドアは辺の中央でなく端寄り（34%地点）に置き、部屋中央のラベルと開き弧を分離する */
 export function sharedEdge(a: Room, b: Room): Edge | null {
@@ -42,11 +42,6 @@ const PAIR_OK = new Set(PAIR_OK_PAIRS.map(([a, b]) => pairKey(a, b)))
 
 /** 階段と扉のない開口でつながる部屋の種別（GEN_VERSION 6。R-DOOR-04・R-DOOR-13・R-DOOR-14）。これ以外の部屋と階段の間には何も付けない */
 export const STAIR_OPEN_TYPES: ReadonlySet<RoomType> = new Set<RoomType>(['hall', 'entry', 'doma', 'ldk'])
-
-/** owned の持ち主（Room.of が指す位置）が other か */
-function isOwnerOf(other: Room, owned: Room): boolean {
-  return !!owned.of && other.x === owned.x + owned.of.dx && other.y === owned.y + owned.of.dy
-}
 
 /** 付属収納（Room.of を持つ部屋）か */
 const isOwned = (r: Room) => r.of !== undefined
@@ -248,7 +243,7 @@ function isEntryOpening(a: Room, b: Room): boolean {
   return stub !== null && (stub.type === 'entry' || stub.type === 'doma')
 }
 
-export function computeDoors(rooms: Room[]): Door[] {
+export function computeDoors(rooms: readonly Room[]): Door[] {
   const doors: Door[] = []
   for (const [i, a] of rooms.entries()) {
     for (const b of rooms.slice(i + 1)) {

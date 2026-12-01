@@ -32,7 +32,7 @@ npm test      # vitest（約8分。グリッドのプール構築が重い）
 
 - `types.ts`: 部屋・プラン・入力の型。`Variant.hN`（2階建ての北帯の高さ 5/6）、`Door.kind` に扉のない開口 `'open'`、`Floor.fp?`（その階の板。総二階では付けない）
 - `rng.ts`: seed付き乱数（mulberry32系）。再現性の要
-- `rooms.ts`: 部屋種別（目標/最小/最大面積）、居室（HABITABLE）・通り抜け可否（VIA）、`MIN_SHORT`（最小の短辺）、`findEntry`（玄関として扱う部屋。結合セル doma は玄関を兼ねる）、`ENTRY_HALL`・`isEntryHall`・`bandHall`（玄関ホールを除く最初のホール。validate/stair/circulation/hall/carve/slicing/backdoor が「ホール」と言うときはこれ）
+- `rooms.ts`: 部屋種別（目標/最小/最大面積）、居室（HABITABLE）・通り抜け可否（VIA）、`MIN_SHORT`（最小の短辺）、`findEntry`（玄関として扱う部屋。結合セル doma は玄関を兼ねる）、付属収納の持ち主の共通部品（`isOwnerOf`・`ownerOf`・`ownerMap`・`rewriteOf`）、結合セルの名前 `NAME_ENTRY_DOMA`・`NAME_KITCHEN_PANTRY`（slicing と stack が共有）、`ENTRY_HALL`・`isEntryHall`・`bandHall`（玄関ホールを除く最初のホール。validate/stair/circulation/hall/carve/slicing/backdoor が「ホール」と言うときはこれ）
 - `slicing.ts`: 固定3帯の割り付け。`waterfill`（clamp付き二分探索＋最大剰余法）、`layoutBand`（帯内の幅配分。余りは吸収セルへ、溢れたら結合クラスタ（玄関+土間 → キッチン+パントリー）を順に結合）、`layoutFloor`（帯の高さ配分。`{ rooms, heights }`、`capH` で上限）、`footprintList`・`footprintPairs`（外形候補）。帯内の幅と帯の高さの下限に `minShort`。個室セルに幅2のクローゼット（`closet`: `'soft'`/`'hard'`。長さ8超は外壁側8セルだけ残し、ホール側を廊下収納にする `capClosets`）。`align`/`alignD` で 2F のセル境界を 1F の壁の x に寄せる（`alignWidths`。固定幅セル・合計幅は不変、最大面積の超過を増やさない）。`ignoreMinShort` は診断専用。**汎用のスライシング木は未実装（行わない）**
 - `stack.ts`（GEN_VERSION 10。R-SPACE-43・46）: 列の積み `stackOvers(rooms, plate)`（階ごとの純関数）。`trimHall` の後・`carveFloor` の前（`archetypes.ts` の `postLayout`）に、最大面積を超える部屋（LDK・ホール・階段・吹抜・収納系を除く）を「主室＋付属（面積 6〜16 の収納。持ち主が個室ならクローゼット）」に割る。玄関・土間は南を主室にして北の残りを玄関ホール（`ENTRY_HALL`）にする。洗面・ランドリーはホール側に付属を付けず、東西の外壁に接していれば付属を外壁と反対側に付ける（洗濯動線のため）。採るのは `validateRooms` と付属の持ち主との辺の共有を満たすときだけ。最大3周。割った部屋は配列の末尾へ移るので並び順に頼らない。玄関ホールは廊下率に数え、帯のホール・玄関/土間との間は開口（`derive.ts` の `isEntryOpening`）
 - `program.ts`: 実現可能性 `feasibility` と、0案時の診断 `diagnoseEmpty`（崩れた階の理由、`generatePlans` が実際に3案を返す代替案を最大3件。1変更で出ないときだけ2変更の組合せ）。入力→部屋プログラムは `archetypes.ts` の `bandsFor`
@@ -42,7 +42,7 @@ npm test      # vitest（約8分。グリッドのプール構築が重い）
 - `validate.ts`: ハード制約。全室への到達可能性（起点は `findEntry`）・居室の外壁接触・最低面積・最小の短辺（安全網）・水回りの隣接（`wetViolations`）・ホールの長さ（`HALL_RULES.minHallLen`=4）・階段の口の全幅（`stairMouthCovered`）・動線ガード。`validateRooms(rooms, rect)` が本体
 - `hall.ts`: `trimHall`（ホール帯の端を隣の部屋が吸収。採るのは `validateRooms`・付属の持ち主との辺共有・`mouthRuleOk`・玄関/土間は最大面積以下・個室収納が減らない、を満たすときだけ）
 - `carve.ts`: 割り付け後の収納化 `carveFloor`（付け替え → ホール帯の行き止まり → 最大面積超の水回りの外壁側2列を収納に）。`withCarveMemo(fn)` は同期関数専用のメモ（非同期を渡すと効かない。返り値の配列は共有するので書き換えない）。持ち主のない奥行>2 の `store` は表示名「納戸」
-- `closets.ts`: 個室収納の判定（`storageOf`・`privateStorageCount`・`storageRatio`）。score と explain が共有
+- `closets.ts`: 個室収納の判定（`storageOf`・`privateStorageOf`（1階分）・`privateStorageCount`・`storageRatio`）と持ち主の辺の共有 `ownersShare`（hall・stack が使う）。score と explain が共有
 - `stair.ts`: 階段の幾何。`STAIR_W`=4・`STAIR_HS`=[5,6]（折り返し 4×5/4×6。4×4 は成立しない）、`stairMouthCovered`・`hallCoversMouth`・`stairGeom`（旧版の直進・4×4 は null）
 - `circulation.ts`: `HALL_RULES`（固定値。`Object.freeze` + `Readonly` で読み取り専用。変えたら GEN_VERSION と fixture を更新）、`guardViolations`（G1〜G4）、`mouthRuleOk`
 - `score.ts`: ソフトスコア。重みは `score.ts`・design.md R-EVAL-07 が正（二面採光 0.18、個室収納 0.10、他は ×0.9 のまま）。面積適合・縦横比は付属収納（`Room.of` を持つ部屋）を除く

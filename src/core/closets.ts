@@ -1,5 +1,5 @@
 import type { Plan, Room } from './types'
-import { ROOM, minShort } from './rooms'
+import { ROOM, minShort, isOwnerOf, ownerOf } from './rooms'
 import { sharedEdge } from './derive'
 
 /** クローゼットの対象になる個室（主寝室・洋室。書斎・和室は対象外: R-VERIFY-13） */
@@ -8,9 +8,14 @@ export const isPrivateRoom = (r: Room): boolean => r.type === 'master' || r.type
 /** 2×4 セル以上か（R-VERIFY-13 の収納の大きさ） */
 const bigEnough = (r: Room): boolean => Math.min(r.w, r.h) >= 2 && Math.max(r.w, r.h) >= 4
 
-/** s の持ち主（Room.of が指す位置の部屋）が p か */
-export function isOwnedBy(s: Room, p: Room): boolean {
-  return !!s.of && s.x + s.of.dx === p.x && s.y + s.of.dy === p.y
+/** 付属収納の持ち主（Room.of が指す位置の部屋）が、いずれも辺を共有しているか（ホール帯の吸収・列の積みの採用条件） */
+export function ownersShare(rooms: readonly Room[]): boolean {
+  for (const r of rooms) {
+    if (!r.of) continue
+    const o = ownerOf(rooms, r)
+    if (!o || !sharedEdge(o, r)) return false
+  }
+  return true
 }
 
 /**
@@ -20,9 +25,21 @@ export function isOwnedBy(s: Room, p: Room): boolean {
 export function storageOf(rooms: readonly Room[], p: Room): Room | undefined {
   return rooms.find((s) => {
     if (s === p || !bigEnough(s) || sharedEdge(s, p) === null) return false
-    if (s.type === 'closet' || s.type === 'store') return isOwnedBy(s, p)
+    if (s.type === 'closet' || s.type === 'store') return isOwnerOf(p, s)
     return s.type === 'wic' && p.type === 'master'
   })
+}
+
+/** 1階分の部屋のうち storageOf のある個室の数（with）と、個室の数（total） */
+export function privateStorageOf(rooms: readonly Room[]): { with: number; total: number } {
+  let w = 0
+  let total = 0
+  for (const p of rooms) {
+    if (!isPrivateRoom(p)) continue
+    total++
+    if (storageOf(rooms, p)) w++
+  }
+  return { with: w, total }
 }
 
 /** 全階の個室のうち storageOf のある個室の数と、個室の数 */
@@ -30,11 +47,9 @@ export function privateStorageCount(plan: Plan): { with: number; total: number }
   let w = 0
   let total = 0
   for (const fl of plan.floors) {
-    for (const p of fl.rooms) {
-      if (!isPrivateRoom(p)) continue
-      total++
-      if (storageOf(fl.rooms, p)) w++
-    }
+    const c = privateStorageOf(fl.rooms)
+    w += c.with
+    total += c.total
   }
   return { with: w, total }
 }
