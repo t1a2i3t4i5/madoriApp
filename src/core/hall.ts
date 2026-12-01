@@ -12,7 +12,7 @@ import { isPrivateRoom, storageOf } from './closets'
  * 候補 c について、端から c までの区間を北帯または南帯の部屋が「ちょうど覆う」側を選び（両側とも覆えるときは LDK か玄関を含む側を先に）、
  * その部屋の高さを +2 して（南帯の部屋は y を −2）ホール帯の区間を吸収する。
  * 吸収した後の階が、ハード制約（validateRooms: 到達可能性・最小の短辺・水回りの隣接・外壁接触・ホールの長さ・階段の口・動線のガード）と、
- * 付属収納の持ち主との辺の共有、階段の口の全幅の条件（HALL_RULES.mouth）、玄関・土間の最大面積（entryMaxOnly）、個室収納が減らないこと（keepStorage。吸収が、ホール帯の端の収納化（carve）より先に端を取って個室のクローゼットを奪わない）を満たすときだけ採る。満たさなければ次の候補（短い切り取り）。
+ * 付属収納の持ち主との辺の共有、階段の口の全幅の条件（mouthRuleOk）、玄関・土間の最大面積（entryMaxOnly）、個室収納が減らないこと（keepStorage。吸収が、ホール帯の端の収納化（carve）より先に端を取って個室のクローゼットを奪わない）を満たすときだけ採る。満たさなければ次の候補（短い切り取り）。
  * 水回り（洗面・浴室・トイレ・ランドリー）・階段・吹抜は吸収しない。純関数: rooms は書き換えず新しい配列を返す
  */
 const ABSORBABLE: ReadonlySet<RoomType> = new Set<RoomType>([
@@ -46,7 +46,6 @@ function storedCount(rooms: readonly Room[]): number {
 
 export function trimHall(rooms0: readonly Room[], plate: Plate): Room[] {
   let rooms = rooms0.slice()
-  if (!HALL_RULES.absorb) return rooms
   // 吸収の前（= 収納化だけ行った場合）の、収納のある個室の数。必要になったときだけ計算する
   let base: number | undefined
   for (const end of ['W', 'E'] as const) {

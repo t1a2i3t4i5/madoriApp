@@ -44,11 +44,11 @@ npm test      # vitest（約8分。グリッドのプール構築が重い）
 - `carve.ts`: 割り付け後の収納化 `carveFloor`（付け替え → ホール帯の行き止まり → 最大面積超の水回りの外壁側2列を収納に）。`withCarveMemo(fn)` は同期関数専用のメモ（非同期を渡すと効かない。返り値の配列は共有するので書き換えない）。持ち主のない奥行>2 の `store` は表示名「納戸」
 - `closets.ts`: 個室収納の判定（`storageOf`・`privateStorageCount`・`storageRatio`）。score と explain が共有
 - `stair.ts`: 階段の幾何。`STAIR_W`=4・`STAIR_HS`=[5,6]（折り返し 4×5/4×6。4×4 は成立しない）、`stairMouthCovered`・`hallCoversMouth`・`stairGeom`（旧版の直進・4×4 は null）
-- `circulation.ts`: `HALL_RULES`（調整値。計測スクリプトだけが書き換える。変えたら GEN_VERSION と fixture を更新）、`guardViolations`（G1〜G4）、`mouthRuleOk`
+- `circulation.ts`: `HALL_RULES`（固定値。`Object.freeze` + `Readonly` で読み取り専用。変えたら GEN_VERSION と fixture を更新）、`guardViolations`（G1〜G4）、`mouthRuleOk`
 - `score.ts`: ソフトスコア。重みは `score.ts`・design.md R-EVAL-07 が正（二面採光 0.18、個室収納 0.10、他は ×0.9 のまま）。面積適合・縦横比は付属収納（`Room.of` を持つ部屋）を除く
 - `diversity.ts`・`similarity.ts`: 3案の多様性。`overlap`（部屋配置の重なり）・`conceptKey`（K3）・`trioSimilarity`。`selectPlans` が選抜に使う。`testing.ts` に独立実装
 - `describe.ts`: 名前・特徴タグ。`explain.ts`: 解説文 `explainPlan`（スコア内訳・配置・入力だけから2〜3文。当てはまらない特徴は書かない。**出力は fixture に入っているので文を足さない**）
-- `generate.ts`: パイプライン統括。`candidatePool`（seed 非依存・メモ化）、`dedupeBySig`、`selectPlans`、`generatePlansUncached`（診断用）、`GEN_VERSION`。**プールの案は書き換えない**（案どうしで `Room.of` 等を共有する）。`resetPoolCache`（計測用）。変種の列挙は最内側に closet モード、2階建てはその外に hN
+- `generate.ts`: パイプライン統括。`candidatePool`（seed 非依存・メモ化）、`dedupeBySig`、`selectPlans`、`generatePlansUncached`（診断用）、`GEN_VERSION`。**プールの案は書き換えない**（案どうしで `Room.of` 等を共有する）。変種の列挙は最内側に closet モード、2階建てはその外に hN
 - `enumerate.ts`: 候補ギャラリー用（`enumeratePlans`・`galleryPlans`）、`planKey` の生成・解析と `planFromKey`（v5 以前の key は null）。key は `arch-WxH-<変種>[-h<hN>][-p<W2>x<H2>][-k]`
 - `chokka.ts`: 壁の直下率の観測（生成・スコアは参照しない）。`testing.ts` に独立実装
 - `site.ts`・`siteText.ts`（敷地反映。**生成・スコア・名前・タグ・`cfgId`・fixture には一切効かない**）: `siteLayout`（駐車・ポーチ・通路・庭・デッキ・生け垣・敷地）、`siteStats`、`siteCaption`、`explainSite`（`explainPlan` とは別関数。そこに文を足さない）
@@ -71,7 +71,7 @@ npm test      # vitest（約8分。グリッドのプール構築が重い）
 - 骨格: **固定3帯構成**（北帯 / ホール帯 / 南帯。1Fの階段は北帯、LDK等は南帯）。2階建ての北帯の高さ hN（5・6）は両階共通で、階段は上下で同じ 4×hN の折り返し。割り付けの後にホール帯の端を隣の部屋が吸収（`hall.ts`）、最大面積超過は列の積み（`stack.ts`）。帯の高さ・幅は water-filling。座標のスナップはしない。変種（クラスタ列の逆順・階段の東西・2F個室の南北配分）で幅を出す
 - パイプライン: 候補プール（seed と無関係に全部作る: 派生（ドア・窓）→ ハード制約で棄却 → スコア → 左右反転の重複除去）→ seed による選抜（最良から8点以内の窓・温度2の Gumbel-top-k。概念キー＋重なり距離（0.20 → 0.15 → 0.10）で多様性を取る）で3案。seed は選抜にだけ使う
 - 2F の切断線の寄せ（R-SPACE-35。ハード制約ではなく方針）: 2階建ての 2F のセル境界・クローゼット内壁を ±1 セルで 1F の壁の x に寄せる（D=1。D=2 は不採用）。クローゼットを失う寄せは採らない。直下率はスコア・ハード制約・解説文・タグにしない（観測のみ）。`trimHall` を 1F に合わせる案（C2）は不採用
-- ハード制約: 到達可能性（VIA 集合）・居室の外壁接触・最低面積・最小の短辺（`MIN_SHORT`: 主寝室6・洋室/書斎/和室5・浴室/洗面/ランドリー/キッチン/WIC/玄関/土間3・トイレ/パントリー2。LDK・階段・ホール・吹抜・収納は対象外。短辺を優先するので最大面積超過は棄却しない）・水回りの隣接・階段まわりと動線（階段の口の全幅、ホールの長さ 4 以上、ガード G1〜G4、`strictBed: true`、`keepStorage`、`entryMaxOnly`）。階段の上下一致・吹抜がLDK直上は `buildPlan` で検査
+- ハード制約: 到達可能性（VIA 集合）・居室の外壁接触・最低面積・最小の短辺（`MIN_SHORT`: 主寝室6・洋室/書斎/和室5・浴室/洗面/ランドリー/キッチン/WIC/玄関/土間3・トイレ/パントリー2。LDK・階段・ホール・吹抜・収納は対象外。短辺を優先するので最大面積超過は棄却しない）・水回りの隣接・階段まわりと動線（階段の口の全幅、ホールの長さ 4 以上、ガード G1〜G4、主寝室・洋室はホール・玄関・土間から（G3）、`keepStorage`、`entryMaxOnly`）。階段の上下一致・吹抜がLDK直上は `buildPlan` で検査
 - ドア: 浴室のドアは洗面とだけ。階段には扉を付けず、ホール・玄関・土間・LDK との間だけ開口
 - スコア: 現行の重みは `score.ts`。廊下の少なさは 8% 以下で満点・14% で0点の折れ線。ドアの数には階段の開口も数える。新しいスコア項目を足すと総二階の total が動くので足さない
 - テンプレートは部屋単位ではなくクラスタ単位（玄関+土間、キッチン+パントリー、主寝室+WIC など）

@@ -348,12 +348,11 @@ export function stairDoorViolations(plan: Plan, doorsOf: (rooms: Room[]) => { a:
 
 /**
  * 動線のガード G1〜G4 の独立検証（doorsOf で得た、ドア・開口でつながる相手の種別から判定する）。
- * G3 は strictBed に従う（true: 主寝室・洋室はホール・玄関・土間から。和室・書斎は LDK も可）
+ * G3: 主寝室・洋室はホール・玄関・土間から。和室・書斎は LDK も可
  */
 export function guardViolationsIndependent(
   plan: Plan,
   doorsOf: (rooms: Room[]) => { a: Room; b: Room }[],
-  strictBed = true,
 ): string[] {
   const out: string[] = []
   for (const fl of plan.floors) {
@@ -364,7 +363,7 @@ export function guardViolationsIndependent(
     for (const r of fl.rooms) {
       if (r.type === 'wc' && !circ(r)) out.push(`${fl.label} G1 ${r.name}`)
       if (r.type === 'wash' && !circ(r) && !ldk(r)) out.push(`${fl.label} G2 ${r.name}`)
-      if ((r.type === 'master' || r.type === 'bed') && !circ(r) && !(!strictBed && ldk(r))) out.push(`${fl.label} G3 ${r.name}`)
+      if ((r.type === 'master' || r.type === 'bed') && !circ(r)) out.push(`${fl.label} G3 ${r.name}`)
       if ((r.type === 'washitsu' || r.type === 'study') && !circ(r) && !ldk(r)) out.push(`${fl.label} G3 ${r.name}`)
     }
     const stair = fl.rooms.find((r) => r.type === 'stair')

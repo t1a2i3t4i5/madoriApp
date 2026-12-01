@@ -31,7 +31,7 @@ let activeMemo: Map<string, Room[]> | null = null
 /**
  * fn の実行中だけ carveFloor の結果を入力の内容でメモする（プール構築の高速化。結果は不変）。
  * 同期関数専用: 非同期関数を渡すと、fn が Promise を返した時点でメモが捨てられるので、await 以降は効かない。
- * carveFloor は HALL_RULES を読むので、呼び出しをまたいで持ち越さない。入れ子では外側のメモを使う。
+ * メモはプール構築の間だけ持つ（グローバルに持ち越さない）。入れ子では外側のメモを使う。
  * 返った部屋の配列はメモと共有するので、呼び出し側は書き換えないこと
  */
 export function withCarveMemo<T>(fn: () => T): T {
@@ -153,7 +153,7 @@ function reassignStores(st0: State): State {
 }
 
 /**
- * 階段の口の辺の条件（HALL_RULES.mouth。GEN_VERSION 6）を、切る前は満たしていたのに切った後は満たさなくなったか（階段の前を塞ぐ切り出しの検出）。
+ * 階段の口の辺の条件（`mouthRuleOk`。GEN_VERSION 6）を、切る前は満たしていたのに切った後は満たさなくなったか（階段の前を塞ぐ切り出しの検出）。
  * GEN_VERSION 5 までは「階段とホールが辺を共有する」だった
  */
 function stairLost(before: Room[], after: Room[]): boolean {
