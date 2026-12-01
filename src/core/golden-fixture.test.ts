@@ -6,6 +6,7 @@ import { GEN_VERSION, candidatePool, generatePlans } from './generate'
 import { feasibility } from './program'
 import { planName, planTags } from './describe'
 import { planKey } from './enumerate'
+import { derivedDigest, type DerivedDigest } from './derivedDigest'
 import { BOUNDARY, CONDITIONS, PARTIAL_CONDITIONS, SEEDS, fullWidthHall2F, hallRatioIndependent, quantile, stairViolations } from './testing'
 import type { PlanConfig, ScoredPlan } from './types'
 
@@ -43,6 +44,8 @@ interface Fixture {
   cases: { name: string; seed: number; plans: { key: string; score: number; name: string; tags: string[]; floors: string[][] /* 階ごとの "type:x,y,w,h" */ }[] }[]
   pools: { name: string; count: number; top: string[]; sha256: string; /** プールの sig（sig|sigM）の集合のハッシュ。スコアを含まないので、スコアだけを変える版（v7）でも前の版と一致する */ sigSha256: string }[]
   grid: Record<string, string[]>
+  /** 派生出力（ドア・窓・家具）のダイジェスト。cases は cases の plans と同じ並び、grid は grid の key と同じ並び（derivedDigest.ts） */
+  derived: { cases: DerivedDigest[][]; grid: Record<string, DerivedDigest[]> }
 }
 
 /** build() が feasibility グリッドで選んだ提示案（総二階・平屋。seed 1）。退行防止の指標（hall-stair-spec §10.3）の標本 */
@@ -51,9 +54,12 @@ const gridPlans: ScoredPlan[] = []
 function build(): Fixture {
   gridPlans.length = 0
   const cases: Fixture['cases'] = []
+  const derived: Fixture['derived'] = { cases: [], grid: {} }
   for (const { name, cfg } of ALL) {
     for (const seed of SEEDS) {
-      const plans = generatePlans(copy(cfg), seed).map((p) => ({
+      const gen = generatePlans(copy(cfg), seed)
+      derived.cases.push(gen.map((p) => derivedDigest(cfg, p)))
+      const plans = gen.map((p) => ({
         key: planKey(p), score: p.score.total, name: planName(cfg, p), tags: planTags(cfg, p), floors: rooms(p),
       }))
       cases.push({ name, seed, plans })
@@ -80,11 +86,12 @@ function build(): Fixture {
           const plans = generatePlans(cfg, 1)
           gridPlans.push(...plans)
           grid[JSON.stringify(cfg)] = plans.map(planKey)
+          derived.grid[JSON.stringify(cfg)] = plans.map((p) => derivedDigest(cfg, p))
         }
       }
     }
   }
-  return { genVersion: GEN_VERSION, cases, pools, grid }
+  return { genVersion: GEN_VERSION, cases, pools, grid, derived }
 }
 
 const update = process.env.UPDATE_GOLDEN
@@ -126,6 +133,13 @@ describe(`gen-v${GEN_VERSION} スナップショット`, () => {
   it('feasibility グリッドの seed 1 の3案が一致する', () => {
     expect(Object.keys(fixture.grid).length).toBeGreaterThan(50)
     expect(now.grid).toEqual(fixture.grid)
+  })
+
+  it('派生出力（ドア・窓・家具）のダイジェストが一致する（全条件 × 6 seed と feasibility グリッドの提示案）', () => {
+    expect(fixture.derived.cases).toHaveLength(ALL.length * SEEDS.length)
+    for (const [i, c] of fixture.derived.cases.entries()) expect(now.derived.cases[i], `${fixture.cases[i]?.name} seed=${fixture.cases[i]?.seed}`).toEqual(c)
+    expect(Object.keys(fixture.derived.grid)).toEqual(Object.keys(fixture.grid))
+    expect(now.derived.grid).toEqual(fixture.derived.grid)
   })
 
   // 退行防止の指標（hall-stair-spec §10.3）。しきい値は GEN_VERSION 6 の実測（括弧内）に余裕を持たせた値
