@@ -8,6 +8,7 @@
  * - 窓: side・部屋・a・b・kind
  * - 家具: kind・部屋・x・y・w・h（kitchenFace は cfg.feats から。UI と同じ）
  * 含めない: 表示名（Room.name）・面積・target・minArea・Room.of・内部 ID・オブジェクト参照。
+ * 対象外の派生出力: 玄関ドア（entryDoor。窓の除外区間を通して間接的に検出される）・開口の通路（openingPassage。ドアの値から決まる）・ラベル位置・洗濯機の位置・室内干しパイプ。
  * 並びは現行の生成順（階 → computeDoors / computeWindows / furnish の返り順）で固定する。
  */
 import { createHash } from 'node:crypto'
