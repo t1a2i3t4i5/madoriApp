@@ -193,7 +193,6 @@ describe('現状の似通い度の観測（GEN_VERSION 10。選抜後の値。�
     const got = { popular: stat(popular), gridFull: stat(gridFull), gridPart: stat(gridPart) }
     console.log('similarity observation', JSON.stringify(got))
     // 標本の大きさ（人気6 × 6 seed、グリッド seed 1）と観測値を固定する
-    // 標本の大きさ（人気6 × 6 seed、グリッド seed 1）と観測値を固定する
     // GEN_VERSION 10 の実測（洗濯機の部屋の積み方の見直し後。見直し前は 人気6 0 / 0.083・総二階・平屋 0.261・部分二階 0.273 / 8/99。v9 は 人気6 0 / 0.167 / 0.278・グリッド総二階・平屋 0.217 / 0.493 / 0.261・部分二階 0.182 / 0.788 / 0)。列の積みでプールの形が変わり、K3（南面の並び）が揃いやすくなった。似通った組 = 重なり最大 ≥ 0.8、conceptAll/One = 概念キー K3 が3案とも違う／1種類だけ、
     // archDiffSimilar = arch が違うのに重なり ≥ 0.8 のペア数/全ペア数
     // 部分二階の標本は GEN_VERSION 10 で gen-v10-samples.json の99案（総二階と同じ条件集合）から gen-v10-partial.json の132案（golden-partial の標本）に差し替えた。差し替え前の値は trios 33・similarRate 0.212・conceptAll 0.576・conceptOne 0.061・archDiffSimilar 5/99。差し替え後は似通った組・K3 が1種類の組が悪化している（標本の違いで、生成の変化ではない）
@@ -204,21 +203,27 @@ describe('現状の似通い度の観測（GEN_VERSION 10。選抜後の値。�
     })
 
     // 多様性の改善と引き換えに受け入れた平均スコアの低下（R-SEL-12）。v8 の選抜（`planDistance` 0.16）で同じ標本を選んだときの値との差。負は v8 より高い。
-    // GEN_VERSION 10 の実測: 人気6 0.945 / グリッド平屋 0.447 / グリッド総二階（2階建て）−0.258。部分二階は標本差し替えで v8 の値（旧標本 76.778）が使えないため、旧標本の v8 値を絶対の下限にする（新標本 132案の実測平均 77.45）
+    // GEN_VERSION 10 の実測: 人気6 0.945 / グリッド平屋 0.447 / グリッド総二階（2階建て）−0.258 / 部分二階 −0.48（v8 76.970 に対して 77.45）。
+    // 部分二階の v8 値は、GEN_VERSION 8 のコード（コミット ddae0a4）を別 worktree に展開し、新標本（gen-v10-partial.json の44条件・seed 1・132案）で測り直した値
     const mean = (ps: Plan[]) => ps.reduce((a, p) => a + (p as ScoredPlan).score.total, 0) / ps.length
     const flat = gridFull.flat().filter((p) => p.floors.length === 1)
     const two = gridFull.flat().filter((p) => p.floors.length === 2)
-    const V8 = { popular: 73.38, flat: 67.842, two: 77.344, partFloor: 76.778 }
+    const V8 = { popular: 73.38, flat: 67.842, two: 77.344, part: 76.97 }
     expect(V8.popular - mean(popular.flat())).toBeLessThanOrEqual(1.0)
     expect(V8.flat - mean(flat)).toBeLessThanOrEqual(0.6)
     expect(V8.two - mean(two)).toBeLessThanOrEqual(0)
-    expect(mean(gridPart.flat())).toBeGreaterThanOrEqual(V8.partFloor)
+    expect(V8.part - mean(gridPart.flat())).toBeLessThanOrEqual(0)
 
-    // 標本の細かさ 16・32 で測っても、似通った組の割合は v8 の値（24 で 0.5 / 0.652）の85% 以下（選抜は 24 の重なりで行うので 24 の値とは一致しない。U7 の「±0.06 以内」は成り立たない。
-    // v10 の実測: gridFull 16 は 0.449、popular は 24 と同程度）。部分二階は新標本の v8 の値がないので、旧標本の v8 の値 0.545 を絶対の上限にする（実測 16: 0.523・32: 0.477。旧標本では 16: 0.424・32: 0.455）
-    const v8 = { popular: 0.5 * 0.85, gridFull: 0.652 * 0.85, gridPart: 0.545 }
+    // 標本の細かさ 16・32 で測っても、似通った組の割合は v8 の値の85% 以下（選抜は 24 の重なりで行うので 24 の値とは一致しない。U7 の「±0.06 以内」は成り立たない。
+    // v10 の実測: gridFull 16 は 0.449、popular は 24 と同程度）。人気6・グリッド総二階・平屋の基準は v8 の 24 の値（0.5 / 0.652）。
+    // 部分二階は新標本（44条件）で v8 を測り直した値（24: 0.591・16: 0.636・32: 0.591）。24 の値の85%（0.502）だと v10 の 16（0.523）が超えるので、同じ細かさの v8 の値の85% で比べる（実測 16: 0.523 ≤ 0.541・32: 0.477 ≤ 0.502）
+    const v8 = {
+      popular: { 16: 0.5, 32: 0.5 },
+      gridFull: { 16: 0.652, 32: 0.652 },
+      gridPart: { 16: 28 / 44, 32: 26 / 44 },
+    }
     for (const [name, s] of [['popular', popular], ['gridFull', gridFull], ['gridPart', gridPart]] as const) {
-      for (const g of [16, 32]) expect(stat(s, g).similarRate, `${name} ${g}`).toBeLessThanOrEqual(v8[name])
+      for (const g of [16, 32] as const) expect(stat(s, g).similarRate, `${name} ${g}`).toBeLessThanOrEqual(v8[name][g] * 0.85)
     }
   }, TIMEOUT)
 })

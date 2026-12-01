@@ -149,7 +149,7 @@ describe('laundryStats: 洗濯動線の観測（生成・スコアには効か�
     const x = full[0]
     if (!x) throw new Error('標本なし')
     const before = JSON.stringify(x.plan)
-    const a = statsOf(x)
+    const a = laundryStats(x.plan, x.cfg)
     expect(JSON.stringify(x.plan)).toBe(before)
     expect(laundryStats(x.plan, x.cfg)).toEqual(a)
   })

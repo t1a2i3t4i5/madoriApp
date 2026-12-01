@@ -5,9 +5,9 @@ import { feasibility } from '../core/program'
 import { randomConfig } from './randomCondition'
 
 describe('おまかせ条件', () => {
-  it('常に実現可能で、3案が出て、範囲内・再現可能', () => {
-    // randomConfig が内部で seed 1 の3案を確かめているので、ここでは生成をやり直さない
-    for (let seed = 1; seed <= 15; seed++) {
+  it('常に実現可能で、範囲内・再現可能（3案が出ることは randomConfig が内部で確かめている）', () => {
+    // 生成をやり直さず randomConfig だけを回す
+    for (let seed = 1; seed <= 60; seed++) {
       const cfg = randomConfig(mulberry32(seed))
       expect(cfg, `seed=${seed}`).not.toBeNull()
       if (!cfg) continue

@@ -91,10 +91,13 @@ describe('部分二階の生成', () => {
   it('プール構築の組み立て回数に上限がある（1Fの割り付けと検証はメモ化される）', () => {
     // v5（コミット 4452e74）の実測 f1Layouts（v4 と同じ値）。部分二階は北帯の高さ hN で割り付けが変わるので上限は v5 の 2 倍。件数の完全一致は固定しない（クローゼットのモードは1Fのメモに入らない）
     const v5F1Layouts = [264, 240, 240, 144, 264, 264]
+    // GEN_VERSION 6 の実測の f1Validations（1F の割り付けが hN で別になっても、吸収で同じ配置になる分だけ増え方が小さい）。完全一致で固定する
+    const v6Validations = [168, 72, 384, 36, 184, 312]
     expect(PARTIAL_CONDITIONS).toHaveLength(v5F1Layouts.length)
     for (const [i, { name, cfg }] of PARTIAL_CONDITIONS.entries()) {
       const st = poolBuildStats(cfg)
       expect(st.f1Layouts, name).toBeLessThanOrEqual((v5F1Layouts[i] ?? 0) * 2)
+      expect(st.f1Validations, name).toBe(v6Validations[i])
       expect(st.poolSize).toBeGreaterThan(0)
       // 外形の組12 × アーキタイプ3 × 変種（distinct 後。2階建ての全変種は 2×16×4=128 に、クローゼットのモード（弱・強）で ×2、北帯の高さ hN（5・6）で ×2）が上限
       expect(st.assembled).toBeLessThanOrEqual(12 * 3 * 128 * 2 * 2)
