@@ -1,4 +1,3 @@
-import type { SCORE_WEIGHTS } from './score'
 
 /** 単位: 455mmグリッド。1坪 = 16単位²、1畳 = 8単位²。 */
 
@@ -138,9 +137,12 @@ export interface Plan {
   variant?: Variant
 }
 
+/** スコア内訳の項目名（重みは score.ts の SCORE_WEIGHTS。型の循環を避けるため、キーの型はここに置く） */
+export type ScorePartKey = '二面採光' | '面積適合' | '縦横比' | '廊下の少なさ' | '動線・ドア' | '水回り集約' | '910モジュール' | '個室収納'
+
 export interface ScoreResult {
   total: number
-  parts: Record<keyof typeof SCORE_WEIGHTS, number>
+  parts: Record<ScorePartKey, number>
 }
 
 export interface ScoredPlan extends Plan {

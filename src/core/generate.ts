@@ -85,11 +85,6 @@ function distinctVariants(cfg: PlanConfig, arch: ArchId, variants: Variant[]): V
 const POOL_CACHE_MAX = 8
 const poolCache = new Map<string, readonly ScoredPlan[]>()
 
-/** 候補プールのキャッシュを空にする（計測・テスト用。HALL_RULES を書き換えて比べるときなど） */
-export function resetPoolCache(): void {
-  poolCache.clear()
-}
-
 /**
  * 先着順に、sig または sigM（左右反転）が既出の案を除く。
  * 注: 現行の実データでは「反転のみが違う重複」が0件で、この除去は発動しない。

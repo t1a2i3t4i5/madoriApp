@@ -188,7 +188,7 @@ describe('v6 の不変条件（全プールの全案。独立実装で検査）'
         const k = planKey(p)
         expect(stairViolations(p), k).toEqual([])
         expect(stairDoorViolations(p, computeDoors), k).toEqual([])
-        expect(guardViolationsIndependent(p, computeDoors, HALL_RULES.strictBed), k).toEqual([])
+        expect(guardViolationsIndependent(p, computeDoors), k).toEqual([])
         expect(hallViolations(p), k).toEqual([])
         expect(independentViolations(p), k).toEqual([])
         if (cfg.floors === 2) {
