@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { computeDoors, entryDoor } from './derive'
-import { generatePlans } from './generate'
 import { ROOM, findEntry } from './rooms'
-import { CONDITIONS, PARTIAL_CONDITIONS, SEEDS, ventLevelsIndependent, windowSidesIndependent } from './testing'
+import { ventLevelsIndependent, windowSidesIndependent } from './testing'
 import type { Plan, Room, RoomType } from './types'
 import { floorRect } from './types'
 import { computeWindows, windowStats } from './windows'
-import { gridFullSample, gridPartSample } from './fixtureSamples'
+import { gridFullSample, gridPartSample, popularSample } from './fixtureSamples'
 import { GEN_VERSION } from './generate'
 
 const room = (type: RoomType, x: number, y: number, w: number, h: number): Room => ({
@@ -75,12 +74,11 @@ describe('computeWindows: 4方位・非居室・収納・玄関ドア', () => {
   })
 })
 
-const ALL = [...CONDITIONS, ...PARTIAL_CONDITIONS]
-const POPULAR = [...CONDITIONS.slice(0, 3), ...PARTIAL_CONDITIONS.slice(0, 3)]
-const present = (conds: typeof ALL, seeds: readonly number[]): Plan[] => conds.flatMap(({ cfg }) => seeds.flatMap((s) => generatePlans(cfg, s)))
+/** 独立実装との一致を測る標本: グリッドの提示案（総二階・平屋 207案＋部分二階 132案）＋人気6 × SEEDS（108案）。fixture の planKey から組み直す（ライブ生成しない） */
+const crossCheckPlans = (): Plan[] => [...gridFullSample().plans, ...gridPartSample().plans, ...popularSample().plans]
 
 describe('windowStats: 提示案の不変条件と実測', () => {
-  const plans = present(POPULAR, SEEDS)
+  const plans = popularSample().plans // 人気6 × SEEDS（108案）
   it('窓のない居室がなく、通風 C の居室がない', () => {
     const noWin: string[] = []
     for (const p of plans) {
@@ -91,8 +89,8 @@ describe('windowStats: 提示案の不変条件と実測', () => {
     }
     expect(noWin).toEqual([])
   })
-  it('居室の窓の方位が独立実装と一致する（総二階・平屋・部分二階）', () => {
-    for (const p of present(ALL, [1])) {
+  it('居室の窓の方位が独立実装と一致する（グリッド総二階・平屋・部分二階の提示案＋人気6）', () => {
+    for (const p of crossCheckPlans()) {
       const st = windowStats(p)
       const ind = windowSidesIndependent(p)
       expect(st.rooms.map((r) => [...r.sides].sort().join(''))).toEqual(ind.map((r) => [...r.sides].sort().join('')))
@@ -120,7 +118,7 @@ describe('windowStats: 提示案の不変条件と実測', () => {
   })
 })
 
-/** 提示案の標本（feasibility グリッド・seed 1）。総二階・平屋 207案（居室 918室。GEN_VERSION 10 では洗濯機の部屋の積み方の見直しで 918 に戻った。以前の説明: GEN_VERSION 7 までは 918室。v8 の寄せで2階のスコアが変わり選抜される案が入れ替わったため。案数は同じ 207）／部分二階 132案（543室）。仕様（window-spec.md）の部分二階の標本（99案・439室）とは別で、部分二階の値は仕様と比べない。総二階・平屋の 917室は仕様の 916室と 1室違う。fixture（gen-v10.json・gen-v10-partial.json）の提示案の planKey から組み直す（ライブ生成しない）。版の一致は下で検査する */
+/** 提示案の標本（feasibility グリッド・seed 1）。総二階・平屋 207案（居室 918室。GEN_VERSION 10 では洗濯機の部屋の積み方の見直しで 918 に戻った。以前の説明: GEN_VERSION 7 までは 918室。v8 の寄せで2階のスコアが変わり選抜される案が入れ替わったため。案数は同じ 207）／部分二階 132案（543室）。仕様（window-spec.md）の部分二階の標本（99案・439室）とは別で、部分二階の値は仕様と比べない。総二階・平屋の 917室は仕様の 916室と 1室違う。fixture（gen-v10.json・gen-v10-partial.json）の提示案の planKey から組み直す（ライブ生成しない。人気6 も fixture の cases から）。版の一致は下で検査する */
 function grid(): { full: Plan[]; part: Plan[] } {
   return { full: gridFullSample().plans, part: gridPartSample().plans }
 }
@@ -139,6 +137,7 @@ describe('標本 fixture の版', () => {
   it('gen-v10.json・gen-v10-partial.json の genVersion が現在の GEN_VERSION と一致する（生成が変われば golden-fixture が落ちる）', () => {
     expect(gridFullSample().genVersion).toBe(GEN_VERSION)
     expect(gridPartSample().genVersion).toBe(GEN_VERSION)
+    expect(popularSample().genVersion).toBe(GEN_VERSION)
   })
 })
 
@@ -162,16 +161,11 @@ describe('windowStats: feasibility グリッド（seed 1）の実測と退行防
 describe('通風レベル（A/B/C）の独立実装との一致', () => {
   const doorsOf = (rooms: Room[]) => computeDoors(rooms)
   const entryDoorX = (e: Room, bottom: number) => entryDoor(e, bottom).rect
-  it('条件セット（総二階・平屋・部分二階）の提示案で、居室ごとの A/B/C が windowStats と一致する', () => {
-    for (const p of present(ALL, [1, 2])) {
+  it('グリッド総二階・平屋・部分二階の提示案＋人気6で、居室ごとの A/B/C が windowStats と一致する', () => {
+    for (const p of crossCheckPlans()) {
       const st = windowStats(p)
       const ind = ventLevelsIndependent(p, doorsOf, entryDoorX)
       expect(st.rooms.map((r) => r.level)).toEqual(ind.map((r) => r.level))
-    }
-  }, GRID_TIMEOUT)
-  it('グリッドの総二階・平屋でも一致する（C の10室を含む）', () => {
-    for (const p of grid().full) {
-      expect(windowStats(p).rooms.map((r) => r.level)).toEqual(ventLevelsIndependent(p, doorsOf, entryDoorX).map((r) => r.level))
     }
   }, GRID_TIMEOUT)
 })

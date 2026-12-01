@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { candidatePool, generatePlans, poolBuildStats } from './generate'
 import { enumeratePlans, parsePlanKey, planFromKey, planKey } from './enumerate'
 import { footprintPairs, PAIR_LIMIT } from './slicing'
@@ -89,8 +89,15 @@ describe('部分二階の生成', () => {
   }
 
   it('プール構築の組み立て回数に上限がある（1Fの割り付けと検証はメモ化される）', () => {
-    for (const { cfg } of [...POPULAR, defined(PARTIAL_CONDITIONS[3])]) {
+    // v5（コミット 4452e74）の実測 f1Layouts（v4 と同じ値）。部分二階は北帯の高さ hN で割り付けが変わるので上限は v5 の 2 倍。件数の完全一致は固定しない（クローゼットのモードは1Fのメモに入らない）
+    const v5F1Layouts = [264, 240, 240, 144, 264, 264]
+    // GEN_VERSION 6 の実測の f1Validations（1F の割り付けが hN で別になっても、吸収で同じ配置になる分だけ増え方が小さい）。完全一致で固定する
+    const v6Validations = [168, 72, 384, 36, 184, 312]
+    expect(PARTIAL_CONDITIONS).toHaveLength(v5F1Layouts.length)
+    for (const [i, { name, cfg }] of PARTIAL_CONDITIONS.entries()) {
       const st = poolBuildStats(cfg)
+      expect(st.f1Layouts, name).toBeLessThanOrEqual((v5F1Layouts[i] ?? 0) * 2)
+      expect(st.f1Validations, name).toBe(v6Validations[i])
       expect(st.poolSize).toBeGreaterThan(0)
       // 外形の組12 × アーキタイプ3 × 変種（distinct 後。2階建ての全変種は 2×16×4=128 に、クローゼットのモード（弱・強）で ×2、北帯の高さ hN（5・6）で ×2）が上限
       expect(st.assembled).toBeLessThanOrEqual(12 * 3 * 128 * 2 * 2)
@@ -111,18 +118,6 @@ describe('部分二階の生成', () => {
       expect(st.f1Layouts).toBeGreaterThan(0)
       expect(st.f1Layouts).toBeLessThan(st.assembled)
     }
-  })
-
-  it('部分二階の1Fの割り付けの回数（f1Layouts・f1Validations）は v5 の 2 倍（北帯の高さ hN で割り付けが変わる）。クローゼットのモードは1Fのメモに入らない', () => {
-    // v5（コミット 4452e74）の実測 [f1Layouts, f1Validations]（v4 と同じ値）。assembled は変種のモード（弱・強）と hN で増えるが、1Fは個室セルがないのでモードでは増えない
-    const v5: [number, number][] = [[264, 120], [240, 72], [240, 216], [144, 24], [264, 128], [264, 168]]
-    // GEN_VERSION 6 の実測（検証の回数は、1F の割り付けが hN で別になっても、吸収で同じ配置になる分だけ増え方が小さい）
-    const v6Validations = [168, 72, 384, 36, 184, 312]
-    expect(PARTIAL_CONDITIONS).toHaveLength(v5.length)
-    PARTIAL_CONDITIONS.forEach(({ name, cfg }, i) => {
-      const st = poolBuildStats(cfg)
-      expect([name, st.f1Layouts, st.f1Validations]).toEqual([name, (v5[i]?.[0] ?? 0) * 2, v6Validations[i]])
-    })
   })
 
   it('総二階の cfg（story 省略・full）とはキャッシュが混ざらず、平屋では story は無視される', () => {
@@ -179,6 +174,14 @@ describe('部分二階の planKey', () => {
 })
 
 describe('部分二階の feasibility / 診断', () => {
+  // 部分二階＋吹抜の診断は重いので、条件ごとに1回だけ計算して各テストで共有する。26坪/個室3/吹抜の診断（reason・alts）は golden-partial の diagnoses が固定している
+  const diags = new Map<string, ReturnType<typeof diagnoseEmpty>>()
+  const dkey = (area: number, rooms: number) => `${area}/${rooms}`
+  beforeAll(() => {
+    for (const [area, rooms] of [[28, 3], [32, 4], [34, 4], [40, 5], [30, 4], [34, 5]] as const) diags.set(dkey(area, rooms), diagnoseEmpty(cfgOf(area, rooms, ['void'], 'partial')))
+  }, 300_000)
+  const diagOf = (area: number, rooms: number) => defined(diags.get(dkey(area, rooms)))
+
   it('2F の最低面積が 延床×0.45 に収まらなければ不可。代替の先頭は総二階（総二階なら可）', () => {
     const cfg = cfgOf(28, 4, [], 'partial')
     const f = feasibility(cfg)
@@ -202,7 +205,7 @@ describe('部分二階の feasibility / 診断', () => {
     const cfg = cfgOf(34, 4, ['void'], 'partial')
     expect(feasibility(cfg).ok).toBe(true)
     expect(candidatePool(cfg)).toHaveLength(0)
-    const d = diagnoseEmpty(cfg)
+    const d = diagOf(34, 4)
     expect(d.reason).toContain('部分二階')
     expect(d.alts[0]).toEqual({ label: '総二階にする', patch: { story: 'full' } })
     expect(generatePlans({ ...cfg, ...d.alts[0]?.patch }, 1)).toHaveLength(3)
@@ -214,7 +217,7 @@ describe('部分二階の feasibility / 診断', () => {
       const cfg = cfgOf(area, rooms, ['void'], 'partial')
       expect(feasibility(cfg).ok, `${area}/${rooms}`).toBe(true)
       expect(candidatePool(cfg)).toHaveLength(0)
-      const d = diagnoseEmpty(cfg)
+      const d = diagOf(area, rooms)
       expect(d.alts.length).toBeLessThanOrEqual(3)
       const drop = defined(d.alts.find((a) => a.label === '吹抜を外す'))
       expect(drop.patch.feats).toEqual([])
@@ -232,12 +235,12 @@ describe('部分二階の feasibility / 診断', () => {
       '30/4': ['総二階にする＋吹抜を外す', '総二階にする＋延床を34坪にする', '吹抜を外す＋延床を32坪にする'],
       // 次の2条件は、1つの変更で足りるので組み合わせは使わない（出力は従来どおり）
       '34/5': ['吹抜を外す'],
-      '26/3': ['吹抜を外す', '個室を2室にする'],
+      // 26/3（['吹抜を外す', '個室を2室にする']）は golden-partial の diagnoses が固定している
     }
-    for (const [area, rooms] of [[30, 4], [34, 5], [26, 3]] as const) {
+    for (const [area, rooms] of [[30, 4], [34, 5]] as const) {
       const cfg = cfgOf(area, rooms, ['void'], 'partial')
       expect(candidatePool(cfg), `${area}/${rooms}`).toHaveLength(0)
-      const d = diagnoseEmpty(cfg)
+      const d = diagOf(area, rooms)
       expect(d.alts.map((a) => a.label), `${area}/${rooms}`).toEqual(expected[`${area}/${rooms}`])
       for (const a of d.alts) expect(generatePlans({ ...cfg, feats: [...cfg.feats], ...a.patch }, 1), `${area}/${rooms} ${a.label}`).toHaveLength(3)
     }

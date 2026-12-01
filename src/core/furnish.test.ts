@@ -20,6 +20,22 @@ function allPlans(): { cfg: PlanConfig; plan: ScoredPlan }[] {
 
 const PLANS = allPlans()
 
+// 同じ階の computeDoors・furnish は複数のテストで使うので、階（rooms 配列）ごとに1回だけ計算する
+const doorsMemo = new WeakMap<Room[], ReturnType<typeof computeDoors>>()
+const doorsOf = (rooms: Room[]) => {
+  let d = doorsMemo.get(rooms)
+  if (!d) doorsMemo.set(rooms, (d = computeDoors(rooms)))
+  return d
+}
+const placedMemo = new WeakMap<Room[], Map<boolean, ReturnType<typeof furnish>>>()
+const placedOf = (rooms: Room[], kitchenFace: boolean) => {
+  let m = placedMemo.get(rooms)
+  if (!m) placedMemo.set(rooms, (m = new Map()))
+  let p = m.get(kitchenFace)
+  if (!p) m.set(kitchenFace, (p = furnish(rooms, doorsOf(rooms), { kitchenFace })))
+  return p
+}
+
 /** ラベルを省略した部屋の割合の上限（記録用。実測は下のコメント） */
 const OMIT_MAX = 0.065
 
@@ -29,7 +45,7 @@ function bedStat(pred: (r: Room) => boolean): { ok: number; total: number } {
   let total = 0
   for (const { cfg, plan } of PLANS) {
     for (const fl of plan.floors) {
-      const placed = furnish(fl.rooms, computeDoors(fl.rooms), { kitchenFace: cfg.feats.includes('kitchenFace') })
+      const placed = placedOf(fl.rooms, cfg.feats.includes('kitchenFace'))
       fl.rooms.forEach((r, i) => {
         if (r.type !== 'bed' || !pred(r)) return
         total++
@@ -50,8 +66,8 @@ describe('家具配置 furnish', () => {
     for (const { cfg, plan } of PLANS) {
       const kitchenFace = cfg.feats.includes('kitchenFace')
       for (const fl of plan.floors) {
-        const doors = computeDoors(fl.rooms)
-        const placed = furnish(fl.rooms, doors, { kitchenFace })
+        const doors = doorsOf(fl.rooms)
+        const placed = placedOf(fl.rooms, kitchenFace)
         placed.forEach((it, i) => {
           items++
           const r = fl.rooms[it.room]
@@ -76,7 +92,7 @@ describe('家具配置 furnish', () => {
     const stat = { ldk: { ok: 0, total: 0 }, master: { ok: 0, total: 0 }, bed: { ok: 0, total: 0 }, study: { ok: 0, total: 0 } }
     for (const { cfg, plan } of PLANS) {
       for (const fl of plan.floors) {
-        const placed = furnish(fl.rooms, computeDoors(fl.rooms), { kitchenFace: cfg.feats.includes('kitchenFace') })
+        const placed = placedOf(fl.rooms, cfg.feats.includes('kitchenFace'))
         fl.rooms.forEach((r, i) => {
           if (r.type !== 'ldk' && r.type !== 'master' && r.type !== 'bed' && r.type !== 'study') return
           stat[r.type].total++
@@ -98,7 +114,9 @@ describe('家具配置 furnish', () => {
 
   describe('部屋名ラベル labelSpot（家具の後に空いた場所へ置く）', () => {
     /** 全案・全階の、家具のある部屋のラベルの置き場所 */
-    function spotStats() {
+    let spotCache: ReturnType<typeof spotStatsRaw> | undefined
+    const spotStats = () => (spotCache ??= spotStatsRaw())
+    function spotStatsRaw() {
       let rooms = 0
       let omitted = 0
       const byType: Record<string, { rooms: number; omitted: number }> = {}
@@ -106,8 +124,8 @@ describe('家具配置 furnish', () => {
       for (const { cfg, plan } of PLANS) {
         const kitchenFace = cfg.feats.includes('kitchenFace')
         for (const fl of plan.floors) {
-          const doors = computeDoors(fl.rooms)
-          const items = furnish(fl.rooms, doors, { kitchenFace })
+          const doors = doorsOf(fl.rooms)
+          const items = placedOf(fl.rooms, kitchenFace)
           const swings = doors.map((d) => openingPassage(d) ?? doorSwingRect(d))
           const spots = labelSpots(fl.rooms, doors, items, kitchenFace)
           fl.rooms.forEach((r, i) => {

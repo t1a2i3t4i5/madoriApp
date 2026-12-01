@@ -50,20 +50,13 @@ describe('URLハッシュ', () => {
     expect(r.versionMismatch).toBe(true)
     expect(r.planKey).toBeUndefined()
     expect(r.state).toMatchObject({ area: 34, floors: 1, rooms: 4, feats: ['laundry'], seed: 7 })
+    // v=4〜9 も同じ（旧版の p は捨てる）
+    for (let v = 4; v <= 9; v++) {
+      const old = encodeURIComponent(`{"area":34,"floors":1,"rooms":4,"parking":1,"garden":1,"feats":["laundry"],"seed":7,"v":${v}}`)
+      expect(parseHash(`#c=${old}&p=1-18x15-E0000m`).versionMismatch, `v=${v}`).toBe(true)
+    }
     // 現行バージョンなら p は残る
-    const v4 = encodeURIComponent('{"area":34,"floors":1,"rooms":4,"parking":1,"garden":1,"feats":["laundry"],"seed":7,"v":4}')
-    expect(parseHash(`#c=${v4}&p=1-18x15-E0000m`).versionMismatch).toBe(true)
-    const v5 = encodeURIComponent('{"area":34,"floors":1,"rooms":4,"parking":1,"garden":1,"feats":["laundry"],"seed":7,"v":5}')
-    expect(parseHash(`#c=${v5}&p=1-18x15-E0000m`).versionMismatch).toBe(true)
-    const v6 = encodeURIComponent('{"area":34,"floors":1,"rooms":4,"parking":1,"garden":1,"feats":["laundry"],"seed":7,"v":6}')
-    expect(parseHash(`#c=${v6}&p=1-18x15-E0000m`).versionMismatch).toBe(true)
-    const v7 = encodeURIComponent('{"area":34,"floors":1,"rooms":4,"parking":1,"garden":1,"feats":["laundry"],"seed":7,"v":7}')
-    expect(parseHash(`#c=${v7}&p=1-18x15-E0000m`).versionMismatch).toBe(true)
-    const v8 = encodeURIComponent('{"area":34,"floors":1,"rooms":4,"parking":1,"garden":1,"feats":["laundry"],"seed":7,"v":8}')
-    expect(parseHash(`#c=${v8}&p=1-18x15-E0000m`).versionMismatch).toBe(true)
-    const v9 = encodeURIComponent('{"area":34,"floors":1,"rooms":4,"parking":1,"garden":1,"feats":["laundry"],"seed":7,"v":9}')
-    expect(parseHash(`#c=${v9}&p=1-18x15-E0000m`).versionMismatch).toBe(true)
-    const cur = encodeURIComponent('{"area":34,"floors":1,"rooms":4,"parking":1,"garden":1,"feats":["laundry"],"seed":7,"v":10}')
+    const cur = encodeURIComponent(`{"area":34,"floors":1,"rooms":4,"parking":1,"garden":1,"feats":["laundry"],"seed":7,"v":${GEN_VERSION}}`)
     const r3 = parseHash(`#c=${cur}&p=1-18x15-E0000m`)
     expect(r3.versionMismatch).toBe(false)
     expect(r3.planKey).toBe('1-18x15-E0000m')

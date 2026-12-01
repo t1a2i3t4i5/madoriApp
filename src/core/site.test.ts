@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { GEN_VERSION, generatePlans } from './generate'
-import { gridFullSample, gridPartSample } from './fixtureSamples'
+import { GEN_VERSION } from './generate'
+import { gridFullSample, gridPartSample, popularSample } from './fixtureSamples'
 import { laundryClause } from './laundry'
 import { findEntry } from './rooms'
 import { explainSite } from './siteText'
 import { siteCaption, siteLayout, siteStats, type SiteLayout, type SiteRect } from './site'
-import { CONDITIONS, PARTIAL_CONDITIONS, SEEDS, quantile } from './testing'
-import type { Plan, PlanConfig } from './types'
+import { SEEDS, quantile } from './testing'
+import type { Plan } from './types'
 
-const POPULAR = [...CONDITIONS.slice(0, 3), ...PARTIAL_CONDITIONS.slice(0, 3)]
-const ALL = [...CONDITIONS, ...PARTIAL_CONDITIONS]
-const present = (conds: typeof ALL, seeds: readonly number[]): { cfg: PlanConfig; plan: Plan }[] =>
-  conds.flatMap(({ cfg }) => seeds.flatMap((s) => generatePlans(cfg, s).map((plan) => ({ cfg, plan }))))
+/** 標本は fixture の提示案の planKey から組み直す（ライブ生成しない）。配置の不変条件: グリッドの総二階・平屋 207案＋部分二階 132案 */
+const gridPlans = (): { plan: Plan }[] => [...gridFullSample().plans, ...gridPartSample().plans].map((plan) => ({ plan }))
+/** explainSite の標本: 人気6条件の seed 1 の提示案（18案） */
+const popularSeed1 = (): { plan: Plan }[] => popularSample().groups.filter((_, i) => i % SEEDS.length === 0).flat().map((plan) => ({ plan }))
 
 const COMBOS = [0, 1, 2].flatMap((parking) => [0, 1, 2].map((garden) => ({ parking, garden })))
 
@@ -30,12 +30,12 @@ function parts(L: SiteLayout): { name: string; r: SiteRect }[] {
     ...L.approach.map((r, i) => ({ name: `approach${i}`, r })),
     ...L.garden.map((r, i) => ({ name: `garden${i}`, r })),
     ...(L.deck ? [{ name: 'deck', r: L.deck }] : []),
-    ...(L.drying ? [{ name: 'drying', r: L.drying }] : []),
+    // 物干し場（drying）の重なり・lot への収まりは laundry.test.ts の「物干し場は勝手口の外の建物の横」が検査する
   ]
 }
 
 describe('siteLayout: 配置の不変条件（全標本×駐車0〜2×庭0〜2）', () => {
-  const samples = present(ALL, SEEDS.slice(0, 3))
+  const samples = gridPlans()
   it('標本が十分ある', () => {
     expect(samples.length).toBeGreaterThan(100)
   })
@@ -45,7 +45,6 @@ describe('siteLayout: 配置の不変条件（全標本×駐車0〜2×庭0〜2�
       for (const c of COMBOS) {
         const L = siteLayout(plan, c)
         const ps = parts(L)
-        // 物干し場の拡幅（lotWidenByDrying）は lot に含まれる（PR-L2）ので、物干し場も lot に収まる
         for (const p of ps) expect(inside(L.lot, p.r), `${p.name} ${JSON.stringify(c)}`).toBe(true)
         for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
           const a = ps[i], b = ps[j]
@@ -116,18 +115,7 @@ describe('siteLayout: 配置の不変条件（全標本×駐車0〜2×庭0〜2�
     }
   })
 
-  it('前庭の駐車が LDK を塞ぐときだけ建物の横へ出し、敷地の間口を台数分広げる', () => {
-    for (const { plan } of samples) {
-      for (const c of COMBOS) {
-        const L = siteLayout(plan, c)
-        const nSide = L.cars.filter((x) => x.mode === 'side').length
-        const base = siteLayout(plan, { parking: 0, garden: c.garden })
-        // 敷地の間口 = 基準 + 6×横付けの台数（庭の回り込みの余白は同じ庭の設定で共通）
-        // 物干し場の拡幅（lotWidenByDrying。PR-L2 から lot に含まれる）は別に引く
-        expect(L.lot.w - L.lotWidenByDrying).toBe(base.lot.w - base.lotWidenByDrying + 6 * nSide)
-      }
-    }
-  })
+  // 敷地の間口の式（基準 + 6×横付けの台数 + 物干し場の拡幅）は laundry.test.ts の「lot の間口 = …」が検査する
 
   it('庭は LDK が side と反対の角のときだけ横へ回り込む', () => {
     let wrapped = 0
@@ -168,7 +156,7 @@ describe('siteLayout: 配置の不変条件（全標本×駐車0〜2×庭0〜2�
 })
 
 describe('explainSite: 当てはまる事実だけを書く', () => {
-  const samples = present(POPULAR, [1])
+  const samples = popularSeed1()
   it('駐車も庭もなければ、LDK の目隠しの文で始まり、あとは洗濯の1文だけ（あれば）', () => {
     for (const { plan } of samples) {
       const t = explainSite({ parking: 0, garden: 0 }, plan)
@@ -237,6 +225,7 @@ describe('標本 fixture の版', () => {
   it('gen-v10.json・gen-v10-partial.json の genVersion が現在の GEN_VERSION と一致する（生成が変われば golden-fixture が落ちる）', () => {
     expect(gridFullSample().genVersion).toBe(GEN_VERSION)
     expect(gridPartSample().genVersion).toBe(GEN_VERSION)
+    expect(popularSample().genVersion).toBe(GEN_VERSION)
   })
 })
 
@@ -244,7 +233,7 @@ const avg = (xs: number[]) => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 
 const pct = (n: number, d: number) => (d === 0 ? 0 : n / d)
 
 describe('siteStats: 観測の実測（スコア・生成には入れない）', () => {
-  const popular = present(POPULAR, SEEDS).map((x) => x.plan)
+  const popular = popularSample().plans
   const LONG = 600_000
 
   it('グリッド・人気6条件の分布を出力し、不変条件を検査する', () => {
