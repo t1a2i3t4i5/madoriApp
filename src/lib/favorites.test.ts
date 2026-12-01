@@ -8,7 +8,7 @@ import {
   type Favorite, type KeyValueStorage,
 } from './favorites'
 import { planMetrics, storageMark } from './metrics'
-import { privateStorageCount as storageCount } from '../core/closets'
+import { privateStorageCount } from '../core/closets'
 import { pctFloor } from './format'
 
 function memory(initial?: string): KeyValueStorage & { data: Map<string, string> } {
@@ -234,7 +234,7 @@ describe('planMetrics', () => {
     const withCl = defined(enumeratePlans(defined(CONDITIONS[2]).cfg).find((q) => q.floors.some((f) => f.rooms.some((r) => r.type === 'closet'))))
     expect(planMetrics(withCl).storageRatio).toBeCloseTo(storageRatioIndependent(withCl), 12)
     expect(planMetrics(withCl).storageRatio).toBeGreaterThan(0)
-    const c = storageCount(withCl)
+    const c = privateStorageCount(withCl)
     const ind = privateStorageIndependent(withCl)
     expect(c).toEqual(ind)
     expect(c.with).toBeGreaterThan(0)
@@ -255,6 +255,6 @@ describe('planMetrics', () => {
       })
     }
     for (const f of old.floors) for (const r of f.rooms) expect(storageMark(f.rooms, r)).toBe(r.type === 'master' && f.rooms.some((x) => x.type === 'wic') ? '＋WIC' : '')
-    expect(storageCount(old).with).toBe(privateStorageIndependent(old).with)
+    expect(privateStorageCount(old).with).toBe(privateStorageIndependent(old).with)
   })
 })
