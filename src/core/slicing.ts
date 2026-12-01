@@ -1,6 +1,6 @@
 import type { Band, Cell, Footprint, FootprintPair, Room } from './types'
 import { clamp } from './rng'
-import { bandHall, minShort } from './rooms'
+import { bandHall, minShort, NAME_ENTRY_DOMA, NAME_KITCHEN_PANTRY } from './rooms'
 
 export interface WaterfillItem {
   min: number
@@ -321,8 +321,8 @@ export function layoutBand(band: Band, W: number, y: number, h: number, ignoreMi
   // 小物セルが多すぎてmin合計が溢れる場合はクラスタを結合して再試行する。結合できるペアがなければ次の結合へ進む
   let cells = band.cells
   const merges: [Cell['type'], Cell['type'], string, Cell['type']][] = [
-    ['entry', 'doma', '玄関・土間', 'doma'],
-    ['kitchen', 'pantry', 'キッチン・パントリー', 'kitchen'],
+    ['entry', 'doma', NAME_ENTRY_DOMA, 'doma'],
+    ['kitchen', 'pantry', NAME_KITCHEN_PANTRY, 'kitchen'],
   ]
   for (const [t1, t2, label, keep] of merges) {
     const merged = mergePair(cells, t1, t2, label, keep)

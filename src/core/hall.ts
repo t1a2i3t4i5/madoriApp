@@ -1,10 +1,10 @@
-import type { Room, RoomType } from './types'
-import { ROOM, bandHall } from './rooms'
-import { sharedEdge } from './derive'
+import type { FloorRect, Room, RoomType } from './types'
+import { ROOM, bandHall, ownerMap, rewriteOf } from './rooms'
+import { CLOSET_MAX_LEN } from './slicing'
 import { HALL_RULES, mouthRuleOk } from './circulation'
 import { validateRooms } from './validate'
 import { carveFloor } from './carve'
-import { isPrivateRoom, storageOf } from './closets'
+import { ownersShare, privateStorageOf } from './closets'
 
 /**
  * ホール帯の端の吸収（GEN_VERSION 6。仕様 §6.1、A3）。割り付けの後・carve の前に、階ごとに行う。
@@ -20,31 +20,16 @@ const ABSORBABLE: ReadonlySet<RoomType> = new Set<RoomType>([
 ])
 /** 吸収の高さ（セル）。ホール帯の高さと同じ */
 const ABSORB = 2
-/** クローゼットの長さの上限（slicing.ts の CLOSET_MAX_LEN と同じ。吸収で超えない） */
-const CLOSET_LEN_MAX = 8
-
-type Plate = { x: number; y: number; W: number; H: number }
-
-/** 付属収納の持ち主（Room.of が指す位置の部屋）が、いずれも辺を共有しているか */
-function ownersShare(rooms: readonly Room[]): boolean {
-  for (const r of rooms) {
-    if (!r.of) continue
-    const o = rooms.find((q) => q !== r && q.x === r.x + (r.of?.dx ?? 0) && q.y === r.y + (r.of?.dy ?? 0))
-    if (!o || !sharedEdge(o, r)) return false
-  }
-  return true
-}
 
 /** 吸収で LDK・玄関へ面積を戻すため、LDK か玄関を含む側を先に試す */
 const priority = (rs: Room[]) => (rs.some((r) => r.type === 'ldk' || r.type === 'entry') ? 0 : 1)
 
 /** 収納化（carve）の後に、収納のある個室（主寝室・洋室）の数 */
 function storedCount(rooms: readonly Room[]): number {
-  const carved = carveFloor(rooms)
-  return carved.filter((r) => isPrivateRoom(r) && storageOf(carved, r)).length
+  return privateStorageOf(carveFloor(rooms)).with
 }
 
-export function trimHall(rooms0: readonly Room[], plate: Plate): Room[] {
+export function trimHall(rooms0: readonly Room[], plate: FloorRect): Room[] {
   let rooms = rooms0.slice()
   // 吸収の前（= 収納化だけ行った場合）の、収納のある個室の数。必要になったときだけ計算する
   let base: number | undefined
@@ -70,7 +55,7 @@ export function trimHall(rooms0: readonly Room[], plate: Plate): Room[] {
       for (const side of ['S', 'N'] as const) {
         const rs = (side === 'N' ? north : south).filter((r) => r.x >= lo && r.x + r.w <= hi)
         if (rs.reduce((s, r) => s + r.w, 0) !== hi - lo) continue
-        if (!rs.every((r) => ABSORBABLE.has(r.type) && !(r.type === 'closet' && r.h + ABSORB > CLOSET_LEN_MAX))) continue
+        if (!rs.every((r) => ABSORBABLE.has(r.type) && !(r.type === 'closet' && r.h + ABSORB > CLOSET_MAX_LEN))) continue
         if (HALL_RULES.entryMaxOnly && rs.some((r) => (r.type === 'entry' || r.type === 'doma') && r.w * (r.h + ABSORB) > ROOM[r.type].maxArea)) continue
         sides.push({ side, rs })
       }
@@ -95,14 +80,7 @@ export function trimHall(rooms0: readonly Room[], plate: Plate): Room[] {
 function absorb(rooms: readonly Room[], hall: Room, end: 'W' | 'E', lo: number, hi: number, side: 'N' | 'S', rs: Room[]): Room[] {
   const copy = rooms.map((r) => ({ ...r }))
   const idx = new Map(rooms.map((r, i) => [r, i]))
-  const owner = new Map<Room, Room>()
-  rooms.forEach((r, i) => {
-    if (!r.of) return
-    const oi = rooms.findIndex((q) => q !== r && q.x === r.x + (r.of?.dx ?? 0) && q.y === r.y + (r.of?.dy ?? 0))
-    const s = copy[i]
-    const o = copy[oi]
-    if (oi >= 0 && s && o) owner.set(s, o)
-  })
+  const owner = ownerMap(copy)
   const nh = copy[idx.get(hall) ?? -1]
   if (!nh) return copy
   if (end === 'W') nh.x = hi
@@ -115,7 +93,6 @@ function absorb(rooms: readonly Room[], hall: Room, end: 'W' | 'E', lo: number, 
     nr.h += ABSORB
     nr.area = nr.w * nr.h
   }
-  for (const r of copy) delete r.of
-  for (const [s, o] of owner) s.of = { dx: o.x - s.x, dy: o.y - s.y }
+  rewriteOf(copy, owner)
   return copy
 }

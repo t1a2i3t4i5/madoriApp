@@ -8,7 +8,7 @@ import { SiteSvg } from './SiteSvg'
 import { siteCaption, siteLayout } from '../core/site'
 import { explainSite } from '../core/siteText'
 import { floorAreaLabel, meters } from '../lib/format'
-import { storageCount } from '../lib/metrics'
+import { privateStorageCount } from '../core/closets'
 import { clampFloor } from '../lib/floor'
 import { StarButton } from './StarButton'
 import { CARD } from './ui'
@@ -33,7 +33,7 @@ export function PlanCard({ cfg, plan, index, scale, onOpen, starred, onToggleSta
   const siteText = useMemo(() => explainSite(cfg, plan), [cfg, plan])
   const site = useMemo(() => siteLayout(plan, cfg), [plan, cfg])
   const siteNote = siteCaption(site)
-  const cl = storageCount(plan)
+  const cl = privateStorageCount(plan)
   const open = () => onOpen(floor)
   return (
     // カード全体のクリックはマウス・タッチ用の補助。キーボード・支援技術向けの操作は下の「拡大表示」ボタン（本物の button）が受ける。

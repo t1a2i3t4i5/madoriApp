@@ -1,25 +1,13 @@
 // 列の積み（GEN_VERSION 10。R-SPACE-43・R-SPACE-46）。フレームワーク非依存の純 TypeScript
-import type { Room, RoomType } from './types'
-import { ROOM, minShort, ENTRY_HALL, bandHall } from './rooms'
+import type { FloorRect, Room, RoomType } from './types'
+import { ROOM, minShort, ENTRY_HALL, NAME_ENTRY_DOMA, NAME_KITCHEN_PANTRY, bandHall, ownerMap } from './rooms'
 import { sharedEdge } from './derive'
 import { validateRooms } from './validate'
-import { isPrivateRoom, storageOf } from './closets'
-
-type Plate = { x: number; y: number; W: number; H: number }
-
-/** 付属収納の持ち主がいずれも辺を共有しているか */
-function ownersShare(rooms: readonly Room[]): boolean {
-  for (const r of rooms) {
-    if (!r.of) continue
-    const o = rooms.find((q) => q !== r && q.x === r.x + (r.of?.dx ?? 0) && q.y === r.y + (r.of?.dy ?? 0))
-    if (!o || !sharedEdge(o, r)) return false
-  }
-  return true
-}
+import { isPrivateRoom, ownersShare, storageOf } from './closets'
 
 const NO_STACK: ReadonlySet<RoomType> = new Set<RoomType>(['ldk', 'hall', 'stair', 'void', 'closet', 'store'])
 const maxOf = (r: Room) =>
-  r.name === 'キッチン・パントリー' ? ROOM.kitchen.maxArea + ROOM.pantry.maxArea : r.name === '玄関・土間' ? ROOM.entry.maxArea + ROOM.doma.maxArea : ROOM[r.type].maxArea
+  r.name === NAME_KITCHEN_PANTRY ? ROOM.kitchen.maxArea + ROOM.pantry.maxArea : r.name === NAME_ENTRY_DOMA ? ROOM.entry.maxArea + ROOM.doma.maxArea : ROOM[r.type].maxArea
 const minOf = (r: Room) => Math.max(r.minArea || 0, 0)
 
 /** of を持ち主の同一性から付け直したコピー */
@@ -37,7 +25,7 @@ function withOwners(rooms: Room[], owner: Map<Room, Room>): Room[] {
  * 玄関は南（外壁・玄関ドア）を主室にし、ホール側の残りを「玄関ホール」（type hall）にする。
  * 採るのは validateRooms・持ち主との辺の共有を満たすときだけ
  */
-export function stackOvers(rooms0: readonly Room[], plate: Plate): Room[] {
+export function stackOvers(rooms0: readonly Room[], plate: FloorRect): Room[] {
   let rooms = rooms0.map((r) => ({ ...r }))
   const hall0 = bandHall(rooms)
   if (!hall0) return rooms
@@ -102,15 +90,12 @@ export function stackOvers(rooms0: readonly Room[], plate: Plate): Room[] {
         const copy = base.map((r) => ({ ...r }))
         const nmain = { ...main }
         const owner = new Map<Room, Room>()
-        const all0 = [...base, cur]
-        base.forEach((r, i) => {
-          if (!r.of) return
-          const o = all0.find((q) => q !== r && q.x === r.x + (r.of?.dx ?? 0) && q.y === r.y + (r.of?.dy ?? 0))
-          const c = copy[i]
-          if (!c) return
+        for (const [r, o] of ownerMap([...base, cur])) {
+          const c = copy[base.indexOf(r)]
+          if (!c) continue
           if (o === cur) owner.set(c, nmain)
-          else if (o) { const oc = copy[base.indexOf(o)]; if (oc) owner.set(c, oc) }
-        })
+          else { const oc = copy[base.indexOf(o)]; if (oc) owner.set(c, oc) }
+        }
         return { copy, nmain, owner }
       }
       for (const { main, fill } of cands) {

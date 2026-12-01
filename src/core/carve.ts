@@ -1,5 +1,5 @@
 import type { Room } from './types'
-import { ROOM, bandHall, minShort } from './rooms'
+import { ROOM, bandHall, minShort, ownerMap, rewriteOf } from './rooms'
 import { doorOK, sharedEdge } from './derive'
 import { isPrivateRoom, storageOf } from './closets'
 import { shortSideViolations, wetViolations } from './validate'
@@ -60,20 +60,12 @@ interface State {
 
 function start(rooms0: readonly Room[]): State {
   const rooms = rooms0.map((r) => ({ ...r }))
-  const owner = new Map<Room, Room>()
-  for (const r of rooms) {
-    const of = r.of
-    if (!of) continue
-    const o = rooms.find((q) => q !== r && q.x === r.x + of.dx && q.y === r.y + of.dy)
-    if (o) owner.set(r, o)
-  }
-  return sync({ rooms, owner })
+  return sync({ rooms, owner: ownerMap(rooms) })
 }
 
 /** owner の対応から of を書き直す（座標が動いた後に呼ぶ）。st を返す */
 function sync(st: State): State {
-  for (const r of st.rooms) delete r.of
-  for (const [s, o] of st.owner) s.of = { dx: o.x - s.x, dy: o.y - s.y }
+  rewriteOf(st.rooms, st.owner)
   return st
 }
 

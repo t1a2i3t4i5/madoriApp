@@ -55,7 +55,7 @@ export function validateFloor(plan: Plan, fi: number): boolean {
 export function validateRooms(rooms: readonly Room[], rect: FloorRect): boolean {
   if (wetViolations(rooms).length > 0) return false
   if (shortSideViolations(rooms).length > 0) return false
-  const doors = computeDoors(rooms as Room[])
+  const doors = computeDoors(rooms)
   const adj = new Map(rooms.map((r) => [r, [] as Room[]]))
   for (const d of doors) {
     adj.get(d.a)!.push(d.b)

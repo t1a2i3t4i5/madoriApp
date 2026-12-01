@@ -1,5 +1,5 @@
 import type { Plan, Room } from '../core/types'
-import { isPrivateRoom, privateStorageCount, storageOf, storageRatio } from '../core/closets'
+import { isPrivateRoom, storageOf, storageRatio } from '../core/closets'
 
 export interface PlanMetrics {
   /** LDK の畳数（1畳=8セル²）。LDK がなければ null */
@@ -19,9 +19,6 @@ export function storageMark(rooms: readonly Room[], p: Room): string {
   if (!s) return ''
   return s.type === 'closet' ? '＋CL' : s.type === 'wic' ? '＋WIC' : '＋収納'
 }
-
-/** 付属収納のある個室数と個室数（core の privateStorageCount と同じ定義） */
-export const storageCount = privateStorageCount
 
 const TATAMI = 8
 

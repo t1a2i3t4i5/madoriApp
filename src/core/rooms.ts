@@ -54,6 +54,32 @@ export const isEntryHall = (r: Room): boolean => r.type === 'hall' && r.name ===
 export function bandHall<T extends Room>(rooms: readonly T[]): T | undefined {
   return rooms.find((r) => r.type === 'hall' && r.name !== ENTRY_HALL)
 }
+/** 結合セル（slicing の layoutBand がクラスタを結合したとき）の表示名。stack の最大面積の判定が名前で引く */
+export const NAME_ENTRY_DOMA = '玄関・土間'
+export const NAME_KITCHEN_PANTRY = 'キッチン・パントリー'
+
+/** 付属収納 s の持ち主（Room.of が指す位置）が o か */
+export function isOwnerOf(o: Room, s: Room): boolean {
+  return !!s.of && o.x === s.x + s.of.dx && o.y === s.y + s.of.dy
+}
+/** 付属収納 s の持ち主（rooms の中で Room.of が指す位置の部屋）。of がない・見つからなければ undefined */
+export function ownerOf<T extends Room>(rooms: readonly T[], s: Room): T | undefined {
+  return s.of ? rooms.find((q) => q !== s && isOwnerOf(q, s)) : undefined
+}
+/** rooms の付属収納 → 持ち主の対応（座標を動かす作業の前に作る。of は座標が動くと壊れるので、同一性で持つ） */
+export function ownerMap(rooms: readonly Room[]): Map<Room, Room> {
+  const owner = new Map<Room, Room>()
+  for (const r of rooms) {
+    const o = ownerOf(rooms, r)
+    if (o) owner.set(r, o)
+  }
+  return owner
+}
+/** owner の対応から of を書き直す（座標が動いた後に呼ぶ。対応のない部屋の of は消える）。rooms を書き換える */
+export function rewriteOf(rooms: readonly Room[], owner: ReadonlyMap<Room, Room>): void {
+  for (const r of rooms) delete r.of
+  for (const [s, o] of owner) s.of = { dx: o.x - s.x, dy: o.y - s.y }
+}
 export const minShort = (t: RoomType): number => MIN_SHORT[t] ?? 0
 
 export function cell(type: RoomType, opts?: Partial<Cell>): Cell {

@@ -1,5 +1,5 @@
 import { CANONICAL, cfgId, isPartial } from './types'
-import type { ArchId, Band, Cell, FeatureKey, Plan, PlanConfig, Room, RoomType, Variant } from './types'
+import type { ArchId, Band, Cell, FeatureKey, FloorRect, Plan, PlanConfig, Room, RoomType, Variant } from './types'
 import type { Rng } from './rng'
 import { cell } from './rooms'
 import { layoutFloor } from './slicing'
@@ -9,7 +9,7 @@ import { trimHall } from './hall'
 import { stackOvers } from './stack'
 import { validateRooms } from './validate'
 import { STAIR_HS } from './stair'
-import { isPrivateRoom, storageOf } from './closets'
+import { privateStorageOf } from './closets'
 
 export type { Rng }
 
@@ -238,7 +238,7 @@ export interface BuildFootprint {
 
 /** 北帯の高さ。2階建てで変種が hN を持たないとき（正規形・変種なし）は STAIR_HS の先頭。平屋は undefined */
 /** 割り付けの後処理（GEN_VERSION 10）: ホール帯の端の吸収 → 列の積み（最大面積を超える細い部屋を主室＋付属に割る） → 収納化 */
-const postLayout = (rs: Room[], plate: { x: number; y: number; W: number; H: number }): Room[] => carveFloor(stackOvers(trimHall(rs, plate), plate))
+const postLayout = (rs: Room[], plate: FloorRect): Room[] => carveFloor(stackOvers(trimHall(rs, plate), plate))
 
 export function effectiveHN(cfg: PlanConfig, v: Variant): 5 | 6 | undefined {
   return cfg.floors === 2 ? (v.hN ?? STAIR_HS[0]) : undefined
@@ -358,7 +358,7 @@ export function buildPlanStage(
         const sig = (rs: Room[]) => rs.map((r) => `${r.type},${r.x},${r.y},${r.w},${r.h}`).join(';')
         // 寄せた 2F を採るのは、検証に通り、かつ個室収納（収納のある個室の数）が減らないときだけ（trimHall の keepStorage と同じ考え方）。
         // 北帯だけ・南帯だけの寄せへの段階的なフォールバックは、実測で直下率が回復しなかったので採らない
-        const stored = (rs: Room[]) => rs.filter((r) => isPrivateRoom(r) && storageOf(rs, r)).length
+        const stored = (rs: Room[]) => privateStorageOf(rs).with
         if (sig(alRooms) !== sig(f2rooms) && validateRooms(alRooms, { x: ox, y: 0, W: W2, H: H2 }) && stored(alRooms) >= stored(f2rooms)) f2rooms = alRooms
       }
     }
