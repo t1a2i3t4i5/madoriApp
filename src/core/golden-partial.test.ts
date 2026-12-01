@@ -7,6 +7,7 @@ import { diagnoseEmpty, feasibility } from './program'
 import { planName, planTags } from './describe'
 import { explainPlan } from './explain'
 import { planKey } from './enumerate'
+import { derivedDigest, type DerivedDigest } from './derivedDigest'
 import { PARTIAL_CONDITIONS, SEEDS, canon, chokkaRate, hallRatioIndependent, quantile, stairViolations } from './testing'
 import type { PlanConfig, ScoredPlan } from './types'
 
@@ -34,6 +35,8 @@ interface Fixture {
   cases: { name: string; seed: number; plans: { key: string; score: number; name: string; tags: string[]; explain: string; floors: ReturnType<typeof rooms> }[] }[]
   pools: { name: string; count: number; top: string[]; sha256: string; /** プールの sig（sig|sigM）の集合のハッシュ（スコアを含まない） */ sigSha256: string }[]
   grid: Record<string, string[]>
+  /** 派生出力（ドア・窓・家具）のダイジェスト。cases は cases の plans と同じ並び、grid は grid の key と同じ並び（derivedDigest.ts） */
+  derived: { cases: DerivedDigest[][]; grid: Record<string, DerivedDigest[]> }
   /** 0案の境界条件の診断（理由と代替案のラベル）。生成結果には影響しない */
   diagnoses: { name: string; reason: string; alts: string[] }[]
 }
@@ -44,9 +47,12 @@ const gridPlans: ScoredPlan[] = []
 function build(): Fixture {
   gridPlans.length = 0
   const cases: Fixture['cases'] = []
+  const derived: Fixture['derived'] = { cases: [], grid: {} }
   for (const { name, cfg } of ALL) {
     for (const seed of SEEDS) {
-      const plans = generatePlans(copy(cfg), seed).map((p) => ({
+      const gen = generatePlans(copy(cfg), seed)
+      derived.cases.push(gen.map((p) => derivedDigest(cfg, p)))
+      const plans = gen.map((p) => ({
         key: planKey(p), score: p.score.total, name: planName(cfg, p), tags: planTags(cfg, p), explain: explainPlan(cfg, p), floors: rooms(p),
       }))
       cases.push({ name, seed, plans })
@@ -66,6 +72,7 @@ function build(): Fixture {
         const plans = generatePlans(cfg, 1)
         gridPlans.push(...plans)
         grid[JSON.stringify(cfg)] = plans.map(planKey)
+        derived.grid[JSON.stringify(cfg)] = plans.map((p) => derivedDigest(cfg, p))
       }
     }
   }
@@ -73,7 +80,7 @@ function build(): Fixture {
     const d = diagnoseEmpty(copy(cfg))
     return { name, reason: d.reason, alts: d.alts.map((a) => a.label) }
   })
-  return { genVersion: GEN_VERSION, cases, pools, grid, diagnoses }
+  return { genVersion: GEN_VERSION, cases, pools, grid, derived, diagnoses }
 }
 
 const update = process.env.UPDATE_GOLDEN
@@ -115,6 +122,12 @@ describe(`gen-v${GEN_VERSION}-partial スナップショット`, () => {
   it('feasibility グリッドの seed 1 の3案が一致する', () => {
     expect(Object.keys(fixture.grid).length).toBeGreaterThan(20)
     expect(now.grid).toEqual(fixture.grid)
+  })
+  it('派生出力（ドア・窓・家具）のダイジェストが一致する（条件 × 6 seed と部分二階グリッドの提示案）', () => {
+    expect(fixture.derived.cases).toHaveLength(ALL.length * SEEDS.length)
+    for (const [i, c] of fixture.derived.cases.entries()) expect(now.derived.cases[i], `${fixture.cases[i]?.name} seed=${fixture.cases[i]?.seed}`).toEqual(c)
+    expect(Object.keys(fixture.derived.grid)).toEqual(Object.keys(fixture.grid))
+    expect(now.derived.grid).toEqual(fixture.derived.grid)
   })
   it('0案の境界条件の診断（reason と alts）が一致する', () => {
     expect(fixture.diagnoses.length).toBeGreaterThan(0)
