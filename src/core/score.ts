@@ -6,7 +6,7 @@ import { privateStorageCount } from './closets'
 import { windowStats } from './windows'
 
 /** GEN_VERSION 5: 個室収納 0.10 を足し、従来の7項目は比を保ったまま ×0.9（合計 1.0） */
-export const SCORE_WEIGHTS: Readonly<Record<ScorePartKey, number>> = {
+export const SCORE_WEIGHTS: Readonly<Record<ScorePartKey, number>> = Object.freeze({
   二面採光: 0.18,
   面積適合: 0.18,
   縦横比: 0.135,
@@ -15,7 +15,7 @@ export const SCORE_WEIGHTS: Readonly<Record<ScorePartKey, number>> = {
   水回り集約: 0.09,
   '910モジュール': 0.045,
   個室収納: 0.1,
-}
+})
 
 /** 廊下の少なさ（R-EVAL-22）: 廊下率がこれ以下なら満点（目標 5〜8% の中では差を付けない。GEN_VERSION 6 で追加。［暫定］） */
 export const HALL_FULL = 0.08
