@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlan } from './archetypes'
+import { applyVariant, bandsFor, buildPlan } from './archetypes'
 import { candidatePool, generatePlans } from './generate'
+import type { Variant } from './types'
 import { hasHouseworkLoop } from './loop'
 import { diagnoseEmpty } from './program'
 import { planFromKey, planKey, parsePlanKey } from './enumerate'
@@ -13,6 +14,39 @@ const both = (cfg: PlanConfig): PlanConfig => ({ ...cfg, feats: [...cfg.feats, '
 
 /** 人気6の先頭条件（30坪/2階/個室3。CONDITIONS[0]） */
 const POPULAR: PlanConfig = defined(CONDITIONS[0]).cfg
+
+describe('端寄せ（R-SPACE-49）の applyVariant', () => {
+  const v = (stairEnd: 'E' | 'W'): Variant => ({ stairEnd, rev: [false, false, false, false], bedShift: 0, endAlign: true })
+  const check = (cfg: PlanConfig, stairEnd: 'E' | 'W', arch: 0 | 1 | 2 = 0) => {
+    const bands = defined(bandsFor(cfg, arch, 1))
+    const out = defined(applyVariant(bands, 1, v(stairEnd), false))
+    const north = defined(out[0]).cells.map((c) => c.type)
+    const south = defined(out[2]).cells.map((c) => c.type)
+    // 水回りユニットと LDK ユニットが、階段と反対の端に来る
+    if (stairEnd === 'E') {
+      expect(['laundry', 'wash']).toContain(north[0])
+      expect(south.indexOf('ldk')).toBeLessThan(south.indexOf('entry'))
+    } else {
+      expect(['wash', 'bath']).toContain(north[north.length - 1])
+      expect(south.indexOf('ldk')).toBeGreaterThan(south.indexOf('entry'))
+    }
+    return south
+  }
+  it('ランドリーあり: 北帯の水回りユニットも端に寄る', () => {
+    const cfg: PlanConfig = { area: 33, floors: 2, rooms: 3, parking: 2, garden: 1, feats: ['laundry', 'pantry', 'doma'] }
+    check(cfg, 'E')
+    check(cfg, 'W')
+  })
+  it('ランドリーなし: パントリーが外側になる（西端では LDK ユニットを逆順にする）', () => {
+    const cfg: PlanConfig = { area: 33, floors: 2, rooms: 3, parking: 2, garden: 1, feats: ['pantry', 'doma'] }
+    expect(check(cfg, 'E')[0]).toBe('pantry')
+    expect(check(cfg, 'W')[0]).toBe('entry')
+  })
+  it('平屋: 西端に寄る', () => {
+    const cfg: PlanConfig = { area: 30, floors: 1, rooms: 3, parking: 2, garden: 1, feats: ['washitsu', 'laundry', 'pantry', 'wic'] }
+    expect(check(cfg, 'E')[0]).toBe('pantry')
+  })
+})
 
 describe('回遊動線の変種（planKey の -e）', () => {
   it('parsePlanKey が -e を端寄せとして読む', () => {
@@ -68,9 +102,9 @@ describe('回遊動線を選んだ案（R-FLOW-09）', () => {
       expect(planKey(p).endsWith('-e')).toBe(false)
     }
   }, 120_000)
-  it('0案のとき診断の代替に「回遊動線を外す」が出る（平屋 26坪/個室2/和室＋ランドリー＋パントリー＋WIC）', () => {
+  it('3案に満たないとき診断の代替に「回遊動線を外す」が出る（平屋 26坪/個室2/和室＋ランドリー＋パントリー＋WIC）', () => {
     const cfg = kaiyu({ area: 26, floors: 1, rooms: 2, parking: 1, garden: 1, feats: ['washitsu', 'laundry', 'pantry', 'wic'] })
-    expect(generatePlans(cfg, 1)).toHaveLength(0)
+    expect(generatePlans(cfg, 1)).toHaveLength(2)
     const d = diagnoseEmpty(cfg)
     expect(d.alts.map((a) => a.label)).toContain('回遊動線を外す')
     const alt = d.alts.find((a) => a.label === '回遊動線を外す')

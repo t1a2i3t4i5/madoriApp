@@ -148,11 +148,11 @@ describe(`gen-v${GEN_VERSION}-kaiyu スナップショット`, () => {
     expect(now.derived).toEqual(fixture.derived)
   })
 
-  it('3案がそろう条件: 人気6 6/6・両方 5/5・総二階 31・平屋 34・部分二階 43（仕様書 §1.3・§3 の実測）', () => {
+  it('3案がそろう条件: 人気6 6/6・両方 5/5・総二階 31・平屋 35・部分二階 43（レビュー指摘の端寄せ修正後の実測）', () => {
     for (let i = 0; i < (POPULAR_KAIYU + POPULAR_BOTH) * SEEDS.length; i++) expect(fixture.cases[i]?.plans, `${fixture.cases[i]?.name}`).toHaveLength(3)
     const three = (floors: 1 | 2, partial: boolean) => gridPlans.filter((g) => g.cfg.floors === floors && isPartial(g.cfg) === partial && g.plans.length === 3).length
     expect(three(2, false)).toBeGreaterThanOrEqual(31)
-    expect(three(1, false)).toBeGreaterThanOrEqual(34)
+    expect(three(1, false)).toBeGreaterThanOrEqual(35)
     expect(three(2, true)).toBeGreaterThanOrEqual(43)
   })
 
@@ -205,10 +205,17 @@ describe(`gen-v${GEN_VERSION}-kaiyu スナップショット`, () => {
       }
     })
     console.log(JSON.stringify(rows))
-    const [pop, full, , part] = rows.map((r) => defined(r))
+    const [pop, full, flat, part] = rows.map((r) => defined(r))
     expect(defined(pop).chokka).toBeGreaterThanOrEqual(48)
     expect(defined(full).chokka).toBeGreaterThanOrEqual(54)
     expect(defined(part).chokka).toBeGreaterThanOrEqual(60)
+    expect(defined(pop).low).toBeLessThanOrEqual(25)
+    expect(defined(full).low).toBeLessThanOrEqual(8)
+    expect(defined(part).low).toBeLessThanOrEqual(2)
+    expect(defined(pop).score).toBeGreaterThanOrEqual(74)
+    expect(defined(full).score).toBeGreaterThanOrEqual(75)
+    expect(defined(flat).score).toBeGreaterThanOrEqual(62)
+    expect(defined(part).score).toBeGreaterThanOrEqual(75)
     for (const r of rows) expect(r.hall, r.name).toBeLessThanOrEqual(9.5)
   })
 })

@@ -211,7 +211,8 @@ export function applyVariant(bands: Band[], floor: number, variant: Variant, has
     }
     if (variant.endAlign && floor === 1 && (bi === 0 || bi === 2)) {
       const head: RoomType = bi === 0 ? 'wash' : 'ldk'
-      const unit = mid.find((u) => u[0]?.type === head)
+      // 水回りユニットは「ランドリー → 洗面 → 浴室」に並べ替えるので、先頭は wash とは限らない（ランドリーがあると laundry）。ユニットに含まれるかで探す
+      const unit = mid.find((u) => u.some((c) => c.type === head))
       if (unit) {
         const others = mid.filter((u) => u !== unit)
         const atWest = variant.stairEnd === 'E'

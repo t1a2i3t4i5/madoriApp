@@ -9495,7 +9495,7 @@
   "{\"area\":40,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [
    "0-20x16-E00101-h5-e",
    "0-21x15-E01100-h5",
-   "0-21x15-W10000-h5-e"
+   "0-21x15-W00000-h5-e"
   ],
   "{\"area\":40,\"floors\":2,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[\"kaiyu\"]}": [
    "0-20x16-E01111-h5",
@@ -9513,9 +9513,9 @@
    "0-22x15-E00101-h6"
   ],
   "{\"area\":40,\"floors\":2,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [
-   "0-22x15-W10000-h5-e",
+   "0-22x15-W00000-h5-e",
    "2-20x16-E01100-h5",
-   "0-20x16-W11101-h5-e"
+   "0-20x16-W01101-h5-e"
   ],
   "{\"area\":40,\"floors\":2,\"rooms\":5,\"parking\":1,\"garden\":1,\"feats\":[\"kaiyu\"]}": [
    "2-22x15-E0001m-h5-e",
@@ -9529,7 +9529,7 @@
   ],
   "{\"area\":40,\"floors\":2,\"rooms\":5,\"parking\":1,\"garden\":1,\"feats\":[\"void\",\"study\",\"kaiyu\"]}": [],
   "{\"area\":40,\"floors\":2,\"rooms\":5,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [
-   "0-21x15-W11010-h5-e",
+   "0-21x15-W01010-h5-e",
    "2-22x15-E0011m-h5-e",
    "1-22x15-E00002-h5"
   ],
@@ -9558,7 +9558,10 @@
    "1-20x21-E01000",
    "0-22x19-E10000-e"
   ],
-  "{\"area\":26,\"floors\":1,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [],
+  "{\"area\":26,\"floors\":1,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [
+   "0-25x17-E10000-e",
+   "0-25x17-E11000-e"
+  ],
   "{\"area\":26,\"floors\":1,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"kaiyu\"]}": [
    "1-25x17-E00000-k-e",
    "1-24x17-E01000",
@@ -9584,7 +9587,11 @@
    "0-27x18-E10000-e",
    "1-21x23-E01000-k"
   ],
-  "{\"area\":30,\"floors\":1,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [],
+  "{\"area\":30,\"floors\":1,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [
+   "0-27x18-E10000-k-e",
+   "0-27x18-E11000-k-e",
+   "0-25x19-E10000-e"
+  ],
   "{\"area\":30,\"floors\":1,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"kaiyu\"]}": [
    "1-27x18-E01000",
    "1-25x19-E01000-e",
@@ -9619,9 +9626,9 @@
    "1-24x24-E01000-k-e"
   ],
   "{\"area\":36,\"floors\":1,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [
-   "1-30x19-E00000-e",
+   "0-30x19-E10000-e",
    "1-30x19-E01000",
-   "1-29x20-E01000-e"
+   "1-30x19-E00000-e"
   ],
   "{\"area\":36,\"floors\":1,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"kaiyu\"]}": [
    "1-30x19-E00000-e",
@@ -9674,9 +9681,9 @@
    "1-26x25-E01000-k-e"
   ],
   "{\"area\":40,\"floors\":1,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [
-   "1-30x21-E01000",
-   "1-30x21-E00000-e",
-   "1-26x25-E01000-e"
+   "1-25x26-E00000-e",
+   "0-29x22-E10000-e",
+   "1-30x21-E01000"
   ],
   "{\"area\":40,\"floors\":1,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"kaiyu\"]}": [
    "1-25x26-E01000",
@@ -9690,7 +9697,7 @@
   ],
   "{\"area\":40,\"floors\":1,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [
    "1-30x21-E00000-e",
-   "1-28x23-E01000-e",
+   "1-29x22-E01000-e",
    "1-27x24-E00000-e"
   ],
   "{\"area\":40,\"floors\":1,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[\"kaiyu\"]}": [
@@ -11705,7 +11712,18 @@
      "furniture": "aa74f534e1d8cf78"
     }
    ],
-   "{\"area\":26,\"floors\":1,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [],
+   "{\"area\":26,\"floors\":1,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [
+    {
+     "doors": "92f55d84d763e394",
+     "windows": "20f09600a48f57b6",
+     "furniture": "a2dab197d2ce3460"
+    },
+    {
+     "doors": "4491cf908657c0f0",
+     "windows": "51ab22931d8b16e4",
+     "furniture": "0510303b0cc79943"
+    }
+   ],
    "{\"area\":26,\"floors\":1,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"kaiyu\"]}": [
     {
      "doors": "3c360199e9449617",
@@ -11791,7 +11809,23 @@
      "furniture": "89f2c3700ea7c247"
     }
    ],
-   "{\"area\":30,\"floors\":1,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [],
+   "{\"area\":30,\"floors\":1,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [
+    {
+     "doors": "dcdf2db9893f5b2b",
+     "windows": "a7c3b7273f804840",
+     "furniture": "f414d65e479bce63"
+    },
+    {
+     "doors": "d2e7296c56bb82b2",
+     "windows": "dbf086440d43d082",
+     "furniture": "1baf081333b1587c"
+    },
+    {
+     "doors": "4d0d8a676bfadf55",
+     "windows": "ce181f2badbee13a",
+     "furniture": "07c5d79f07b20017"
+    }
+   ],
    "{\"area\":30,\"floors\":1,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"kaiyu\"]}": [
     {
      "doors": "1d79e6a36a205a19",
@@ -11899,9 +11933,9 @@
    ],
    "{\"area\":36,\"floors\":1,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [
     {
-     "doors": "58e3df180ae716b2",
-     "windows": "07099acea18e0de7",
-     "furniture": "ec4ab9c501867f17"
+     "doors": "823ef67ff3d6b170",
+     "windows": "d430bbda951a3548",
+     "furniture": "71fcdc9b301fff3c"
     },
     {
      "doors": "e2ae1bf08395274b",
@@ -11909,9 +11943,9 @@
      "furniture": "a0b67bbcf101fdbe"
     },
     {
-     "doors": "5f5920478a868043",
-     "windows": "4f5f07f9aa3fb002",
-     "furniture": "e0e361b5358d1147"
+     "doors": "58e3df180ae716b2",
+     "windows": "07099acea18e0de7",
+     "furniture": "ec4ab9c501867f17"
     }
    ],
    "{\"area\":36,\"floors\":1,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"kaiyu\"]}": [
@@ -12082,19 +12116,19 @@
    ],
    "{\"area\":40,\"floors\":1,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"washitsu\",\"laundry\",\"pantry\",\"wic\",\"kaiyu\"]}": [
     {
+     "doors": "8d5ad7ca43cd1e18",
+     "windows": "53f8790781647e37",
+     "furniture": "c0c4dc4a6e859dd4"
+    },
+    {
+     "doors": "01101c57d0967857",
+     "windows": "4572ae6b6386c329",
+     "furniture": "26af49eeb7c55b2a"
+    },
+    {
      "doors": "f45280a46c40f60d",
      "windows": "90b90b2ee0d8ebce",
      "furniture": "4b58ea8da259e863"
-    },
-    {
-     "doors": "caa773c8233925e8",
-     "windows": "9fbad74ded3ab09a",
-     "furniture": "fea5c76f64169989"
-    },
-    {
-     "doors": "771072d560605a0c",
-     "windows": "4ba13d8c1f09073b",
-     "furniture": "9c4e4d560549c14d"
     }
    ],
    "{\"area\":40,\"floors\":1,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"kaiyu\"]}": [
@@ -12138,9 +12172,9 @@
      "furniture": "194965fcf0839067"
     },
     {
-     "doors": "64fb51c64ebebb31",
-     "windows": "41ddffea92228186",
-     "furniture": "c767664d088da2ac"
+     "doors": "98f1e6612f43ddfd",
+     "windows": "b683882ec1c026b2",
+     "furniture": "1d50becaa9550c68"
     },
     {
      "doors": "458c30d4479ecfd3",
