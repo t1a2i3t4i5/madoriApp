@@ -730,3 +730,50 @@ export function laundryIndependent(
     mustCrossLdk: mustCross,
   }
 }
+
+/**
+ * 家事回遊の独立実装（loop.ts とは別に持つ。閉路をたどらず、点の素な2経路の有無で判定する）。
+ * LDK・キッチンの点 k と洗面・ランドリーの点 w が同じ単純閉路に乗る ⇔ 他のどの1点を除いても k と w がつながり、
+ * k–w の直接の辺を除いてもつながる（Menger の定理）。ドアは呼び出し側が渡す
+ */
+export function houseworkLoopIndependent(plan: Plan, doorsOf: (rooms: Room[]) => { a: Room; b: Room; kind?: string }[]): boolean {
+  const rooms = plan.floors[0]?.rooms ?? []
+  const isHall = (r: Room) => ['hall', 'entry', 'doma'].includes(r.type)
+  const passable = (r: Room) => isHall(r) || ['ldk', 'kitchen', 'pantry', 'wash', 'laundry'].includes(r.type)
+  const pairs = doorsOf(rooms)
+    .filter((d) => d.kind !== 'fold' && passable(d.a) && passable(d.b))
+    .map((d) => [rooms.indexOf(d.a), rooms.indexOf(d.b)] as const)
+  // 点の番号 = 部屋の添字。ホール類は、つながる組の小さい番号へそろえる
+  const id = rooms.map((_, i) => i)
+  const of = (i: number) => id[i] ?? i
+  for (let changed = true; changed;) {
+    changed = false
+    for (const [i, j] of pairs) {
+      const a = rooms[i]
+      const b = rooms[j]
+      if (!a || !b || !isHall(a) || !isHall(b) || of(i) === of(j)) continue
+      id[i] = id[j] = Math.min(of(i), of(j))
+      changed = true
+    }
+  }
+  const edges = pairs.map(([i, j]) => [of(i), of(j)] as const).filter(([a, b]) => a !== b)
+  const connected = (s: number, t: number, removed: number, noDirect: boolean) => {
+    const seen = new Set([s])
+    const queue = [s]
+    for (let u = queue.pop(); u !== undefined; u = queue.pop()) {
+      for (const [a, b] of edges) {
+        const v = a === u ? b : b === u ? a : undefined
+        if (v === undefined || v === removed || seen.has(v)) continue
+        if (noDirect && ((u === s && v === t) || (u === t && v === s))) continue
+        seen.add(v)
+        queue.push(v)
+      }
+    }
+    return seen.has(t)
+  }
+  const nodes = [...new Set(edges.flat())]
+  const ofType = (types: string[]) => nodes.filter((n) => types.includes(rooms[n]?.type ?? ''))
+  return ofType(['ldk', 'kitchen']).some((k) =>
+    ofType(['wash', 'laundry']).some((w) =>
+      connected(k, w, -1, true) && nodes.every((x) => x === k || x === w || connected(k, w, x, false))))
+}

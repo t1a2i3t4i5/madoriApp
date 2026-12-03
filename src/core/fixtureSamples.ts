@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * 計測系テスト（windows・site・similarity・chokka・closet）の標本を、fixture に記録した提示案の planKey から組み直す。
+ * 計測系テスト（windows・site・similarity・chokka・closet・loop）の標本を、fixture に記録した提示案の planKey から組み直す。
  * 192条件グリッドの生成をテストファイルごとにやり直さないための共有（生成コードではない。テスト専用）。
  *
  * - 総二階・平屋のグリッド: `gen-v<GEN_VERSION>.json` の grid
