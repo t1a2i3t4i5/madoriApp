@@ -1,5 +1,5 @@
 // 列の積み（GEN_VERSION 10。R-SPACE-43・R-SPACE-46）。フレームワーク非依存の純 TypeScript
-import type { FloorRect, Room, RoomType } from './types'
+import type { FloorRect, FloorRules, Room, RoomType } from './types'
 import { ROOM, minShort, ENTRY_HALL, NAME_ENTRY_DOMA, NAME_KITCHEN_PANTRY, bandHall, ownerMap } from './rooms'
 import { sharedEdge } from './derive'
 import { validateRooms } from './validate'
@@ -25,7 +25,7 @@ function withOwners(rooms: Room[], owner: Map<Room, Room>): Room[] {
  * 玄関は南（外壁・玄関ドア）を主室にし、ホール側の残りを「玄関ホール」（type hall）にする。
  * 採るのは validateRooms・持ち主との辺の共有を満たすときだけ
  */
-export function stackOvers(rooms0: readonly Room[], plate: FloorRect): Room[] {
+export function stackOvers(rooms0: readonly Room[], plate: FloorRect, rules: FloorRules = {}): Room[] {
   let rooms = rooms0.map((r) => ({ ...r }))
   const hall0 = bandHall(rooms)
   if (!hall0) return rooms
@@ -106,7 +106,7 @@ export function stackOvers(rooms0: readonly Room[], plate: FloorRect): Room[] {
           const { copy, nmain, owner } = fresh(main)
           const stub: Room = { type: 'hall', name: ENTRY_HALL, x: fill.x, y: fill.y, w: fill.w, h: fill.h, area: fill.area, target: 0, minArea: 0 }
           const next = withOwners([...copy, nmain, stub], owner)
-          if (ownersShare(next) && validateRooms(next, plate)) { rooms = next; done = true }
+          if (ownersShare(next) && validateRooms(next, plate, rules)) { rooms = next; done = true }
           continue
         }
         // 付属の持ち主の候補（base の添字、-1 = 主室）
@@ -131,7 +131,7 @@ export function stackOvers(rooms0: readonly Room[], plate: FloorRect): Room[] {
           }
           owner.set(f, o)
           const next = withOwners([...copy, nmain, f], owner)
-          if (ownersShare(next) && validateRooms(next, plate)) { rooms = next; done = true; break }
+          if (ownersShare(next) && validateRooms(next, plate, rules)) { rooms = next; done = true; break }
         }
       }
     }

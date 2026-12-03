@@ -57,6 +57,8 @@ export function bandHall<T extends Room>(rooms: readonly T[]): T | undefined {
 /** 結合セル（slicing の layoutBand がクラスタを結合したとき）の表示名。stack の最大面積の判定が名前で引く */
 export const NAME_ENTRY_DOMA = '玄関・土間'
 export const NAME_KITCHEN_PANTRY = 'キッチン・パントリー'
+/** 玄関の隣のシューズクローク（リビング階段の変種。GEN_VERSION 11。種別は store）の表示名。carve は納戸に改名しない */
+export const NAME_SC = 'SC'
 
 /** 付属収納 s の持ち主（Room.of が指す位置）が o か */
 export function isOwnerOf(o: Room, s: Room): boolean {

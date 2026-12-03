@@ -120,7 +120,7 @@ describe('overlap / conceptKey: 手計算の例', () => {
   })
 })
 
-/** 標本: 人気6 × SEEDS、グリッド seed 1（総二階・平屋＝gen-v10.json の207案／部分二階＝gen-v10-partial.json の132案） */
+/** 標本: 人気6 × SEEDS、グリッド seed 1（総二階・平屋＝gen-v<版>.json の207案／部分二階＝gen-v<版>-partial.json の132案） */
 const popular: Plan[][] = []
 let gridFull: Plan[][] = []
 let gridPart: Plan[][] = []
@@ -138,7 +138,7 @@ function build() {
 const TIMEOUT = 600_000
 
 describe('標本 fixture の版', () => {
-  it('gen-v10.json・gen-v10-partial.json の genVersion が現在の GEN_VERSION と一致する（生成が変われば golden-fixture が落ちる）', () => {
+  it('fixture（総二階・部分二階）の genVersion が現在の GEN_VERSION と一致する（生成が変われば golden-fixture が落ちる）', () => {
     expect(gridFullSample().genVersion).toBe(GEN_VERSION)
     expect(gridPartSample().genVersion).toBe(GEN_VERSION)
   })

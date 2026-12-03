@@ -159,6 +159,8 @@ export function explainPlan(cfg: PlanConfig, plan: ScoredPlan): string {
   if (parts.縦横比 < EXPLAIN_TH.weak) weak.push('細長い部屋があること')
   if (parts.面積適合 < EXPLAIN_TH.weak) weak.push('目標の広さから外れた部屋があること')
   if (priv.with < priv.total) weak.push('クローゼットのない個室があること')
+  // リビング階段は、1F の階段の前の壁がなくなる配置そのものの弱点（直下率の値は参照しない。R-SPACE-35）
+  if (plan.livingStair) weak.push('階段の前までLDKを広げたぶん、2階の壁の下に1階の壁が少ないこと')
   const weakText = weak.length ? `気になる点は、${weak.join('、')}です。` : ''
 
   const st = stairSide(plan)
@@ -172,12 +174,16 @@ export function explainPlan(cfg: PlanConfig, plan: ScoredPlan): string {
     const hasBeds = perFloor.some((f) => f.beds.length > 0)
     const quiet = hasBeds && perFloor.every((f) => !f.facing)
     const access = stairAccess(plan)
-    const stairText = quiet
+    const living = plan.livingStair === true
+    const stairText = living
+      ? `階段は${st.side}端の折り返し階段で、LDKから2階へ上がるリビング階段です。`
+      : quiet
       ? `階段は${st.side}端にあり、個室は階段に面していないため静かに保ちやすい配置です。`
       : access
         ? `階段は${st.side}端に寄せた折り返し階段で、${access}から2階へ上がれます。`
         : `階段は${st.side}端に寄せています。`
-    if (weakText && sentences.length >= 2) sentences.push(`階段は${st.side}端に寄せていますが、${weakText}`)
+    const lead = living ? `階段は${st.side}端のリビング階段ですが、` : `階段は${st.side}端に寄せていますが、`
+    if (weakText && sentences.length >= 2) sentences.push(`${lead}${weakText}`)
     else sentences.push(stairText, ...(weakText ? [weakText] : []))
   } else if (weakText) {
     sentences.push(weakText)

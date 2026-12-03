@@ -13,6 +13,8 @@ function variantSuffix(v: Variant): string {
 
 /** 強モード（クローゼットを必ず付ける）の案だけ末尾に付く印 */
 const HARD_SUFFIX = '-k'
+/** SC あり（リビング階段の変種。GEN_VERSION 11）の案だけ末尾（-k の後）に付く印 */
+const SC_SUFFIX = '-s'
 
 /**
  * 案の key。variant なし（GEN_VERSION 1 の案）は従来の "a-WxH"、v2 は "a-WxH-" + 変種（v6 の2階建ては変種の後ろに "-h5" / "-h6"）。
@@ -26,10 +28,10 @@ export function planKey(plan: Pick<Plan, 'arch' | 'W' | 'H' | 'variant'> & { flo
   const fp2 = plan.floors?.[1]?.fp
   const v = `${base}-${variantSuffix(plan.variant)}` as const
   const withFp = fp2 ? (`${v}-p${fp2.W}x${fp2.H}` as const) : v
-  return plan.variant.closet === 'hard' ? (`${withFp}${HARD_SUFFIX}` as PlanKey) : withFp
+  return `${withFp}${plan.variant.closet === 'hard' ? HARD_SUFFIX : ''}${plan.variant.sc ? SC_SUFFIX : ''}` as PlanKey
 }
 
-const KEY_RE = /^([0-2])-(\d{1,2})x(\d{1,2})(?:-([EW])([01]{4})([m012])(?:-h([56]))?(?:-p(\d{1,2})x(\d{1,2}))?(-k)?)?$/
+const KEY_RE = /^([0-2])-(\d{1,2})x(\d{1,2})(?:-([EW])([01]{4})([m012])(?:-h([56]))?(?:-p(\d{1,2})x(\d{1,2}))?(-k)?(-s)?)?$/
 
 /** 文字列が planKey の形式か（形式のみ。実在する案かは planFromKey で確かめる） */
 export function parsePlanKey(s: unknown): { arch: ArchId; W: number; H: number; variant?: Variant; fp2?: { W2: number; H2: number } } | null {
@@ -40,11 +42,11 @@ export function parsePlanKey(s: unknown): { arch: ArchId; W: number; H: number; 
   const W = Number(m[2])
   const H = Number(m[3])
   if (W < 1 || H < 1) return null
-  const [, , , , se, bits, sh, hn, w2, h2, hard] = m
+  const [, , , , se, bits, sh, hn, w2, h2, hard, sc] = m
   if (se === undefined || bits === undefined || sh === undefined) return { arch, W, H }
   const rev: Variant['rev'] = [bits[0] === '1', bits[1] === '1', bits[2] === '1', bits[3] === '1']
   const bedShift = (sh === 'm' ? -1 : Number(sh)) as Variant['bedShift']
-  const variant: Variant = { stairEnd: se as Variant['stairEnd'], rev, bedShift, ...(hard ? { closet: 'hard' as const } : {}), ...(hn ? { hN: Number(hn) as 5 | 6 } : {}) }
+  const variant: Variant = { stairEnd: se as Variant['stairEnd'], rev, bedShift, ...(hard ? { closet: 'hard' as const } : {}), ...(hn ? { hN: Number(hn) as 5 | 6 } : {}), ...(sc ? { sc: true as const } : {}) }
   if (w2 === undefined || h2 === undefined) return { arch, W, H, variant }
   if (Number(w2) < 1 || Number(h2) < 1) return null
   return { arch, W, H, variant, fp2: { W2: Number(w2), H2: Number(h2) } }
@@ -99,7 +101,8 @@ export function galleryPlans(cfg: PlanConfig, limit = GALLERY_LIMIT): ScoredPlan
  * planKey から案を再構築する（URL共有・お気に入り用）。
  * 形式不正・変種なしの key（GEN_VERSION 1 の key）・外形が上位10件以外・生成不能・検証不通過は null。
  * 部分二階の key（-p<W2>x<H2>）は cfg が部分二階で、(W,H,W2,H2) の組が footprintPairs にあるときだけ。
- * cfg が部分二階なのに -p のない key、cfg が総二階なのに -p のある key は null
+ * cfg が部分二階なのに -p のない key、cfg が総二階なのに -p のある key は null。
+ * SC あり（-s）の key は、cfg がリビング階段を選んでいるときだけ（そうでなければ buildPlan が組まない）
  */
 export function planFromKey(cfg: PlanConfig, key: unknown): ScoredPlan | null {
   const k = parsePlanKey(key)
