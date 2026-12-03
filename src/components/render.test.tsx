@@ -37,6 +37,7 @@ describe('コンポーネントの描画', () => {
     for (const floors of [1, 2] as const) {
       const html = renderToStaticMarkup(<ConditionForm state={{ ...cfg, floors, feats: ['kaiyu'], seed: 1 }} onChange={noop} onGenerate={noop} onRandom={noop} />)
       expect(html).toMatch(/<input type="checkbox"[^>]*checked=""\/>回遊動線</)
+      expect(html).not.toMatch(/<input[^>]*disabled[^>]*\/>回遊動線/)
       expect(html).toContain('リビング階段')
     }
   })
