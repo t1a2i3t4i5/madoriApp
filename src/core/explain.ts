@@ -160,7 +160,7 @@ export function explainPlan(cfg: PlanConfig, plan: ScoredPlan): string {
   if (parts.面積適合 < EXPLAIN_TH.weak) weak.push('目標の広さから外れた部屋があること')
   if (priv.with < priv.total) weak.push('クローゼットのない個室があること')
   // リビング階段は、1F の階段の前の壁がなくなる配置そのものの弱点（直下率の値は参照しない。R-SPACE-35）
-  if (plan.livingStair) weak.push('階段の前までLDKを広げたぶん、2階の壁の下に1階の壁が少ないこと')
+  if (plan.livingStair) weak.push('階段の前までLDKを広げたぶん、2階の壁の下に1階の壁が少なくなりやすいこと')
   const weakText = weak.length ? `気になる点は、${weak.join('、')}です。` : ''
 
   const st = stairSide(plan)
