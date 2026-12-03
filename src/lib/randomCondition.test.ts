@@ -23,7 +23,7 @@ describe('おまかせ条件', () => {
   }, 360_000)
   it('選ぶ候補にリビング階段を含まない（形を強く固定するので）', () => {
     expect(RANDOM_FEATURE_KEYS).not.toContain('livingStair')
-    expect(RANDOM_FEATURE_KEYS).toHaveLength(8)
+    expect(RANDOM_FEATURE_KEYS).toEqual(['kitchenFace', 'doma', 'study', 'wic', 'pantry', 'void', 'washitsu', 'laundry'])
   })
   it('呼び出し側が指定した seed でも3案が出る（randomConfig の3案確認は指定 seed で行われるので、1件だけ生成して確かめる）', () => {
     for (let seed = 1; seed <= 5; seed++) {
