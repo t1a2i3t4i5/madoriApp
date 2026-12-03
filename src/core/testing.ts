@@ -742,7 +742,12 @@ export function houseworkLoopIndependent(plan: Plan, doorsOf: (rooms: Room[]) =>
   const passable = (r: Room) => isHall(r) || ['ldk', 'kitchen', 'pantry', 'wash', 'laundry'].includes(r.type)
   const pairs = doorsOf(rooms)
     .filter((d) => d.kind !== 'fold' && passable(d.a) && passable(d.b))
-    .map((d) => [rooms.indexOf(d.a), rooms.indexOf(d.b)] as const)
+    .map((d) => {
+      const i = rooms.indexOf(d.a)
+      const j = rooms.indexOf(d.b)
+      if (i < 0 || j < 0) throw new Error('houseworkLoopIndependent: ドアの部屋が 1F の部屋の配列にありません')
+      return [i, j] as const
+    })
   // 点の番号 = 部屋の添字。ホール類は、つながる組の小さい番号へそろえる
   const id = rooms.map((_, i) => i)
   const of = (i: number) => id[i] ?? i

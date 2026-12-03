@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { computeDoors } from './derive'
+import { planFromKey } from './enumerate'
 import { gridFullSample, gridPartSample, popularSample } from './fixtureSamples'
 import { GEN_VERSION } from './generate'
 import { hasHouseworkLoop } from './loop'
 import { ENTRY_HALL, ROOM } from './rooms'
 import { houseworkLoopIndependent } from './testing'
-import type { Plan, Room, RoomType } from './types'
+import type { Plan, PlanConfig, Room, RoomType } from './types'
 
 const room = (type: RoomType, x: number, y: number, w: number, h: number, name: string = type): Room => ({
   type, name, x, y, w, h, area: w * h, target: ROOM[type].target, minArea: ROOM[type].minArea,
@@ -30,8 +31,14 @@ describe('hasHouseworkLoop: 手計算の例', () => {
     expect(both(flat([wash, ldk]))).toBe(false)
   })
   it('つながるホール・玄関ホール・玄関は1つの空間: LDK から2か所入れるだけでは回遊ではない', () => {
-    const rooms = [room('ldk', 0, 0, 12, 5), room('hall', 0, 5, 6, 3), room('hall', 6, 5, 6, 3, ENTRY_HALL), room('entry', 6, 8, 6, 2), room('wash', 0, 8, 4, 2)]
+    // 洗面はホールと玄関ホールの両方に接する。まとめなければ LDK⇄ホール⇄洗面⇄玄関ホール⇄LDK の閉路になるが、まとめると洗面への辺は1本
+    const rooms = [room('ldk', 0, 0, 12, 5), room('hall', 0, 5, 6, 3), room('hall', 6, 5, 6, 3, ENTRY_HALL), room('wash', 4, 8, 4, 2), room('entry', 8, 8, 4, 2)]
     expect(both(flat(rooms))).toBe(false)
+  })
+  it('まとめた空間を通ってはじめて閉路になる: LDK と洗面が別々のホールに接する', () => {
+    // LDK はホールだけ、洗面は玄関ホールだけに接する。LDK⇄洗面⇄玄関ホール⇄ホール⇄LDK で一周する
+    const rooms = [room('wash', 0, 0, 4, 5), ldk, room('hall', 0, 5, 4, 3, ENTRY_HALL), room('hall', 4, 5, 8, 3)]
+    expect(both(flat(rooms))).toBe(true)
   })
   it('洗面・ランドリーを含まない閉路（LDK⇄キッチン⇄ホール）は数えない', () => {
     expect(both(flat([room('kitchen', 0, 0, 4, 5), ldk, hall]))).toBe(false)
@@ -70,5 +77,18 @@ describe('家事回遊の観測（GEN_VERSION 10 の提示案）', () => {
   }, TIMEOUT)
   it('グリッド部分二階: 15.9%（21/132）', () => {
     expect(count(gridPartSample().plans)).toEqual([21, 132])
+  }, TIMEOUT)
+  // 件数が合ったまま中身が入れ替わる退行を拾う
+  const study: PlanConfig = { area: 40, floors: 2, rooms: 2, parking: 1, garden: 1, feats: ['void', 'study'] }
+  const washitsu: PlanConfig = { area: 40, floors: 2, rooms: 4, parking: 1, garden: 1, feats: ['washitsu', 'laundry', 'pantry', 'wic'] }
+  const partial: PlanConfig = { area: 32, floors: 2, rooms: 2, parking: 1, garden: 1, feats: ['laundry', 'pantry', 'wic'], story: 'partial' }
+  it.each([
+    [study, '2-20x16-E00010-h6'],
+    [washitsu, '1-21x15-W11012-h5'],
+    [partial, '2-18x16-E01100-h5-p14x16'],
+  ])('陽性の案: %o %s', (cfg, key) => {
+    const p = planFromKey(cfg, key)
+    if (!p) throw new Error(`planFromKey が再構築できません: ${key}`)
+    expect(both(p)).toBe(true)
   }, TIMEOUT)
 })
