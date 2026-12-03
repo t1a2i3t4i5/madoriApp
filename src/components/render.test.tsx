@@ -25,6 +25,14 @@ describe('コンポーネントの描画', () => {
   const plans = enumeratePlans(cfg)
   const noop = () => {}
 
+  it('ConditionForm: こだわりにリビング階段があり、平屋でも他の2階建て前提のこだわり（吹き抜け）と同じく選べる', () => {
+    for (const floors of [1, 2] as const) {
+      const html = renderToStaticMarkup(<ConditionForm state={{ ...cfg, floors, feats: ['livingStair'], seed: 1 }} onChange={noop} onGenerate={noop} onRandom={noop} />)
+      expect(html).toMatch(/<input type="checkbox"[^>]*checked=""\/>リビング階段</)
+      expect(html).toContain('吹き抜け')
+    }
+  })
+
   it('FloorSvg: 家具あり/なし。家具は部屋ラベルより前（下層）に描かれる', () => {
     const plan = defined(plans[0])
     const off = renderToStaticMarkup(<FloorSvg plan={plan} floorIdx={0} uid="t" kitchenFace />)

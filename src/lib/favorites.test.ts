@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { enumeratePlans, planKey } from '../core/enumerate'
+import { enumeratePlans, planFromKey, planKey } from '../core/enumerate'
 import { GEN_VERSION } from '../core/generate'
 import type { ScoredPlan } from '../core/types'
 import { CONDITIONS, PARTIAL_CONDITIONS, defined, privateStorageIndependent, storageRatioIndependent } from '../core/testing'
@@ -66,6 +66,18 @@ describe('お気に入り', () => {
     const list = must(addFavorite(must(addFavorite([], cfg, p0, 1)), cfg, p1, 2))
     expect(saveFavorites(st, list)).toBe(true)
     expect(loadFavorites(st)).toEqual(list)
+  })
+
+  it('リビング階段の案（SC 変種を含む）は保存→読込で往復し、planKey から同じ案を作れる', () => {
+    const lc = { ...cfg, feats: [...cfg.feats, 'livingStair' as const] }
+    const lp = defined(enumeratePlans(lc).find((p) => planKey(p).endsWith('-s')))
+    expect(lp.livingStair).toBe(true)
+    const st = memory()
+    const list = must(addFavorite([], lc, lp, 1))
+    expect(saveFavorites(st, list)).toBe(true)
+    expect(loadFavorites(st)).toEqual(list)
+    expect(planFromKey(lc, planKey(lp))?.sig).toBe(lp.sig)
+    expect(isFavorited(list, cfg, lp)).toBe(false)
   })
 
   it('壊れたデータは捨てて空として扱う', () => {

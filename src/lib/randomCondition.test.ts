@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mulberry32 } from '../core/rng'
 import { generatePlans } from '../core/generate'
 import { feasibility } from '../core/program'
+import { RANDOM_FEATURE_KEYS } from './features'
 import { randomConfig } from './randomCondition'
 
 describe('おまかせ条件', () => {
@@ -12,6 +13,7 @@ describe('おまかせ条件', () => {
       expect(cfg, `seed=${seed}`).not.toBeNull()
       if (!cfg) continue
       expect(feasibility(cfg).ok).toBe(true)
+      expect(cfg.feats).not.toContain('livingStair')
       expect(cfg.area).toBeGreaterThanOrEqual(20)
       expect(cfg.area).toBeLessThanOrEqual(40)
       expect(cfg.rooms).toBeGreaterThanOrEqual(2)
@@ -19,6 +21,10 @@ describe('おまかせ条件', () => {
       expect(randomConfig(mulberry32(seed))).toEqual(cfg)
     }
   }, 360_000)
+  it('選ぶ候補にリビング階段を含まない（形を強く固定するので）', () => {
+    expect(RANDOM_FEATURE_KEYS).not.toContain('livingStair')
+    expect(RANDOM_FEATURE_KEYS).toHaveLength(8)
+  })
   it('呼び出し側が指定した seed でも3案が出る（randomConfig の3案確認は指定 seed で行われるので、1件だけ生成して確かめる）', () => {
     for (let seed = 1; seed <= 5; seed++) {
       const cfg = randomConfig(mulberry32(seed), 200, 777)
