@@ -368,7 +368,15 @@ export function guardViolationsIndependent(
     }
     const stair = fl.rooms.find((r) => r.type === 'stair')
     const entry = fl.rooms.find((r) => r.type === 'entry') ?? fl.rooms.find((r) => r.type === 'doma')
-    if (stair && entry) {
+    if (stair && entry && plan.livingStair) {
+      // リビング階段の案の G4: 玄関から、ホール・玄関・土間・LDK だけをたどって階段に着ける（独立に書いた不動点の計算）
+      const via = new Set<Room>([entry])
+      for (let n = 0; n !== via.size;) {
+        n = via.size
+        for (const r of [...via]) for (const m of around(r)) if (['hall', 'entry', 'doma', 'ldk'].includes(m.type)) via.add(m)
+      }
+      if (![...via].some((r) => around(r).includes(stair))) out.push(`${fl.label} G4 玄関からホールか LDK を通って階段へ行けない`)
+    } else if (stair && entry) {
       const direct = around(entry).includes(stair)
       // 玄関から、ホール（帯のホール・玄関ホール）だけをたどって階段に着けるか（独立に書いた幅優先探索）
       let viaHall = false
@@ -388,6 +396,16 @@ export function guardViolationsIndependent(
     }
   }
   return out
+}
+
+/** リビング階段の案の独立検証: 1F の階段の口（南）の全セルが同じ1つの LDK に接する（セル引き） */
+export function livingStairViolations(plan: Plan): string[] {
+  const rooms = plan.floors[0]?.rooms ?? []
+  const s = rooms.find((r) => r.type === 'stair')
+  if (!plan.livingStair || !s) return ['リビング階段の案でない']
+  const under = new Set(Array.from({ length: s.w }, (_, i) => roomAt(rooms, s.x + i, s.y + s.h)))
+  const [only] = under
+  return under.size === 1 && only?.type === 'ldk' ? [] : ['1F の階段の口の全幅が LDK 1室に接していない']
 }
 
 /** ホールの独立検証: 各階に1つ以上、長さ（幅）4 以上 */

@@ -43,7 +43,7 @@ const stats = (xs: Item[]) => {
 const med = (xs: LaundryStats[], f: (s: LaundryStats) => number | undefined) => quantile(xs.map(f).filter((v): v is number => v !== undefined), 0.5)
 
 describe('標本 fixture の版', () => {
-  it('gen-v10.json・gen-v10-partial.json の genVersion が現在の GEN_VERSION と一致する', () => {
+  it('fixture（総二階・部分二階）の genVersion が現在の GEN_VERSION と一致する', () => {
     expect(gridFullSample().genVersion).toBe(GEN_VERSION)
     expect(gridPartSample().genVersion).toBe(GEN_VERSION)
   })

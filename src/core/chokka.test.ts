@@ -39,7 +39,7 @@ describe('chokkaRate / chokkaBreakdown: 小さな手計算の例', () => {
   })
 })
 
-/** 提示案の標本。人気6＝CONDITIONS の先頭3件＋PARTIAL_CONDITIONS の先頭3件 × SEEDS（108案、うち2階建て90案）。グリッド＝feasibility グリッド × seed 1 の2階建て（総二階は gen-v10.json の93案、部分二階は gen-v10-partial.json の132案） */
+/** 提示案の標本。人気6＝CONDITIONS の先頭3件＋PARTIAL_CONDITIONS の先頭3件 × SEEDS（108案、うち2階建て90案）。グリッド＝feasibility グリッド × seed 1 の2階建て（総二階は gen-v<版>.json の93案、部分二階は gen-v<版>-partial.json の132案） */
 const popular: Plan[] = []
 let gridFull: Plan[] = []
 let gridPart: Plan[] = []
@@ -57,7 +57,7 @@ function build() {
 const TIMEOUT = 600_000
 
 describe('標本 fixture の版', () => {
-  it('gen-v10.json・gen-v10-partial.json の genVersion が現在の GEN_VERSION と一致する（生成が変われば golden-fixture が落ちる）', () => {
+  it('fixture（総二階・部分二階）の genVersion が現在の GEN_VERSION と一致する（生成が変われば golden-fixture が落ちる）', () => {
     expect(gridFullSample().genVersion).toBe(GEN_VERSION)
     expect(gridPartSample().genVersion).toBe(GEN_VERSION)
   })

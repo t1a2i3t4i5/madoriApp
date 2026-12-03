@@ -1,4 +1,4 @@
-import type { FloorRect, Room, RoomType } from './types'
+import type { FloorRect, FloorRules, Room, RoomType } from './types'
 import { ROOM, bandHall, ownerMap, rewriteOf } from './rooms'
 import { CLOSET_MAX_LEN } from './slicing'
 import { HALL_RULES, mouthRuleOk } from './circulation'
@@ -25,11 +25,11 @@ const ABSORB = 2
 const priority = (rs: Room[]) => (rs.some((r) => r.type === 'ldk' || r.type === 'entry') ? 0 : 1)
 
 /** 収納化（carve）の後に、収納のある個室（主寝室・洋室）の数 */
-function storedCount(rooms: readonly Room[]): number {
-  return privateStorageOf(carveFloor(rooms)).with
+function storedCount(rooms: readonly Room[], rules: FloorRules): number {
+  return privateStorageOf(carveFloor(rooms, rules)).with
 }
 
-export function trimHall(rooms0: readonly Room[], plate: FloorRect): Room[] {
+export function trimHall(rooms0: readonly Room[], plate: FloorRect, rules: FloorRules = {}): Room[] {
   let rooms = rooms0.slice()
   // 吸収の前（= 収納化だけ行った場合）の、収納のある個室の数。必要になったときだけ計算する
   let base: number | undefined
@@ -62,10 +62,10 @@ export function trimHall(rooms0: readonly Room[], plate: FloorRect): Room[] {
       sides.sort((a, b) => priority(a.rs) - priority(b.rs))
       for (const { side, rs } of sides) {
         const next = absorb(rooms, hall, end, lo, hi, side, rs)
-        if (!(ownersShare(next) && mouthRuleOk(next) && validateRooms(next, plate))) continue
+        if (!(ownersShare(next) && mouthRuleOk(next, rules) && validateRooms(next, plate, rules))) continue
         if (HALL_RULES.keepStorage) {
-          base ??= storedCount(rooms0)
-          if (storedCount(next) < base) continue
+          base ??= storedCount(rooms0, rules)
+          if (storedCount(next, rules) < base) continue
         }
         rooms = next
         done = true

@@ -1,4 +1,4 @@
-import { CANONICAL, isPartial } from './types'
+import { CANONICAL, isLivingStairCfg, isPartial } from './types'
 import type { Alt, ArchId, Feasibility, PlanConfig } from './types'
 import { bandsFor, buildPlanStage } from './archetypes'
 import { FOOTPRINT_LIMIT, candidatePool, generatePlansUncached, poolSizeWithoutStairUnify } from './generate'
@@ -15,6 +15,16 @@ export function feasibility(cfg: PlanConfig): Feasibility {
       alts: [
         { label: '2階建てに変える', patch: { floors: 2 } },
         { label: '吹き抜けを外す', patch: { feats: cfg.feats.filter((f) => f !== 'void') } },
+      ],
+    }
+  }
+  if (cfg.floors === 1 && has('livingStair')) {
+    return {
+      ok: false,
+      reason: 'リビング階段は2階建てでないと作れません（平屋には階段がないため）。',
+      alts: [
+        { label: '2階建てに変える', patch: { floors: 2 } },
+        { label: 'リビング階段を外す', patch: { feats: cfg.feats.filter((f) => f !== 'livingStair') } },
       ],
     }
   }
@@ -74,7 +84,11 @@ export interface Diagnosis {
 
 /** 正規形の組み立て（全アーキタイプ × 外形上位10件）でどこが崩れたかを数えて、理由文にする */
 function emptyReason(cfg: PlanConfig): string {
-  const counts = { f1: 0, f2: 0, stair: 0, void: 0, variant: 0, validate: 0 }
+  // リビング階段: 外せば組めるのに0案なら、原因はリビング階段の形
+  if (isLivingStairCfg(cfg) && generatePlansUncached({ ...cfg, feats: cfg.feats.filter((f) => f !== 'livingStair') }, 1).length > 0) {
+    return 'リビング階段にできる並びがありません。LDKが階段の前まで広がると、残る廊下にトイレや玄関がつながらない、または部屋の幅の最低限を確保できません。リビング階段を外すか、延床を広げてください。'
+  }
+  const counts = { f1: 0, f2: 0, stair: 0, void: 0, living: 0, variant: 0, validate: 0 }
   const archs: ArchId[] = cfg.floors === 1 ? [0, 1] : [0, 1, 2]
   const partial = isPartial(cfg)
   const shapes = partial ? footprintPairs(cfg.area * 16) : footprintList((cfg.area * 16) / cfg.floors, FOOTPRINT_LIMIT)
@@ -163,6 +177,7 @@ export function diagnoseEmpty(cfg: PlanConfig): Diagnosis {
   // 部分二階＋吹抜は、吹抜が2階の狭い南帯を占めて崩れるのが主因。上限3件から押し出されないよう2番目に置く
   const voidFirst = isPartial(cfg) && has('void')
   if (voidFirst) candidates.push({ label: '吹抜を外す', patch: { feats: without('void') } })
+  if (has('livingStair')) candidates.push({ label: 'リビング階段を外す', patch: { feats: without('livingStair') } })
   for (const d of [2, 4]) {
     if (cfg.area + d <= 40) candidates.push({ label: `延床を${cfg.area + d}坪にする`, patch: { area: cfg.area + d } })
   }

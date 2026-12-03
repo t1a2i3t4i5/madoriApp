@@ -1,13 +1,15 @@
-import { CANONICAL, cfgId, isPartial } from './types'
-import type { ArchId, Band, Cell, FeatureKey, FloorRect, Plan, PlanConfig, Room, RoomType, Variant } from './types'
+import { CANONICAL, cfgId, isLivingStairCfg, isPartial } from './types'
+import type { ArchId, Band, Cell, FeatureKey, FloorRect, FloorRules, Plan, PlanConfig, Room, RoomType, Variant } from './types'
 import type { Rng } from './rng'
-import { cell } from './rooms'
+import { NAME_SC, cell } from './rooms'
 import { layoutFloor } from './slicing'
 import type { LayoutFloorOpts } from './slicing'
 import { carveFloor } from './carve'
 import { trimHall } from './hall'
 import { stackOvers } from './stack'
 import { validateRooms } from './validate'
+import { livingStair } from './living'
+import { ldkCoversMouth, opensToLdkOnly } from './stair'
 import { STAIR_HS } from './stair'
 import { privateStorageOf } from './closets'
 
@@ -150,8 +152,11 @@ const WET_ORDER: Partial<Record<RoomType, number>> = { laundry: 0, wash: 1, bath
  *   stair は stairEnd 側の端、void と（吹抜ありの1Fの）ldk ユニットは西端に固定し、
  *   rev=true の帯は固定以外のユニット列を逆順にする
  * - bedShift は2Fのみ。個数が足りなければ null
+ * - living（リビング階段を選んだ条件）の 1F 南帯: variant.sc なら玄関ユニットの隣にシューズクロークのユニットを足し（R-STAIR-13）、
+ *   LDK ユニットを階段側の端に寄せて、ユニット内で LDK を階段側にする（R-STAIR-12。rev は残りのユニットの並びだけを変える）。
+ *   吹抜ありは LDK が西端に固定なので、stairEnd=W だけが成立する
  */
-export function applyVariant(bands: Band[], floor: number, variant: Variant, hasVoid: boolean): Band[] | null {
+export function applyVariant(bands: Band[], floor: number, variant: Variant, hasVoid: boolean, living = false): Band[] | null {
   const copy = (b: Band): Band => ({ ...b, cells: b.cells.map((c): Cell => ({ ...c })) })
   const out: Band[] = []
   for (const [bi, b] of bands.entries()) {
@@ -186,10 +191,21 @@ export function applyVariant(bands: Band[], floor: number, variant: Variant, has
       const t = u[0]?.type
       return t === 'void' || (t === 'ldk' && floor === 1 && hasVoid)
     }
+    const livingSouth = living && floor === 1 && bi === 2
+    if (livingSouth && variant.sc) {
+      const ei = units.findIndex((u) => u[0]?.type === 'entry')
+      if (ei < 0) return null
+      units.splice(ei + 1, 0, [cell('store', { name: NAME_SC })])
+    }
     const stairUnits = units.filter((u) => u[0]?.type === 'stair')
     const west = units.filter(isFixedWest)
     let mid = units.filter((u) => !isFixedWest(u) && u[0]?.type !== 'stair')
     if (rev) mid = mid.slice().reverse()
+    const ldkUnit = livingSouth ? mid.find((u) => u[0]?.type === 'ldk') : undefined
+    if (ldkUnit) {
+      const others = mid.filter((u) => u !== ldkUnit)
+      mid = variant.stairEnd === 'E' ? [...others, ldkUnit.slice().reverse()] : [ldkUnit, ...others]
+    }
     const ordered =
       variant.stairEnd === 'E' ? [...west, ...mid, ...stairUnits] : [...stairUnits, ...west, ...mid]
     out.push({ ...b, cells: ordered.flat() })
@@ -236,10 +252,11 @@ export interface BuildFootprint {
   H2?: number
 }
 
-/** 北帯の高さ。2階建てで変種が hN を持たないとき（正規形・変種なし）は STAIR_HS の先頭。平屋は undefined */
 /** 割り付けの後処理（GEN_VERSION 10）: ホール帯の端の吸収 → 列の積み（最大面積を超える細い部屋を主室＋付属に割る） → 収納化 */
-const postLayout = (rs: Room[], plate: FloorRect): Room[] => carveFloor(stackOvers(trimHall(rs, plate), plate))
+const postLayout = (rs: Room[], plate: FloorRect, rules: FloorRules = {}): Room[] =>
+  carveFloor(stackOvers(trimHall(rs, plate, rules), plate, rules), rules)
 
+/** 北帯の高さ。2階建てで変種が hN を持たないとき（正規形・変種なし）は STAIR_HS の先頭。平屋は undefined */
 export function effectiveHN(cfg: PlanConfig, v: Variant): 5 | 6 | undefined {
   return cfg.floors === 2 ? (v.hN ?? STAIR_HS[0]) : undefined
 }
@@ -251,7 +268,7 @@ export function withNorthH(bands: Band[], hN: number | undefined): Band[] {
 }
 
 /** 1F の割り付け結果（プール構築で、同じ 1F の入力（キーは f1MemoKey）を使い回すためのメモ。総二階・部分二階・平屋のどれでも使う） */
-export type F1Layout = { rooms: Room[]; heights: number[] } | 'variant' | 'f1'
+export type F1Layout = { rooms: Room[]; heights: number[] } | 'variant' | 'f1' | 'living'
 export type F1Memo = Map<string, F1Layout>
 
 /**
@@ -264,7 +281,20 @@ export function f1MemoKey(cfg: PlanConfig, arch: ArchId, W: number, H: number, v
   const mode = cfg.floors === 1 && v.closet === 'hard' ? 'k' : ''
   // 2階建ての1F は、北帯の高さ hN（GEN_VERSION 6）でも割り付けが変わる
   const hN = cfg.floors === 2 ? `h${effectiveHN(cfg, v)}` : ''
-  return `${cfgId(cfg)}|${arch}|${W}x${H}|${v.stairEnd}${v.rev[0] ? 1 : 0}${v.rev[1] ? 1 : 0}${mode}${hN}`
+  return `${cfgId(cfg)}|${arch}|${W}x${H}|${v.stairEnd}${v.rev[0] ? 1 : 0}${v.rev[1] ? 1 : 0}${mode}${hN}${v.sc ? 's' : ''}`
+}
+
+/**
+ * 1F の割り付けの後処理: （リビング階段を選んだときは、LDK が階段の口の前のホール帯を吸収してから）ホール帯の端の吸収 → 列の積み → 収納化。
+ * リビング階段の形（LDK 1室が口の全幅を覆い、ホールは口に開かない）にならなければ 'living'。診断専用の ignoreMinShort では後処理をしない
+ */
+function finishF1(rooms: Room[], heights: number[], plate: FloorRect, living: boolean, ignoreMinShort: boolean): F1Layout {
+  if (ignoreMinShort) return { rooms, heights }
+  if (!living) return { rooms: postLayout(rooms, plate), heights }
+  const opened = livingStair(rooms, plate)
+  if (!opened) return 'living'
+  const done = postLayout(opened, plate, { livingStair: true })
+  return ldkCoversMouth(done) && opensToLdkOnly(done) ? { rooms: done, heights } : 'living'
 }
 
 /** 外形にアーキタイプを当てはめて1案を組み立てる。構造検査に落ちたら null。variant 省略は正規形（plan.variant は付けない） */
@@ -272,8 +302,8 @@ export function buildPlan(cfg: PlanConfig, arch: ArchId, fp: BuildFootprint, var
   return buildPlanStage(cfg, arch, fp, variant, memo, opts).plan
 }
 
-/** 組み立てが崩れた段階（0案の理由づけ用）: 1F/2F の割り付け、階段の一致、吹抜の位置、その他（変種が作れない） */
-export type BuildFailure = 'f1' | 'f2' | 'stair' | 'void' | 'variant'
+/** 組み立てが崩れた段階（0案の理由づけ用）: 1F/2F の割り付け、階段の一致、吹抜の位置、リビング階段の形、その他（変種が作れない） */
+export type BuildFailure = 'f1' | 'f2' | 'stair' | 'void' | 'living' | 'variant'
 
 /**
  * buildPlan の本体。失敗した段階も返す。
@@ -300,6 +330,9 @@ export function buildPlanStage(
   const closet = v.closet === 'hard' ? 'hard' : 'soft'
   const hasVoid = cfg.feats.indexOf('void') >= 0
   const partial = isPartial(cfg)
+  const living = isLivingStairCfg(cfg)
+  // 平屋にはリビング階段がない（実現可能性で不可）。SC の変種はリビング階段を選んだときだけ
+  if ((cfg.floors === 1 && cfg.feats.includes('livingStair')) || (v.sc && !living)) return fail('variant')
   if (partial && (fp.W2 === undefined || fp.H2 === undefined)) return fail('variant')
   // 平屋では2F・階段・個室配分に関係する項目は正規形のみ
   if (cfg.floors === 1 && (v.stairEnd !== 'E' || v.bedShift !== 0 || v.rev[2] || v.rev[3])) return fail('variant')
@@ -308,10 +341,9 @@ export function buildPlanStage(
   let f1: F1Layout | undefined = memo?.get(memoKey)
   if (f1 === undefined) {
     const b1 = bandsFor(cfg, arch, 1, W)
-    const f1bands = b1 && applyVariant(b1, 1, v, hasVoid)
+    const f1bands = b1 && applyVariant(b1, 1, v, hasVoid, living)
     const l1 = f1bands ? layoutFloor(W, H, withNorthH(f1bands, hN), { ignoreMinShort, closet }) : null
-    // 割り付けの後に、ホール帯の端の吸収（GEN_VERSION 6）→ 収納化（carve）
-    f1 = !f1bands ? 'variant' : l1 ? { rooms: ignoreMinShort ? l1.rooms : postLayout(l1.rooms, { x: 0, y: 0, W, H }), heights: l1.heights } : 'f1'
+    f1 = !f1bands ? 'variant' : l1 ? finishF1(l1.rooms, l1.heights, { x: 0, y: 0, W, H }, living, ignoreMinShort) : 'f1'
     memo?.set(memoKey, f1)
   }
   if (typeof f1 === 'string') return fail(f1)
@@ -385,9 +417,9 @@ export function buildPlanStage(
       if (vd.y < ldk.y || vd.y + vd.h > ldk.y + ldk.h) return fail('void')
     }
   }
-  const plan: Plan = { W, H, floors, arch, totalArea: area }
+  const plan: Plan = { W, H, floors, arch, totalArea: area, ...(living ? { livingStair: true as const } : {}) }
   if (variant) {
-    plan.variant = { stairEnd: variant.stairEnd, rev: [...variant.rev], bedShift: variant.bedShift, ...(variant.closet ? { closet: variant.closet } : {}) }
+    plan.variant = { stairEnd: variant.stairEnd, rev: [...variant.rev], bedShift: variant.bedShift, ...(variant.closet ? { closet: variant.closet } : {}), ...(variant.sc ? { sc: variant.sc } : {}) }
     const eh = effectiveHN(cfg, variant)
     if (eh !== undefined) plan.variant.hN = eh
   }

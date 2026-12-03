@@ -1,5 +1,5 @@
-import type { Room } from './types'
-import { ROOM, bandHall, minShort, ownerMap, rewriteOf } from './rooms'
+import type { FloorRules, Room } from './types'
+import { NAME_SC, ROOM, bandHall, minShort, ownerMap, rewriteOf } from './rooms'
 import { doorOK, sharedEdge } from './derive'
 import { isPrivateRoom, storageOf } from './closets'
 import { shortSideViolations, wetViolations } from './validate'
@@ -13,13 +13,13 @@ import { mouthRuleOk } from './circulation'
  * どの段も、切り出した後に全室への到達可能性が保たれるときだけ行う（3 は短辺・最小面積・水回りの隣接も）。
  * 純関数: rooms は書き換えず新しい配列を返す。既存の付属収納（Room.of）はそのまま引き継ぐ
  */
-export function carveFloor(rooms0: readonly Room[]): Room[] {
+export function carveFloor(rooms0: readonly Room[], rules: FloorRules = {}): Room[] {
   const memo = activeMemo
-  if (!memo) return carveFloorRaw(rooms0)
-  const key = JSON.stringify(rooms0)
+  if (!memo) return carveFloorRaw(rooms0, rules)
+  const key = JSON.stringify(rooms0) + (rules.livingStair ? '|L' : '')
   let hit = memo.get(key)
   if (!hit) {
-    hit = carveFloorRaw(rooms0)
+    hit = carveFloorRaw(rooms0, rules)
     memo.set(key, hit)
   }
   return hit
@@ -44,10 +44,10 @@ export function withCarveMemo<T>(fn: () => T): T {
   }
 }
 
-function carveFloorRaw(rooms0: readonly Room[]): Room[] {
+function carveFloorRaw(rooms0: readonly Room[], rules: FloorRules): Room[] {
   let st = start(rooms0)
   st = reassignStores(st)
-  st = carveHallEnds(st)
+  st = carveHallEnds(st, rules)
   st = carveWetOvers(st)
   return finish(st)
 }
@@ -75,7 +75,7 @@ export const NANDO = '納戸'
 function finish(st: State): Room[] {
   sync(st)
   for (const r of st.rooms) {
-    if (r.type === 'store' && !r.of && Math.min(r.w, r.h) > 2) r.name = NANDO
+    if (r.type === 'store' && !r.of && r.name !== NAME_SC && Math.min(r.w, r.h) > 2) r.name = NANDO
   }
   return st.rooms
 }
@@ -148,12 +148,12 @@ function reassignStores(st0: State): State {
  * 階段の口の辺の条件（`mouthRuleOk`。GEN_VERSION 6）を、切る前は満たしていたのに切った後は満たさなくなったか（階段の前を塞ぐ切り出しの検出）。
  * GEN_VERSION 5 までは「階段とホールが辺を共有する」だった
  */
-function stairLost(before: Room[], after: Room[]): boolean {
-  return mouthRuleOk(before) && !mouthRuleOk(after)
+function stairLost(before: Room[], after: Room[], rules: FloorRules): boolean {
+  return mouthRuleOk(before, rules) && !mouthRuleOk(after, rules)
 }
 
 /** 2. ホール帯の行き止まり（階段の口の辺の条件を保つときだけ。階段のある側の端は、階段の前を塞ぐなら切らない） */
-function carveHallEnds(st0: State): State {
+function carveHallEnds(st0: State, rules: FloorRules): State {
   let st = st0
   for (const end of ['W', 'E'] as const) {
     const hall = bandHall(st.rooms)
@@ -180,7 +180,7 @@ function carveHallEnds(st0: State): State {
         next.rooms.push(cl)
         next.owner.set(cl, no)
         // 階段の前を塞がない: 切る前に階段の口の辺の条件を満たしていたなら、切った後も満たすこと
-        if (stairLost(st.rooms, next.rooms)) continue
+        if (stairLost(st.rooms, next.rooms, rules)) continue
         if (reachable(sync(next).rooms)) {
           st = next
           done = true

@@ -1,6 +1,6 @@
-import type { Door, Room } from './types'
+import type { Door, FloorRules, Room } from './types'
 import { computeDoors } from './derive'
-import { hallCoversMouth } from './stair'
+import { hallCoversMouth, ldkCoversMouth, opensToLdkOnly } from './stair'
 
 /**
  * 廊下・階段まわりの規則（GEN_VERSION 6）の固定値。読み取り専用（Readonly + Object.freeze）で、書き換えない。
@@ -25,15 +25,18 @@ export const HALL_RULES: Readonly<{
 })
 
 const CIRC: ReadonlySet<string> = new Set(['hall', 'entry', 'doma'])
+/** リビング階段の G4 で通ってよい部屋 */
+const LIVING_PATH: ReadonlySet<string> = new Set(['hall', 'entry', 'doma', 'ldk'])
 
 /**
  * 動線のガード（A4。ハード制約）の違反を返す（なければ空）。ドア・開口でつながる相手の種別で判定する:
  * - G1 トイレ: ホール・玄関・土間のいずれかとつながる
  * - G2 洗面: ホール・玄関・土間・LDK のいずれかとつながる（個室経由は不可）
  * - G3 個室: 主寝室・洋室・書斎・和室は、ホール・玄関・土間・LDK のいずれかとつながる（主寝室・洋室は LDK を除く）
- * - G4 階段と玄関のある階（2階建ての1F）: 玄関（なければ土間）が階段と直接つながるか、玄関・ホール・階段がつながる
+ * - G4 階段と玄関のある階（2階建ての1F）: 玄関（なければ土間）が階段と直接つながるか、玄関・ホール・階段がつながる。
+ *   リビング階段の階（rules.livingStair で、階段の口が LDK にだけ開く。R-STAIR-10）では「玄関からホールか LDK を通って階段へ行ける」に置き換える
  */
-export function guardViolations(rooms: readonly Room[], doors: readonly Door[] = computeDoors(rooms)): string[] {
+export function guardViolations(rooms: readonly Room[], doors: readonly Door[] = computeDoors(rooms), rules: FloorRules = {}): string[] {
   const out: string[] = []
   const nb = (r: Room): Room[] => doors.filter((d) => d.a === r || d.b === r).map((d) => (d.a === r ? d.b : d.a))
   const types = (r: Room) => nb(r).map((n) => n.type as string)
@@ -49,7 +52,18 @@ export function guardViolations(rooms: readonly Room[], doors: readonly Door[] =
   }
   const stair = rooms.find((r) => r.type === 'stair')
   const entry = rooms.find((r) => r.type === 'entry') ?? rooms.find((r) => r.type === 'doma')
-  if (stair && entry) {
+  if (stair && entry && rules.livingStair && opensToLdkOnly(rooms)) {
+    const seen = new Set<Room>([entry])
+    const todo = [entry]
+    for (let cur = todo.pop(); cur; cur = todo.pop()) {
+      for (const n of nb(cur)) {
+        if (seen.has(n) || !LIVING_PATH.has(n.type)) continue
+        seen.add(n)
+        todo.push(n)
+      }
+    }
+    if (![...seen].some((r) => nb(r).includes(stair))) out.push('玄関からホールか LDK を通って階段へ行けない')
+  } else if (stair && entry) {
     const direct = nb(entry).includes(stair)
     // 玄関ホール（GEN_VERSION 10）を挟んでもよい: 玄関からホールだけをたどって階段に着けば可
     const seen = new Set<Room>()
@@ -70,9 +84,12 @@ export function guardViolations(rooms: readonly Room[], doors: readonly Door[] =
   return out
 }
 
-/** 階段の口の辺の全幅の条件（ホール1室が全幅を覆う）を満たすか。階段がなければ true。吸収（hall.ts）と行き止まりの収納化（carve.ts）の採否に使う */
-export function mouthRuleOk(rooms: readonly Room[]): boolean {
+/**
+ * 階段の口の辺の全幅の条件（ホール1室が全幅を覆う）を満たすか。階段がなければ true。吸収（hall.ts）と行き止まりの収納化（carve.ts）の採否に使う。
+ * リビング階段の階（rules.livingStair）では、LDK 1室が全幅を覆っていてもよい（R-STAIR-07）。部屋の形だけでは緩めない（通常の生成が変わるため）
+ */
+export function mouthRuleOk(rooms: readonly Room[], rules: FloorRules = {}): boolean {
   const stair = rooms.find((r) => r.type === 'stair')
   if (!stair) return true
-  return hallCoversMouth(rooms)
+  return (rules.livingStair === true && ldkCoversMouth(rooms)) || hallCoversMouth(rooms)
 }

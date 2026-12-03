@@ -67,6 +67,23 @@ export function hallCoversMouth(rooms: readonly Room[]): boolean {
   return !!hall && covers(mouthSpans([hall], stair), stair.x, stair.x + stair.w)
 }
 
+/** 階段の口の辺（南）に、長さ2セル以上で接する type の部屋があるか */
+function touchesMouth(rooms: readonly Room[], stair: Room, type: Room['type']): boolean {
+  return rooms.some((r) => r.type === type && r.y === stair.y + stair.h && sharedEdge(stair, r)?.dir === 'h')
+}
+
+/** 階段の口が LDK に開き、ホールには開かないか（リビング階段の形。R-STAIR-10） */
+export function opensToLdkOnly(rooms: readonly Room[]): boolean {
+  const stair = rooms.find((r) => r.type === 'stair')
+  return !!stair && touchesMouth(rooms, stair, 'ldk') && !touchesMouth(rooms, stair, 'hall')
+}
+
+/** 階段の口の辺の全幅を、LDK 1室が覆っているか（階段がなければ false） */
+export function ldkCoversMouth(rooms: readonly Room[]): boolean {
+  const stair = rooms.find((r) => r.type === 'stair')
+  return !!stair && rooms.some((r) => r.type === 'ldk' && r.y === stair.y + stair.h && r.x <= stair.x && r.x + r.w >= stair.x + stair.w)
+}
+
 const sameRect = (a: Room, b: Room) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
 
 /**

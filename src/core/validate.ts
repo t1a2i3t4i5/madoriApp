@@ -1,4 +1,4 @@
-import type { FloorRect, Plan, Room } from './types'
+import type { FloorRect, FloorRules, Plan, Room } from './types'
 import { floorRect } from './types'
 import { HABITABLE, bandHall, findEntry, minShort } from './rooms'
 import { computeDoors, sharedEdge } from './derive'
@@ -48,11 +48,11 @@ export function shortSideViolations(rooms: readonly Room[]): string[] {
 /** 1フロア分のハード制約の検証（validatePlan の階ごとの部分。階の板の矩形は floorRect） */
 export function validateFloor(plan: Plan, fi: number): boolean {
   const fl = plan.floors[fi]
-  return !!fl && validateRooms(fl.rooms, floorRect(plan, fi))
+  return !!fl && validateRooms(fl.rooms, floorRect(plan, fi), { livingStair: plan.livingStair === true && fi === 0 })
 }
 
 /** 階の部屋の配列と板の矩形からの検証（ホール帯の端の吸収が、組み替えた後の階を検証するのにも使う） */
-export function validateRooms(rooms: readonly Room[], rect: FloorRect): boolean {
+export function validateRooms(rooms: readonly Room[], rect: FloorRect, rules: FloorRules = {}): boolean {
   if (wetViolations(rooms).length > 0) return false
   if (shortSideViolations(rooms).length > 0) return false
   const doors = computeDoors(rooms)
@@ -82,7 +82,7 @@ export function validateRooms(rooms: readonly Room[], rect: FloorRect): boolean 
   const hall = bandHall(rooms)
   if (hall && hall.w < HALL_RULES.minHallLen) return false
   if (!stairMouthCovered(rooms)) return false
-  if (guardViolations(rooms, doors).length > 0) return false
+  if (guardViolations(rooms, doors, rules).length > 0) return false
   for (const r of rooms) {
     if (HABITABLE[r.type] && !touchesOuterWall(r, rect)) return false
     if (r.type !== 'hall' && r.type !== 'void' && r.area < (r.minArea || 0) - 1) return false
