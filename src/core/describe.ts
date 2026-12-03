@@ -2,7 +2,7 @@ import type { FeatureKey, Plan, PlanConfig } from './types'
 import { ARCH_INFO } from './archetypes'
 
 const NAME_PREFIX: [FeatureKey, string][] = [
-  ['livingStair', 'リビング階段の'], ['doma', '土間広めの'], ['void', '吹抜リビングの'], ['washitsu', '和室のある'],
+  ['livingStair', 'リビング階段の'], ['kaiyu', '回遊動線の'], ['doma', '土間広めの'], ['void', '吹抜リビングの'], ['washitsu', '和室のある'],
   ['study', '書斎のある'], ['laundry', 'ランドリー完備の'], ['kitchenFace', '対面キッチンの'],
   ['wic', 'WIC付き主寝室の'], ['pantry', 'パントリーのある'],
 ]
@@ -22,6 +22,7 @@ export function planTags(cfg: PlanConfig, plan: Plan): string[] {
   const ldk = plan.floors[0]?.rooms.find((r) => r.type === 'ldk')
   if (plan.floors[1]?.fp) tags.push('部分二階')
   if (plan.livingStair) tags.push('リビング階段')
+  if (plan.kaiyu) tags.push('回遊動線')
   if (ldk && ldk.y + ldk.h === plan.H) tags.push('南LDK')
   if (cfg.feats.includes('kitchenFace')) tags.push('対面キッチン')
   if (cfg.feats.includes('doma')) tags.push('土間あり')

@@ -50,10 +50,10 @@ npm test      # vitest（約8分。グリッドのプール構築が重い）
 - `diversity.ts`・`similarity.ts`: 3案の多様性。`overlap`（部屋配置の重なり）・`conceptKey`（K3）・`trioSimilarity`。`selectPlans` が選抜に使う。`testing.ts` に独立実装
 - `describe.ts`: 名前・特徴タグ。`explain.ts`: 解説文 `explainPlan`（スコア内訳・配置・入力だけから2〜3文。当てはまらない特徴は書かない。**出力は fixture に入っているので文を足さない**）
 - `generate.ts`: パイプライン統括。`candidatePool`（seed 非依存・メモ化）、`dedupeBySig`、`selectPlans`、`generatePlansUncached`（診断用）、`GEN_VERSION`。**プールの案は書き換えない**（案どうしで `Room.of` 等を共有する）。変種の列挙は最内側に closet モード、2階建てはその外に hN
-- `enumerate.ts`: 候補ギャラリー用（`enumeratePlans`・`galleryPlans`）、`planKey` の生成・解析と `planFromKey`（v5 以前の key は null）。key は `arch-WxH-<変種>[-h<hN>][-p<W2>x<H2>][-k]`
+- `enumerate.ts`: 候補ギャラリー用（`enumeratePlans`・`galleryPlans`）、`planKey` の生成・解析と `planFromKey`（v5 以前の key は null）。key は `arch-WxH-<変種>[-h<hN>][-p<W2>x<H2>][-k][-s][-e]`
 - `chokka.ts`: 壁の直下率の観測（生成・スコアは参照しない）。`testing.ts` に独立実装
 - `site.ts`・`siteText.ts`（敷地反映。**生成・スコア・名前・タグ・`cfgId`・fixture には一切効かない**）: `siteLayout`（駐車・ポーチ・通路・庭・デッキ・生け垣・敷地）、`siteStats`、`siteCaption`、`explainSite`（`explainPlan` とは別関数。そこに文を足さない）
-- `loop.ts`: 回遊動線の観測 `hasHouseworkLoop(plan)`（家事回遊。**観測のみ。生成・スコア・UI・fixture は参照しない**）。1F のドア・開口（付属収納の折れ戸を除く）のグラフで、ホール類（ホール・玄関ホール・玄関・土間）のつながるものを1つの空間にまとめ、通過できる部屋（その空間・LDK・キッチン・パントリー・洗面・ランドリー。階段・吹抜・付属収納などは入れない）だけを通る閉路（並行辺は1本）のうち、「LDK かキッチン」と「洗面かランドリー」の両方を含むものがあれば真。独立実装は `testing.ts`。GEN_VERSION 10 の提示案: 人気6 0%・グリッド総二階 7.5%・平屋 0%・部分二階 15.9%（`loop.test.ts` が件数で固定。生成が変われば測り直す）。こだわり「回遊動線」の追加（生成への組み込み）は未実施
+- `loop.ts`: 回遊動線の判定 `hasHouseworkLoop(plan)`（家事回遊。**生成・スコアは参照しない**。観測は `loop.test.ts`）。1F のドア・開口（付属収納の折れ戸を除く）のグラフで、ホール類（ホール・玄関ホール・玄関・土間）のつながるものを1つの空間にまとめ、通過できる部屋（その空間・LDK・キッチン・パントリー・洗面・ランドリー。階段・吹抜・付属収納などは入れない）だけを通る閉路（並行辺は1本）のうち、「LDK かキッチン」と「洗面かランドリー」の両方を含むものがあれば真。独立実装は `testing.ts`。GEN_VERSION 10 の提示案: 人気6 0%・グリッド総二階 7.5%・平屋 0%・部分二階 15.9%（`loop.test.ts` が件数で固定。生成が変われば測り直す）。こだわり「回遊動線」（GEN_VERSION 12）は、生成で使う: `hall.ts` の `trimHall` が第1周で家事回遊のできる切り取りを探し（R-SPACE-48）、`archetypes.ts` が端寄せの変種（R-SPACE-49）と家事回遊のない案の棄却（R-FLOW-09）を行う。選ばない条件の生成は変わらない
 - `backdoor.ts`・`laundry.ts`・`washer.ts`（洗濯動線。**観測と描画のみ。`computeDoors`・スコア・`computeWindows` に入れない**）: 勝手口候補・物干し場・洗濯機の部屋 `washerRoom`・経路 `laundryRoutes`・`laundryStats`・`laundryClause`（敷地の文）。洗濯機・室内干しパイプの描画位置は `washer.ts`
 - `furnish.ts`: 家具の決定的な自動配置。ドアの弧・開口の通路・カウンター・既配置家具を避け、置けなければ置かない。部屋名ラベルは避けず、家具の後に `labelSpot` が空いた場所へ置く
 - `testing.ts`: テスト共有の条件セットと独立検証（閾値表 `SHORT_MIN` は `MIN_SHORT` と別に持つ）。`CONDITIONS`・`PARTIAL_CONDITIONS`・`BOUNDARY`（0案の境界条件6件）
@@ -67,12 +67,13 @@ npm test      # vitest（約8分。グリッドのプール構築が重い）
 
 ## 生成ロジックの不変条件（安易に変えないこと）
 
-設計は技術相談で確定済み。生成アルゴリズムを意図して変える場合は `GEN_VERSION` を上げ、ゴールデンテスト（`__fixtures__/gen-v<GEN_VERSION>*.json`）を更新する（手順は「テスト方針」）。**現在は GEN_VERSION 11**。
+設計は技術相談で確定済み。生成アルゴリズムを意図して変える場合は `GEN_VERSION` を上げ、ゴールデンテスト（`__fixtures__/gen-v<GEN_VERSION>*.json`）を更新する（手順は「テスト方針」）。**現在は GEN_VERSION 12**。
 
 - 単位: **1セル = 455mm（半間）**。1畳 = 8セル²、1坪 = 16セル²。座標はすべて整数セル
 - 骨格: **固定3帯構成**（北帯 / ホール帯 / 南帯。1Fの階段は北帯、LDK等は南帯）。2階建ての北帯の高さ hN（5・6）は両階共通で、階段は上下で同じ 4×hN の折り返し。割り付けの後にホール帯の端を隣の部屋が吸収（`hall.ts`）、最大面積超過は列の積み（`stack.ts`）。帯の高さ・幅は water-filling。座標のスナップはしない。変種（クラスタ列の逆順・階段の東西・2F個室の南北配分）で幅を出す
 - パイプライン: 候補プール（seed と無関係に全部作る: 派生（ドア・窓）→ ハード制約で棄却 → スコア → 左右反転の重複除去）→ seed による選抜（最良から8点以内の窓・温度2の Gumbel-top-k。概念キー＋重なり距離（0.20 → 0.15 → 0.10）で多様性を取る）で3案。seed は選抜にだけ使う
 - リビング階段（GEN_VERSION 11）はこだわりで選んだときだけ。選ばない条件の提示案・プール・派生出力は GEN_VERSION 10 と同じ（書き出し時に v10 の2つの fixture と `genVersion` 以外の全項目が一致することを確認した）
+- 回遊動線（GEN_VERSION 12）はこだわりで選んだときだけ。選ばない条件（リビング階段のみを含む）の提示案・プール・派生出力は GEN_VERSION 11 と同じ（書き出し時に v11 の3つの fixture と `genVersion` 以外の全項目が一致することを確認した）
 - 2F の切断線の寄せ（R-SPACE-35。ハード制約ではなく方針）: 2階建ての 2F のセル境界・クローゼット内壁を ±1 セルで 1F の壁の x に寄せる（D=1。D=2 は不採用）。クローゼットを失う寄せは採らない。直下率はスコア・ハード制約・解説文・タグにしない（観測のみ）。`trimHall` を 1F に合わせる案（C2）は不採用
 - ハード制約: 到達可能性（VIA 集合）・居室の外壁接触・最低面積・最小の短辺（`MIN_SHORT`: 主寝室6・洋室/書斎/和室5・浴室/洗面/ランドリー/キッチン/WIC/玄関/土間3・トイレ/パントリー2。LDK・階段・ホール・吹抜・収納は対象外。短辺を優先するので最大面積超過は棄却しない）・水回りの隣接・階段まわりと動線（階段の口の全幅、ホールの長さ 4 以上、ガード G1〜G4、主寝室・洋室はホール・玄関・土間から（G3）、`keepStorage`、`entryMaxOnly`）。階段の上下一致・吹抜がLDK直上は `buildPlan` で検査
 - ドア: 浴室のドアは洗面とだけ。階段には扉を付けず、ホール・玄関・土間・LDK との間だけ開口
@@ -84,7 +85,7 @@ npm test      # vitest（約8分。グリッドのプール構築が重い）
 - スコープ: アーキタイプ3個（2階建て）/ 2個（平屋）、南道路のみ、矩形外形のみ。中庭型・東西道路・L字外形は v2
 - **部分二階**: 座標は1F基準の共通座標。`Floor.fp` はその階の板（総二階では付けない。付けると canon と golden が壊れる）。階ごとの矩形は `floorRect(plan, i)`。`Plan.W/H` は1Fの板、`totalArea` は各階の板面積の合計。2Fは1Fに内包され、北寄せ＋階段側寄せ。1Fとの関係は一辺共有の2形のみ（東西下屋 H2=H1・W2=W1−k、南下屋 W2=W1・H2=H1−k。k≥3。2F面積割合 0.35〜0.45）。`PlanConfig.story?: 'full'|'partial'`（`isPartial(cfg)`。平屋では無視）。`cfgId`・planKey・hash は部分二階のときだけ `p`/`story` を足す（総二階・平屋の文字列は不変）。LDK は1F前提なので describe/explain は `plan.H` のまま。UI は「2階の形」セグメント、FloorSvg が下屋のハッチを描く。成立しやすい条件は個室2〜4・30坪前後以上で、吹抜とは相性が悪い
 
-## 未適合の要件・既知の問題（現行 GEN_VERSION 11。数値は特記がなければリビング階段を選ばない条件で、GEN_VERSION 10 の実測と同じ。挙動は変えない）
+## 未適合の要件・既知の問題（現行 GEN_VERSION 12。数値は特記がなければ回遊動線・リビング階段を選ばない条件で、GEN_VERSION 10 の実測と同じ。挙動は変えない）
 
 設計書は目標を含む。次の要件は未適合で、GEN_VERSION 手順に従った別の変更でだけ満たす（R-DOC-09、R-DOC-10）。ここにないものは未調査で、確認したら追記する。品質改善の優先順は `docs/design.md` 17.2。経緯・過去の版の値は git の履歴を参照。
 
@@ -99,6 +100,7 @@ npm test      # vitest（約8分。グリッドのプール構築が重い）
 - **直進階段**: 未対応。帯では成立しない。R-STAIR-01・R-EVAL-18・R-DOOR-04・13・14 は適合
 - **リビング階段（R-STAIR-06。生成は GEN_VERSION 11 で適合）**: 条件フォーム・URL・お気に入りで扱える（おまかせ条件は選ばない。R-INFEAS-07）。選んだ条件の指標は目標値の集計に入れず `golden-living.test.ts` が別に記録する（R-IDX-13）。3案がそろうのは 人気6の2階建て 5/5・総二階 31/50・部分二階 44/54（通常の生成と同じ件数）。直下率の中央値 47.0%・52.3%・52.9%（40%未満 14.4%・5.4%・9.1%。解説文の弱点に常に書く）、廊下率の中央値 8.0%・8.3%・8.3%、平均点 78.8・78.3・77.6
 - **リビング階段の残り（既知）**: 配置が固定される方向に働くので3案の考え方の違いは出にくい（R-SEL-05 の母集団外）。シューズクローク（SC）は幅 2〜3 の細長い収納になり、最大面積・奥行を超えうる。扉は通常の収納と同じ規則なので、玄関・ホール・玄関ホールの複数に付く（グリッドの SC のある案で確認。直すなら別の GEN_VERSION）
+- **回遊動線（R-FLOW-09。生成は GEN_VERSION 12 で適合）**: 条件フォーム・URL・お気に入りにはまだ出ていない（UI は別 PR。おまかせ条件は選ばない）。選んだ条件の指標は目標値の集計に入れず `golden-kaiyu.test.ts` が別に記録する（R-IDX-14）。3案がそろうのは 人気6 6/6・両方 5/5・総二階 31・平屋 34・部分二階 43。直下率の中央値 人気 50.6%・総二階 56.6%・部分二階 62.0%（40%未満 21.1%・4.3%・0%。人気は両方選択の案を含む）、廊下率の中央値 8.8%・8.4%・8.6%・8.9%、平均点 76.2・77.3・64.4・77.1。平屋の落ちは 4条件（26・30坪/個室2/和室+ランドリー+パントリー+WIC、36・40坪/個室5/土間）、部分二階の落ちは 32坪/個室3/吹抜の1条件。いずれも診断で「回遊動線を外す」を出す。配置を寄せた代償で、洗面・ランドリーが最大面積を超える案が増える（下りた洗面は 6×8 になりうる。解説文の弱点に書く）
 - **洗面に LDK からしか入れない案（既知。挙動は変えない）**: 人気6 16.7%・グリッド総二階・平屋 29.5%・部分二階 76.5%（v9 は 8.3%・22.7%・49.2%）。部分二階 76.5% と人気6 の倍増は受け入れる判断。`trimHall` で LDK がホール帯の端を吸収した結果で、G2 は LDK からの入口を許す。C4（G2 から LDK を外す）は成立条件を減らさないが平均点が −1.5〜−3.0 下がるので別の設計相談に回す。観測は `laundryStats.washOnlyFromLdk`
 - **洗濯動線の残り（R-FLOW-04・R-VERIFY-16。暫定適合）**: 洗う＝洗面に洗濯機を描けるのは 62.5%、干す＝庭なし・勝手口なしで図に干す場所がない案が約14案（室内干しを除く）、しまう＝R-VERIFY-13 に依存。勝手口が付く案は 人気6 94.4%・グリッド 92.3%・部分二階 100%。勝手口経由の干す場所までの中央値は 人気6 3.9m・グリッド 3.1m・部分二階 2.3m、LDK 横切り（勝手口が付く案のうち `toDry.crossesLdk`。`laundry.test.ts` と同じ定義）は 0%・1.6%・6.8%。勝手口 C の経路が庭より長く LDK も横切る10件は、勝手口の文を出さない（R-IDX-11）
 - **3案の多様性（R-SEL-05）**: 選抜は `similarity.ts` の `overlap`（24点標本）と `conceptKey` を使う。実測 GEN_VERSION 10（提示案）: 重なり ≥0.8 の組 人気6 5.6%・総二階・平屋 27.5%・部分二階 31.8%、K3 が3案とも違う組 0% / 40.6% / 52.3%（部分二階の標本を gen-v11-partial.json の132案に差し替えた値。差し替え前の99案は 21.2% / 57.6%。標本の違いで、生成の変化ではない）。標本の細かさを 16・32 にすると 24 の値より悪い方へ戻る（U7 は成り立たない。部分二階の 16 は 0.523・32 は 0.477。v8 比の 85% 以下の検査は新標本の v8 値がないので、旧標本の v8 値 0.545 を絶対の上限にした）。人気6 の K3 が伸びないのは構造的な限界（人気6のうち5条件は候補プール全体で K3 が2種類しかない）。平均スコアの低下は多様性の改善と引き換えに受け入れている。退行防止は `similarity.test.ts`
@@ -120,8 +122,8 @@ npm test      # vitest（約8分。グリッドのプール構築が重い）
 
 ## テスト方針
 
-- golden は2本立て。**v1 の正解は `legacy/index.html`**（`golden.test.ts` が vm で実行し、`planName` / `planTags` / `feasibility` を比較）。**現行版の出力は `src/core/__fixtures__/` の gen-v11.json（総二階・平屋）・gen-v11-partial.json（部分二階）・gen-v11-living.json（リビング階段）**。`golden-fixture.test.ts`（生成案84件・候補プールの件数/上位10件/ハッシュ・feasibility グリッド192条件）、`golden-partial.test.ts`・`golden-living.test.ts` が通常の `npm test` で照合する。旧版の fixture と移行検証（archive）は削除した（必要なら git の履歴）。**派生出力（ドア・窓・家具）も fixture の `derived` にダイジェストで固定している**（`derivedDigest.ts`。提示案ごとに doors・windows・furniture の 16 桁ハッシュ。入力は幾何と種別だけで、表示名・面積・内部参照は含めない。対象は cases の全案と feasibility グリッドの全提示案）。derive.ts・windows.ts・furnish.ts の出力が変わると両 golden が落ちる。意図した変更なら GEN_VERSION 手順と同じ UPDATE_GOLDEN で書き出す（生成が同じで派生出力だけ変えたときは `UPDATE_GOLDEN=force`。ただし derive.ts・windows.ts はスコアに効くので、それらを変えたら普通は生成も変わり、force でなく版上げの案件になる。force で済むのは furnish の変更やスコアに効かないドア形状の変更に限る）
-- **GEN_VERSION を上げる手順**: (1) `GEN_VERSION` を上げる → (2) `UPDATE_GOLDEN=1 npx vitest run src/core/golden-fixture.test.ts src/core/golden-partial.test.ts src/core/golden-living.test.ts` で gen-v<新版>.json・gen-v<新版>-partial.json・gen-v<新版>-living.json を書き出す → (3) `npm test`・`npm run build` をグリーンにする。fixture の genVersion が現在の `GEN_VERSION` と同じまま中身だけ変わる更新は拒否される（`UPDATE_GOLDEN=force` のときだけ許可）。旧版の fixture は残さない（比べたいときは git の履歴から取る）
+- golden は2本立て。**v1 の正解は `legacy/index.html`**（`golden.test.ts` が vm で実行し、`planName` / `planTags` / `feasibility` を比較）。**現行版の出力は `src/core/__fixtures__/` の gen-v12.json（総二階・平屋）・gen-v12-partial.json（部分二階）・gen-v12-living.json（リビング階段）・gen-v12-kaiyu.json（回遊動線）**。`golden-fixture.test.ts`（生成案84件・候補プールの件数/上位10件/ハッシュ・feasibility グリッド192条件）、`golden-partial.test.ts`・`golden-living.test.ts`・`golden-kaiyu.test.ts` が通常の `npm test` で照合する。旧版の fixture と移行検証（archive）は削除した（必要なら git の履歴）。**派生出力（ドア・窓・家具）も fixture の `derived` にダイジェストで固定している**（`derivedDigest.ts`。提示案ごとに doors・windows・furniture の 16 桁ハッシュ。入力は幾何と種別だけで、表示名・面積・内部参照は含めない。対象は cases の全案と feasibility グリッドの全提示案）。derive.ts・windows.ts・furnish.ts の出力が変わると両 golden が落ちる。意図した変更なら GEN_VERSION 手順と同じ UPDATE_GOLDEN で書き出す（生成が同じで派生出力だけ変えたときは `UPDATE_GOLDEN=force`。ただし derive.ts・windows.ts はスコアに効くので、それらを変えたら普通は生成も変わり、force でなく版上げの案件になる。force で済むのは furnish の変更やスコアに効かないドア形状の変更に限る）
+- **GEN_VERSION を上げる手順**: (1) `GEN_VERSION` を上げる → (2) `UPDATE_GOLDEN=1 npx vitest run src/core/golden-fixture.test.ts src/core/golden-partial.test.ts src/core/golden-living.test.ts src/core/golden-kaiyu.test.ts` で gen-v<新版>.json・gen-v<新版>-partial.json・gen-v<新版>-living.json・gen-v<新版>-kaiyu.json を書き出す → (3) `npm test`・`npm run build` をグリーンにする。fixture の genVersion が現在の `GEN_VERSION` と同じまま中身だけ変わる更新は拒否される（`UPDATE_GOLDEN=force` のときだけ許可）。旧版の fixture は残さない（比べたいときは git の履歴から取る）
 - **計測系テスト（windows・site・similarity・chokka・closet・laundry・loop）の標本**は、グリッドの提示案をライブ生成せず fixture の planKey から `planFromKey` で組み直す（`fixtureSamples.ts`）。各テストに fixture の genVersion が GEN_VERSION と一致する検査がある。生成が変われば golden-fixture が落ちる。人気6条件×6 seed の標本は windows・site・loop が `popularSample()`（fixture の cases から）で組み直す。chokka・similarity・laundry の人気6 と、プール自体や生成過程を検証する部分はライブ生成のまま。直下率の退行防止（人気6・グリッドの中央値と40%未満）は `chokka.test.ts` が持ち、`golden-fixture.test.ts` は廊下率・LDK・階段だけを見る
 - core のテストを vitest で書く。最低限: 人気条件（30坪/2階/個室3、30坪/平屋/個室3、35坪/2階/個室4）で複数 seed とも3案生成できる／生成プランが validator のハード制約を満たす／同じ seed + 入力で同じ結果になる
 - build と test が両方グリーンでない状態で「完了」と報告しない。CI（`.github/workflows/ci.yml`）は pull_request で `npm test`・`npm run build` を回す

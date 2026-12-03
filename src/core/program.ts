@@ -1,4 +1,4 @@
-import { CANONICAL, isLivingStairCfg, isPartial } from './types'
+import { CANONICAL, isKaiyuCfg, isLivingStairCfg, isPartial } from './types'
 import type { Alt, ArchId, Feasibility, PlanConfig } from './types'
 import { bandsFor, buildPlanStage } from './archetypes'
 import { FOOTPRINT_LIMIT, candidatePool, generatePlansUncached, poolSizeWithoutStairUnify } from './generate'
@@ -88,7 +88,11 @@ function emptyReason(cfg: PlanConfig): string {
   if (isLivingStairCfg(cfg) && generatePlansUncached({ ...cfg, feats: cfg.feats.filter((f) => f !== 'livingStair') }, 1).length > 0) {
     return 'リビング階段にできる並びがありません。LDKが階段の前まで広がると、残る廊下にトイレや玄関がつながらない、または部屋の幅の最低限を確保できません。リビング階段を外すか、延床を広げてください。'
   }
-  const counts = { f1: 0, f2: 0, stair: 0, void: 0, living: 0, variant: 0, validate: 0 }
+  // 回遊動線: 外せば組めるのに0案なら、原因は回遊動線
+  if (isKaiyuCfg(cfg) && generatePlansUncached({ ...cfg, feats: cfg.feats.filter((f) => f !== 'kaiyu') }, 1).length > 0) {
+    return '回遊動線にできる並びがありません。LDKやキッチンと洗面のあいだを一周できる形にすると、部屋の幅の最低限や、トイレ・個室の廊下とのつながりを確保できません。回遊動線を外すか、延床を広げてください。'
+  }
+  const counts = { f1: 0, f2: 0, stair: 0, void: 0, living: 0, loop: 0, variant: 0, validate: 0 }
   const archs: ArchId[] = cfg.floors === 1 ? [0, 1] : [0, 1, 2]
   const partial = isPartial(cfg)
   const shapes = partial ? footprintPairs(cfg.area * 16) : footprintList((cfg.area * 16) / cfg.floors, FOOTPRINT_LIMIT)
@@ -178,6 +182,7 @@ export function diagnoseEmpty(cfg: PlanConfig): Diagnosis {
   const voidFirst = isPartial(cfg) && has('void')
   if (voidFirst) candidates.push({ label: '吹抜を外す', patch: { feats: without('void') } })
   if (has('livingStair')) candidates.push({ label: 'リビング階段を外す', patch: { feats: without('livingStair') } })
+  if (has('kaiyu')) candidates.push({ label: '回遊動線を外す', patch: { feats: without('kaiyu') } })
   for (const d of [2, 4]) {
     if (cfg.area + d <= 40) candidates.push({ label: `延床を${cfg.area + d}坪にする`, patch: { area: cfg.area + d } })
   }

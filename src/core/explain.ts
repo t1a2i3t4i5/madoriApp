@@ -142,6 +142,7 @@ export function explainPlan(cfg: PlanConfig, plan: ScoredPlan): string {
 
   // --- 2文目: 動線・水回り・収納 ---
   const s2: Clause[] = []
+  if (plan.kaiyu) s2.push(clause('LDKと洗面まわりをぐるりと回れる家事動線があり', 'LDKと洗面まわりをぐるりと回れる家事動線があります。'))
   if (hallRatio === 0) s2.push(clause('廊下がなく', '廊下がありません。'))
   else if (hallRatio < EXPLAIN_TH.hallShort && !hasFullWidthHall(plan)) s2.push(clause(`廊下は延床の約${pct(hallRatio)}と短く`, `廊下は延床の約${pct(hallRatio)}と短めです。`))
   if (parts.水回り集約 >= EXPLAIN_TH.waterGood) s2.push(clause('水回りが近くに集約され', '水回りが近くに集約されています。'))
@@ -161,6 +162,12 @@ export function explainPlan(cfg: PlanConfig, plan: ScoredPlan): string {
   if (priv.with < priv.total) weak.push('クローゼットのない個室があること')
   // リビング階段は、1F の階段の前の壁がなくなる配置そのものの弱点（直下率の値は参照しない。R-SPACE-35）
   if (plan.livingStair) weak.push('階段の前までLDKを広げたぶん、2階の壁の下に1階の壁が少なくなりやすいこと')
+  // 回遊動線を選んだ案は目標値の集計の外（R-IDX-14）なので、配置を寄せた代わりに落ちやすい点を、当てはまるときだけ書く
+  if (plan.kaiyu) {
+    if (parts.二面採光 < EXPLAIN_TH.weak) weak.push('二面に窓のある居室が少ないこと')
+    const wide = [...new Set((plan.floors[0]?.rooms ?? []).filter((r) => (r.type === 'wash' || r.type === 'laundry') && r.area > ROOM[r.type].maxArea).map((r) => ROOM[r.type].name))]
+    if (wide.length) weak.push(`${wide.join('と')}が目安より広く、ほかの部屋に回せる面積が減ること`)
+  }
   const weakText = weak.length ? `気になる点は、${weak.join('、')}です。` : ''
 
   const st = stairSide(plan)
