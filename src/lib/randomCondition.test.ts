@@ -14,6 +14,7 @@ describe('おまかせ条件', () => {
       if (!cfg) continue
       expect(feasibility(cfg).ok).toBe(true)
       expect(cfg.feats).not.toContain('livingStair')
+      expect(cfg.feats).not.toContain('kaiyu')
       expect(cfg.area).toBeGreaterThanOrEqual(20)
       expect(cfg.area).toBeLessThanOrEqual(40)
       expect(cfg.rooms).toBeGreaterThanOrEqual(2)
@@ -21,8 +22,9 @@ describe('おまかせ条件', () => {
       expect(randomConfig(mulberry32(seed))).toEqual(cfg)
     }
   }, 360_000)
-  it('選ぶ候補にリビング階段を含まない（形を強く固定するので）', () => {
+  it('選ぶ候補にリビング階段・回遊動線を含まない（形を強く固定するので）', () => {
     expect(RANDOM_FEATURE_KEYS).not.toContain('livingStair')
+    expect(RANDOM_FEATURE_KEYS).not.toContain('kaiyu')
     expect(RANDOM_FEATURE_KEYS).toEqual(['kitchenFace', 'doma', 'study', 'wic', 'pantry', 'void', 'washitsu', 'laundry'])
   })
   it('呼び出し側が指定した seed でも3案が出る（randomConfig の3案確認は指定 seed で行われるので、1件だけ生成して確かめる）', () => {

@@ -15,6 +15,14 @@ describe('URLハッシュ', () => {
     const one = { ...s, floors: 1 as const }
     expect(decodeHash(encodeHash(one))).toEqual(one)
   })
+  it('回遊動線: こだわりと、端寄せ変種（-e）の planKey が往復する。平屋でも落とさない', () => {
+    const s = { ...DEFAULT_STATE, feats: ['kitchenFace' as const, 'kaiyu' as const] }
+    const r = parseHash(encodeHash(s, '1-16x14-E01000-e'))
+    expect(r.state).toEqual(s)
+    expect(r.planKey).toBe('1-16x14-E01000-e')
+    const one = { ...s, floors: 1 as const }
+    expect(decodeHash(encodeHash(one))).toEqual(one)
+  })
   it('genVersion を含む', () => {
     expect(decodeURIComponent(encodeHash(DEFAULT_STATE))).toContain(`"v":${GEN_VERSION}`)
   })

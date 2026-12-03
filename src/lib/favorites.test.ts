@@ -80,6 +80,19 @@ describe('お気に入り', () => {
     expect(isFavorited(list, cfg, lp)).toBe(false)
   })
 
+  it('回遊動線の案（端寄せ変種を含む）は保存→読込で往復し、planKey から同じ案を作れる', () => {
+    const flat = defined(CONDITIONS[1]).cfg
+    const kc = { ...flat, feats: [...flat.feats, 'kaiyu' as const] }
+    const kp = defined(enumeratePlans(kc).find((p) => planKey(p).endsWith('-e')))
+    expect(kp.kaiyu).toBe(true)
+    const st = memory()
+    const list = must(addFavorite([], kc, kp, 1))
+    expect(saveFavorites(st, list)).toBe(true)
+    expect(loadFavorites(st)).toEqual(list)
+    expect(planFromKey(kc, planKey(kp))?.sig).toBe(kp.sig)
+    expect(isFavorited(list, flat, kp)).toBe(false)
+  })
+
   it('壊れたデータは捨てて空として扱う', () => {
     for (const bad of ['{broken', 'null', '123', '{"a":1}', '"x"', '[1,2,3]', '[null]']) {
       expect(loadFavorites(memory(bad)), bad).toEqual([])

@@ -33,6 +33,14 @@ describe('コンポーネントの描画', () => {
     }
   })
 
+  it('ConditionForm: こだわりに回遊動線があり、平屋でも選べる（平屋でも回遊は成立するので無効化しない）', () => {
+    for (const floors of [1, 2] as const) {
+      const html = renderToStaticMarkup(<ConditionForm state={{ ...cfg, floors, feats: ['kaiyu'], seed: 1 }} onChange={noop} onGenerate={noop} onRandom={noop} />)
+      expect(html).toMatch(/<input type="checkbox"[^>]*checked=""\/>回遊動線</)
+      expect(html).toContain('リビング階段')
+    }
+  })
+
   it('FloorSvg: 家具あり/なし。家具は部屋ラベルより前（下層）に描かれる', () => {
     const plan = defined(plans[0])
     const off = renderToStaticMarkup(<FloorSvg plan={plan} floorIdx={0} uid="t" kitchenFace />)

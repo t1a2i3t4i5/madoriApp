@@ -62,7 +62,7 @@ npm test      # vitest（約8分。グリッドのプール構築が重い）
 ### UI・lib
 
 - `src/components/`: 入力フォーム、PlanCard、SVG図面（`FloorSvg`。階段は `Fixtures.tsx` の `UStair`、開口は `OpeningGap`）、拡大モーダル、`Gallery`、`FavoritesShelf`、`StarButton`、`Furniture`、`FlowOverlay`、`SiteSvg`（敷地図。拡大・印刷のみ、PNG に含めない）。印刷は PlanCard の print 専用ブロック
-- `src/lib/`: `hash.ts`（URLハッシュ。`c` = 入力+seed+v、`p` = planKey）、`seedNav.ts`、`favorites.ts`（保存形式・上限30件・壊れたデータの復旧。旧版（`isOldVersion`）の合計点は式が違うので「旧バージョン」の印と注記）、`metrics.ts`、`randomCondition.ts`、`features.ts`（こだわり9種の唯一の定義。`noRandom` の付くキー（リビング階段）はおまかせ条件が選ばない）、`flow.ts`（動線 `computeFlows`。core ではなく lib）、`exportPng.ts`（SVG→PNG。文字列処理とブラウザAPIを分離）
+- `src/lib/`: `hash.ts`（URLハッシュ。`c` = 入力+seed+v、`p` = planKey）、`seedNav.ts`、`favorites.ts`（保存形式・上限30件・壊れたデータの復旧。旧版（`isOldVersion`）の合計点は式が違うので「旧バージョン」の印と注記）、`metrics.ts`、`randomCondition.ts`、`features.ts`（こだわり10種の唯一の定義。`noRandom` の付くキー（リビング階段・回遊動線）はおまかせ条件が選ばない）、`flow.ts`（動線 `computeFlows`。core ではなく lib）、`exportPng.ts`（SVG→PNG。文字列処理とブラウザAPIを分離）
 - `src/App.tsx`: 画面の合成と状態管理（表示 seed の履歴は上限20、ハッシュには入れない）
 
 ## 生成ロジックの不変条件（安易に変えないこと）
