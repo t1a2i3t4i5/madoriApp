@@ -1,4 +1,4 @@
-import { cfgId, isLivingStairCfg, isPartial } from './types'
+import { cfgId, isKaiyuCfg, isLivingStairCfg, isPartial } from './types'
 import type { ArchId, PlanConfig, Plan, ScoredPlan, Variant } from './types'
 import { mulberry32 } from './rng'
 import { applyVariant, bandsFor, buildPlan, f1MemoKey } from './archetypes'
@@ -14,7 +14,7 @@ import { chokkaRate } from './chokka'
 import { privateStorageCount } from './closets'
 
 /** 生成ロジックのバージョン。アルゴリズムを変えたら上げる（URLハッシュに保存） */
-export const GEN_VERSION = 11
+export const GEN_VERSION = 12
 
 /** 外形候補の件数（縦横比 0.62〜1.62 の制限は footprintList 側で不変） */
 export const FOOTPRINT_LIMIT = 10
@@ -26,7 +26,8 @@ export function scored(plan: Plan): ScoredPlan {
 
 /**
  * 変種の列挙順（正規形が先頭）: stairEnd → rev（1F北が最上位ビット）→ bedShift → クローゼットのモード（弱 → 強）→ 北帯の高さ hN（2階建てのみ。GEN_VERSION 6）。
- * リビング階段を選んだ条件は、この列の全体を SC なし → あり の順に2回並べる（最も外側の軸。GEN_VERSION 11）
+ * リビング階段を選んだ条件は、この列の全体を SC なし → あり の順に2回並べる（最も外側の軸。GEN_VERSION 11）。
+ * 回遊動線だけを選んだ条件は、同じように端寄せ なし → あり の順に2回並べる（GEN_VERSION 12。リビング階段と両方なら端寄せは振らない）
  */
 const STAIR_ENDS: Variant['stairEnd'][] = ['E', 'W']
 const BED_SHIFTS: Variant['bedShift'][] = [0, 1, 2, -1]
@@ -55,7 +56,8 @@ function variantsFor(cfg: PlanConfig): Variant[] {
       }
     }
   }
-  return isLivingStairCfg(cfg) ? [...out, ...out.map((v): Variant => ({ ...v, sc: true }))] : out
+  if (isLivingStairCfg(cfg)) return [...out, ...out.map((v): Variant => ({ ...v, sc: true }))]
+  return isKaiyuCfg(cfg) ? [...out, ...out.map((v): Variant => ({ ...v, endAlign: true }))] : out
 }
 
 /**

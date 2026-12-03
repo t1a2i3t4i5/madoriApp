@@ -1,5 +1,6 @@
 /**
- * 回遊動線の観測（家事回遊。生成・スコア・名前・タグ・解説文・fixture はこのファイルを参照しない）。
+ * 回遊動線（家事回遊）の判定。通常の生成とスコアは参照しない。こだわり「回遊動線」（GEN_VERSION 12）を選んだ条件だけで、
+ * ホール帯の端の吸収（hall.ts）と案の棄却（archetypes.ts）が使う。
  *
  * 定義: 1F の部屋を、ドア・開口（`computeDoors`。付属収納の折れ戸は除く）でつないだグラフにする。
  * - ホール（帯のホール・玄関ホール）・玄関・土間は、ドア・開口で互いにつながるものを1つの空間にまとめる
@@ -20,7 +21,12 @@ const PASSABLE: ReadonlySet<RoomType> = new Set<RoomType>([...HALLS, ...KITCHEN_
 
 /** 1F に家事回遊があるか */
 export function hasHouseworkLoop(plan: Pick<Plan, 'floors'>): boolean {
-  const doors = computeDoors(plan.floors[0]?.rooms ?? []).filter((d) => d.kind !== 'fold' && PASSABLE.has(d.a.type) && PASSABLE.has(d.b.type))
+  return hasHouseworkLoopIn(plan.floors[0]?.rooms ?? [])
+}
+
+/** 1F の部屋の配列に家事回遊があるか */
+export function hasHouseworkLoopIn(rooms: readonly Room[]): boolean {
+  const doors = computeDoors(rooms).filter((d) => d.kind !== 'fold' && PASSABLE.has(d.a.type) && PASSABLE.has(d.b.type))
 
   // ホール類を代表の部屋にまとめる（union-find）
   const parent = new Map<Room, Room>()

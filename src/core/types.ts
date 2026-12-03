@@ -13,6 +13,8 @@ export type FeatureKey =
   | 'pantry' | 'void' | 'washitsu' | 'laundry'
   /** リビング階段（GEN_VERSION 11。R-STAIR-10）。2階建てだけ。部屋を足すのではなく、1F の階段の口を LDK に開く配置の規則 */
   | 'livingStair'
+  /** 回遊動線（GEN_VERSION 12。R-FLOW-09）。部屋を足すのではなく、1F に家事回遊（R-FLOW-08）ができる配置の規則 */
+  | 'kaiyu'
 
 export type Floors = 1 | 2
 
@@ -110,6 +112,8 @@ export interface Variant {
   hN?: 5 | 6
   /** 1F 南帯の玄関の隣にシューズクローク（SC）を足す（GEN_VERSION 11。リビング階段を選んだときだけ振る。R-STAIR-13）。省略 = なし */
   sc?: true
+  /** 1F の水回りユニット（北帯）と LDK ユニット（南帯）を階段と反対の端に寄せる（GEN_VERSION 12。回遊動線を選び、リビング階段を選ばないときだけ振る。R-SPACE-49）。省略 = 寄せない */
+  endAlign?: true
 }
 
 /** i 階の板の矩形。fp がなければ建物全体（Plan.W × Plan.H） */
@@ -127,10 +131,17 @@ export function isLivingStairCfg(cfg: Pick<PlanConfig, 'floors' | 'feats'>): boo
   return cfg.floors === 2 && cfg.feats.includes('livingStair')
 }
 
+/** 回遊動線を選んだ条件か */
+export function isKaiyuCfg(cfg: Pick<PlanConfig, 'feats'>): boolean {
+  return cfg.feats.includes('kaiyu')
+}
+
 /** 階の割り付け後の処理と検証に、入力から渡す規則。省略・空は通常の規則 */
 export interface FloorRules {
   /** リビング階段の階（2階建ての 1F）: 口の全幅は LDK 1室でも可（R-STAIR-07）、G4 を置き換える（R-STAIR-10） */
   livingStair?: boolean
+  /** 回遊動線を選んだ条件の 1F: ホール帯の端の吸収が、家事回遊のできる切り取りを先に探す（R-SPACE-48）。検証には効かない */
+  kaiyu?: boolean
 }
 
 /** 生成結果が依存する条件の識別子。総二階のキーは従来のまま（実効 story が partial のときだけ '|p' を足す） */
@@ -151,6 +162,8 @@ export interface Plan {
   variant?: Variant
   /** リビング階段の案（入力で選んだときだけ付ける。GEN_VERSION 11）。1F の検証（validatePlan）がこの印で G4 を置き換える */
   livingStair?: true
+  /** 回遊動線の案（入力で選んだときだけ付ける。GEN_VERSION 12）。1F に家事回遊がある。名前・タグ・解説文が参照する（選ばない条件でたまたま回遊がある案には付けない） */
+  kaiyu?: true
 }
 
 /** スコア内訳の項目名（重みは score.ts の SCORE_WEIGHTS。型の循環を避けるため、キーの型はここに置く） */
@@ -172,7 +185,7 @@ export interface ScoredPlan extends Plan {
  * v2: 末尾に変種 "-" + stairEnd + rev4桁 + shift（例: "1-16x14-E01000"）。同じ条件なら1つの案に対応する
  */
 export type PlanKey = `${ArchId}-${number}x${number}` | `${ArchId}-${number}x${number}-${string}`
-// 部分二階は末尾に -p<W2>x<H2>（例: "1-18x14-E01000-p12x14"）。強モード（Variant.closet）の案は末尾に -k、SC あり（Variant.sc）はさらに末尾に -s
+// 部分二階は末尾に -p<W2>x<H2>（例: "1-18x14-E01000-p12x14"）。強モード（Variant.closet）の案は末尾に -k、SC あり（Variant.sc）はさらに末尾に -s、端寄せ（Variant.endAlign）は -e
 
 export interface Edge {
   dir: 'v' | 'h'
