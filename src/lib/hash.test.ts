@@ -7,6 +7,14 @@ describe('URLハッシュ', () => {
     const s = { area: 35, floors: 1 as const, rooms: 4, parking: 0, garden: 2, feats: ['doma' as const, 'study' as const], seed: 777 }
     expect(decodeHash(encodeHash(s))).toEqual(s)
   })
+  it('リビング階段: こだわりと、SC 変種（-s）の planKey が往復する。平屋でも落とさない（理由は実現可能性で案内する）', () => {
+    const s = { ...DEFAULT_STATE, feats: ['kitchenFace' as const, 'livingStair' as const] }
+    const r = parseHash(encodeHash(s, '1-16x14-E01000-s'))
+    expect(r.state).toEqual(s)
+    expect(r.planKey).toBe('1-16x14-E01000-s')
+    const one = { ...s, floors: 1 as const }
+    expect(decodeHash(encodeHash(one))).toEqual(one)
+  })
   it('genVersion を含む', () => {
     expect(decodeURIComponent(encodeHash(DEFAULT_STATE))).toContain(`"v":${GEN_VERSION}`)
   })

@@ -2,7 +2,7 @@ import { generatePlans } from '../core/generate'
 import { feasibility } from '../core/program'
 import type { Rng } from '../core/rng'
 import type { PlanConfig } from '../core/types'
-import { ALL_FEATURE_KEYS } from './features'
+import { RANDOM_FEATURE_KEYS } from './features'
 
 const pick = (rng: Rng, n: number) => Math.floor(rng() * n)
 
@@ -19,7 +19,7 @@ export function randomConfig(rng: Rng, maxTries = 200, seed = 1): PlanConfig | n
       rooms: 2 + pick(rng, 4),
       parking: pick(rng, 3),
       garden: pick(rng, 3),
-      feats: ALL_FEATURE_KEYS.filter(() => rng() < 0.3),
+      feats: RANDOM_FEATURE_KEYS.filter(() => rng() < 0.3),
     }
     if (feasibility(cfg).ok && generatePlans(cfg, seed).length === 3) return cfg
   }
