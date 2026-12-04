@@ -1,6 +1,6 @@
 import type { Band, Cell, Footprint, FootprintPair, Room } from './types'
 import { clamp } from './rng'
-import { bandHall, minShort, NAME_ENTRY_DOMA, NAME_KITCHEN_PANTRY } from './rooms'
+import { bandHall, minShort, ENTRY_MIN_W, NAME_ENTRY_DOMA, NAME_KITCHEN_PANTRY } from './rooms'
 
 export interface WaterfillItem {
   min: number
@@ -216,7 +216,9 @@ function alignWidths(
   return out
 }
 
-function tryBand(cells: Cell[], W: number, y: number, h: number, ignoreMinShort = false, closet?: ClosetMode, align?: BandAlign): Room[] | null {
+function tryBand(cells: Cell[], W: number, y: number, h: number, ignoreMinShort = false, closet?: ClosetMode, align?: BandAlign, oldEntry = false): Room[] | null {
+  // 玄関・土間の幅の下限（R-SPACE-50）
+  const entryMin = (c: Cell) => (!oldEntry && (c.type === 'entry' || c.type === 'doma') ? ENTRY_MIN_W : 0)
   // 帯の高さが、帯内の幅可変セルの最小の短辺に満たなければ成立しない
   if (!ignoreMinShort && cells.some((c) => !c.fixedW && h < minShort(c.type))) return null
   const fixedTotal = cells.reduce((s, c) => s + (c.fixedW || 0), 0)
@@ -224,7 +226,7 @@ function tryBand(cells: Cell[], W: number, y: number, h: number, ignoreMinShort 
   const widths: Record<number, number> = {}
   if (flex.length) {
     const items: WaterfillItem[] = flex.map((c) => {
-      const base = Math.max(2, Math.ceil(c.minArea / h), ignoreMinShort ? 0 : minShort(c.type))
+      const base = Math.max(2, Math.ceil(c.minArea / h), ignoreMinShort ? 0 : Math.max(minShort(c.type), entryMin(c)))
       // クローゼットを切り出す個室は、目標の幅と上限に CLOSET_W を足す（強モードは下限にも足す）
       const add = closet && c.closet ? CLOSET_W : 0
       const min = base + (closet === 'hard' && c.closet ? CLOSET_W : 0)
@@ -315,8 +317,8 @@ function capClosets(rooms: Room[]): Room[] {
 }
 
 /** 帯（バンド）1本を横に割り付ける。fixedWセルは固定幅、それ以外はwater-filling */
-export function layoutBand(band: Band, W: number, y: number, h: number, ignoreMinShort = false, closet?: ClosetMode, align?: BandAlign): Room[] | null {
-  const first = tryBand(band.cells, W, y, h, ignoreMinShort, closet, align)
+export function layoutBand(band: Band, W: number, y: number, h: number, ignoreMinShort = false, closet?: ClosetMode, align?: BandAlign, oldEntry = false): Room[] | null {
+  const first = tryBand(band.cells, W, y, h, ignoreMinShort, closet, align, oldEntry)
   if (first) return first
   // 小物セルが多すぎてmin合計が溢れる場合はクラスタを結合して再試行する。結合できるペアがなければ次の結合へ進む
   let cells = band.cells
@@ -328,7 +330,7 @@ export function layoutBand(band: Band, W: number, y: number, h: number, ignoreMi
     const merged = mergePair(cells, t1, t2, label, keep)
     if (!merged) continue
     cells = merged
-    const res = tryBand(cells, W, y, h, ignoreMinShort, closet, align)
+    const res = tryBand(cells, W, y, h, ignoreMinShort, closet, align, oldEntry)
     if (res) return res
   }
   return null
@@ -345,6 +347,8 @@ export interface LayoutFloorOpts {
   align?: Record<number, readonly number[]>
   /** 寄せの幅（セル）。既定 1 */
   alignD?: number
+  /** GEN_VERSION 14: 玄関・土間の幅の下限を掛けない（条件単位のフォールバック。R-SPACE-53） */
+  oldEntry?: boolean
 }
 
 /** 1フロア分: 帯の高さをwater-fillingで決めてから各帯を割り付ける。帯の高さ（帯番号順）も返す */
@@ -409,7 +413,7 @@ export function layoutFloor(
     const h = b.fixedH || heights[i]
     if (h === undefined) return null
     const xs = opts?.align?.[i]
-    const rs = layoutBand(b, W, y, h, ignoreMinShort, closet, xs && xs.length ? { xs, d: opts?.alignD ?? 1 } : undefined)
+    const rs = layoutBand(b, W, y, h, ignoreMinShort, closet, xs && xs.length ? { xs, d: opts?.alignD ?? 1 } : undefined, opts?.oldEntry)
     if (!rs) return null
     rs.forEach((r) => rooms.push(r))
     hs.push(h)

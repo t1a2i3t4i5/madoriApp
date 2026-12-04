@@ -54,6 +54,13 @@ export const isEntryHall = (r: Room): boolean => r.type === 'hall' && r.name ===
 export function bandHall<T extends Room>(rooms: readonly T[]): T | undefined {
   return rooms.find((r) => r.type === 'hall' && r.name !== ENTRY_HALL)
 }
+/**
+ * 玄関の形（GEN_VERSION 14。R-SPACE-50）: 玄関・土間（結合セル「玄関・土間」を含む）の割り付けの幅の下限と、奥行の上限（セル）。
+ * 結合セルは最小面積で決まる奥行が上限より優先する。MIN_SHORT（ハード制約）は変えない。
+ * 条件単位のフォールバック（Variant.oldEntry。R-SPACE-53）ではどちらも掛けない
+ */
+export const ENTRY_MIN_W = 4
+export const ENTRY_MAX_D = 5
 /** 結合セル（slicing の layoutBand がクラスタを結合したとき）の表示名。stack の最大面積の判定が名前で引く */
 export const NAME_ENTRY_DOMA = '玄関・土間'
 export const NAME_KITCHEN_PANTRY = 'キッチン・パントリー'

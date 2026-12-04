@@ -145,11 +145,11 @@ describe(`gen-v${GEN_VERSION} スナップショット`, () => {
   // 退行防止の指標（hall-stair-spec §10.3）。しきい値は GEN_VERSION 6 の実測（括弧内）に余裕を持たせた値
   describe('退行防止の指標（v6 の廊下率・LDK・階段。直下率は chokka.test.ts）', () => {
     const pct = (xs: readonly number[]) => xs.map((x) => x * 100)
-    it('グリッド（総二階・平屋 seed 1 の提示案）: 廊下率の中央値 ≤ 8.5%（GEN_VERSION 9 の実測 8.3。v8 は 8.1、寄せの前は 7.9。選抜の変更による標本の入れ替わり）、8%以下の案 ≥ 40%（実測 44.0%。v8 は 47.8%。v6 は 54.1%）', () => {
+    it('グリッド（総二階・平屋 seed 1 の提示案）: 廊下率の中央値 ≤ 9.2%（GEN_VERSION 14 の実測 9.1。玄関の北が必ず玄関ホールになる R-SPACE-50。v13 は 8.3）、8%以下の案 ≥ 20%（実測 22.7%。v13 は 43.5%）', () => {
       const hall = pct(gridPlans.map(hallRatioIndependent))
       expect(hall.length).toBeGreaterThan(150)
-      expect(quantile(hall, 0.5)).toBeLessThanOrEqual(8.5)
-      expect(hall.filter((h) => h <= 8).length / hall.length).toBeGreaterThanOrEqual(0.40)
+      expect(quantile(hall, 0.5)).toBeLessThanOrEqual(9.2)
+      expect(hall.filter((h) => h <= 8).length / hall.length).toBeGreaterThanOrEqual(0.20)
     })
     it('グリッド2階建て: 1Fの LDK 面積の中央値 ≥ 90 セル²（v5 の値。実測 104）。直下率は chokka.test.ts が同じ標本で守る', () => {
       const two = gridPlans.filter((p) => p.floors.length === 2)
@@ -163,10 +163,10 @@ describe(`gen-v${GEN_VERSION} スナップショット`, () => {
       expect([...sizes].sort()).toEqual(['4x5', '4x6'])
       expect(Object.keys(now.grid).filter((k) => now.grid[k]?.length === 3).length).toBeGreaterThanOrEqual(69)
     })
-    it('人気6条件 × 6 seed: 廊下率の中央値 ≤ 12.0%（GEN_VERSION 10 の実測 11.9。玄関ホールを廊下率に数える R-SPACE-46。v9 は 10.7）、2F の全幅ホールの案 ≤ 45%（実測 16.7%）。直下率は chokka.test.ts が同じ標本で守る', () => {
+    it('人気6条件 × 6 seed: 廊下率の中央値 ≤ 13.0%（GEN_VERSION 14 の実測 12.8。玄関ホールを廊下率に数える R-SPACE-46。v13 は 11.9）、2F の全幅ホールの案 ≤ 45%（実測 16.7%）。直下率は chokka.test.ts が同じ標本で守る', () => {
       const plans = [...CONDITIONS.slice(0, 3), ...PARTIAL_CONDITIONS.slice(0, 3)].flatMap(({ cfg }) => SEEDS.flatMap((s) => generatePlans(copy(cfg), s)))
       expect(plans).toHaveLength(6 * SEEDS.length * 3)
-      expect(quantile(pct(plans.map(hallRatioIndependent)), 0.5)).toBeLessThanOrEqual(12.0)
+      expect(quantile(pct(plans.map(hallRatioIndependent)), 0.5)).toBeLessThanOrEqual(13.0)
       const two = plans.filter((p) => p.floors.length === 2)
       expect(two.filter(fullWidthHall2F).length / two.length).toBeLessThanOrEqual(0.45)
     })

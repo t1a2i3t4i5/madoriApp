@@ -132,8 +132,11 @@ describe('stackOvers: 列の積み（R-SPACE-43）', () => {
       const bh0 = bandHall(s.input)
       expect(bh && { x: bh.x, y: bh.y, w: bh.w, h: bh.h }).toEqual(bh0 && { x: bh0.x, y: bh0.y, w: bh0.w, h: bh0.h })
       for (const h of eh) {
-        const below = s.out.find((q) => (q.type === 'entry' || q.type === 'doma') && q.x === h.x && q.w === h.w && q.y === h.y + h.h)
-        expect(below, rectKey(h)).toBeDefined()
+        // 直下の玄関・土間が玄関ホールの幅を覆う（玄関収納を分けた分は下の方が広く、隣り合う玄関ホールをまとめた分は2室にまたがる。R-SPACE-51）
+        const covered = s.out
+          .filter((q) => (q.type === 'entry' || q.type === 'doma') && q.y === h.y + h.h)
+          .reduce((sum, q) => sum + Math.max(0, Math.min(h.x + h.w, q.x + q.w) - Math.max(h.x, q.x)), 0)
+        expect(covered, rectKey(h)).toBe(h.w)
       }
     }
     expect(n).toBeGreaterThan(0)

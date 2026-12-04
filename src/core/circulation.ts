@@ -16,11 +16,14 @@ export const HALL_RULES: Readonly<{
    * （吸収が、ホール帯の端の収納化（carve）より先に端を取って個室のクローゼットを奪うのを防ぐ）
    */
   keepStorage: boolean
-  /** 玄関・土間の吸収は、最大面積を超えないときだけ */
+  /** 玄関・土間はホール帯の端を吸収しない（玄関の奥行の上限を守る。R-SPACE-52。GEN_VERSION 14） */
+  entryNoAbsorb: boolean
+  /** フォールバックの規則（FloorRules.oldEntry。R-SPACE-53）での玄関・土間の吸収は、最大面積を超えないときだけ */
   entryMaxOnly: boolean
 }> = Object.freeze({
   minHallLen: 4,
   keepStorage: true,
+  entryNoAbsorb: true,
   entryMaxOnly: true,
 })
 
