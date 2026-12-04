@@ -142,8 +142,8 @@ describe(`gen-v${GEN_VERSION} スナップショット`, () => {
     expect(now.derived.grid).toEqual(fixture.derived.grid)
   })
 
-  // 退行防止の指標（hall-stair-spec §10.3）。しきい値は GEN_VERSION 6 の実測（括弧内）に余裕を持たせた値
-  describe('退行防止の指標（v6 の廊下率・LDK・階段。直下率は chokka.test.ts）', () => {
+  // 退行防止の指標（hall-stair-spec §10.3）。しきい値は実測（括弧内）に余裕を持たせた値。廊下率は GEN_VERSION 14 の実測に更新
+  describe('退行防止の指標（廊下率・LDK・階段。直下率は chokka.test.ts）', () => {
     const pct = (xs: readonly number[]) => xs.map((x) => x * 100)
     it('グリッド（総二階・平屋 seed 1 の提示案）: 廊下率の中央値 ≤ 9.2%（GEN_VERSION 14 の実測 9.1。玄関の北が必ず玄関ホールになる R-SPACE-50。v13 は 8.3）、8%以下の案 ≥ 20%（実測 22.7%。v13 は 43.5%）', () => {
       const hall = pct(gridPlans.map(hallRatioIndependent))
