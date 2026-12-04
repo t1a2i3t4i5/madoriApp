@@ -42,6 +42,14 @@ describe('コンポーネントの描画', () => {
     }
   })
 
+  it('ConditionForm: こだわりにシューズクロークがあり、平屋でも選べる（平屋でも作れるので無効化しない）', () => {
+    for (const floors of [1, 2] as const) {
+      const html = renderToStaticMarkup(<ConditionForm state={{ ...cfg, floors, feats: ['shoeCloak'], seed: 1 }} onChange={noop} onGenerate={noop} onRandom={noop} />)
+      expect(html).toMatch(/<input type="checkbox"[^>]*checked=""\/>シューズクローク</)
+      expect(html).not.toMatch(/<input[^>]*disabled[^>]*\/>シューズクローク/)
+    }
+  })
+
   it('FloorSvg: 家具あり/なし。家具は部屋ラベルより前（下層）に描かれる', () => {
     const plan = defined(plans[0])
     const off = renderToStaticMarkup(<FloorSvg plan={plan} floorIdx={0} uid="t" kitchenFace />)

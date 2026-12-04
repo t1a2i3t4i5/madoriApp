@@ -12,6 +12,8 @@ export const FEATURES: { key: FeatureKey; label: string; noRandom?: true }[] = [
   // 間取りの形を強く固定するので、おまかせ条件では選ばない（R-INFEAS-07）
   { key: 'livingStair', label: 'リビング階段', noRandom: true },
   { key: 'kaiyu', label: '回遊動線', noRandom: true },
+  // 玄関まわりの幅が足りず0案になる条件がある（総二階30坪など）ので、おまかせ条件では選ばない（R-INFEAS-07）
+  { key: 'shoeCloak', label: 'シューズクローク', noRandom: true },
 ]
 
 export const ALL_FEATURE_KEYS: FeatureKey[] = FEATURES.map((f) => f.key)
