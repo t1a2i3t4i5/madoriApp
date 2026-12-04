@@ -151,9 +151,13 @@ export function explainPlan(cfg: PlanConfig, plan: ScoredPlan): string {
 
   // --- 2文目: 動線・水回り・収納 ---
   const s2: Clause[] = []
-  if (plan.kaiyu) s2.push(clause('LDKと洗面まわりをぐるりと回れる家事動線があり', 'LDKと洗面まわりをぐるりと回れる家事動線があります。'))
   const sc = shoeCloakOf(plan)
-  if (sc) s2.push(clause(`${sc.from}から入るシューズクロークがあり`, `${sc.from}から入るシューズクロークがあります。`))
+  // 「〜があり」が続かないよう、家事動線とシューズクロークの両方がある案は1つの節にまとめる
+  const haves = [
+    ...(plan.kaiyu ? ['LDKと洗面まわりをぐるりと回れる家事動線'] : []),
+    ...(sc ? [`${sc.from}から入るシューズクローク`] : []),
+  ].join('と、')
+  if (haves) s2.push(clause(`${haves}があり`, `${haves}があります。`))
   if (hallRatio === 0) s2.push(clause('廊下がなく', '廊下がありません。'))
   else if (hallRatio < EXPLAIN_TH.hallShort && !hasFullWidthHall(plan)) s2.push(clause(`廊下は延床の約${pct(hallRatio)}と短く`, `廊下は延床の約${pct(hallRatio)}と短めです。`))
   if (parts.水回り集約 >= EXPLAIN_TH.waterGood) s2.push(clause('水回りが近くに集約され', '水回りが近くに集約されています。'))

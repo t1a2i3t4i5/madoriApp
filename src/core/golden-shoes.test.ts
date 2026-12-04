@@ -12,9 +12,10 @@ import { computeDoors } from './derive'
 import { derivedDigest, type DerivedDigest } from './derivedDigest'
 import { loadGrid } from './fixtureSamples'
 import { storageRatio } from './closets'
+import { hasHouseworkLoop } from './loop'
 import {
   CONDITIONS, PARTIAL_CONDITIONS, SEEDS, canon, chokkaRate, defined, guardViolationsIndependent,
-  hallRatioIndependent, independentViolations, livingStairViolations, quantile, scDoorViolations,
+  hallRatioIndependent, houseworkLoopIndependent, independentViolations, livingStairViolations, quantile, scDoorViolations,
   shoeCloakViolations, stairDoorViolations,
 } from './testing'
 import { isPartial, type PlanConfig, type ScoredPlan } from './types'
@@ -29,6 +30,8 @@ const FIXTURE = new URL(`./__fixtures__/gen-v${GEN_VERSION}-shoes.json`, import.
 
 const shoes = (cfg: PlanConfig): PlanConfig => ({ ...cfg, feats: [...cfg.feats, 'shoeCloak'] })
 const both = (cfg: PlanConfig): PlanConfig => ({ ...cfg, feats: [...cfg.feats, 'livingStair', 'shoeCloak'] })
+const withKaiyu = (cfg: PlanConfig): PlanConfig => ({ ...cfg, feats: [...cfg.feats, 'shoeCloak', 'kaiyu'] })
+const isKaiyu = (cfg: PlanConfig) => cfg.feats.includes('kaiyu')
 const copy = (cfg: PlanConfig): PlanConfig => ({ ...cfg, feats: [...cfg.feats] })
 
 const BASE = [...CONDITIONS.slice(0, 3), ...PARTIAL_CONDITIONS.slice(0, 3)]
@@ -36,34 +39,36 @@ const BASE = [...CONDITIONS.slice(0, 3), ...PARTIAL_CONDITIONS.slice(0, 3)]
 const SHOES = BASE.map(({ name, cfg }) => ({ name: `${name}＋シューズクローク`, cfg: shoes(cfg) }))
 /** 人気6のうち2階建ての5条件＋リビング階段＋シューズクローク */
 const BOTH = BASE.filter((c) => c.cfg.floors === 2).map(({ name, cfg }) => ({ name: `${name}＋リビング階段＋シューズクローク`, cfg: both(cfg) }))
-const ALL = [...SHOES, ...BOTH]
+/** 人気6条件＋シューズクローク＋回遊動線（端寄せの変種と掛け合わさる。R-PROG-16） */
+const KAIYU = BASE.map(({ name, cfg }) => ({ name: `${name}＋シューズクローク＋回遊動線`, cfg: withKaiyu(cfg) }))
+const ALL = [...SHOES, ...BOTH, ...KAIYU]
 
-/** feasibility グリッド（golden-fixture の総二階・平屋と golden-partial の部分二階と同じ条件）にシューズクロークを足したもの */
+/** feasibility グリッド（golden-fixture の総二階・平屋と golden-partial の部分二階と同じ条件）にシューズクロークを足したものと、さらに回遊動線も足したもの */
 function gridCfgs(): PlanConfig[] {
-  const out: PlanConfig[] = []
-  const push = (cfg: PlanConfig) => { if (feasibility(cfg).ok) out.push(cfg) }
+  const base: PlanConfig[] = []
+  const push = (cfg: PlanConfig) => { base.push(cfg) }
   for (const area of [20, 23, 26, 30, 36, 40]) {
     for (const rooms of [2, 3, 4, 5]) {
       for (const feats of [[], ['doma'], ['void', 'study'], ['washitsu', 'laundry', 'pantry', 'wic']] as PlanConfig['feats'][]) {
-        push(shoes({ area, floors: 2, rooms, parking: 1, garden: 1, feats }))
+        push({ area, floors: 2, rooms, parking: 1, garden: 1, feats })
       }
     }
   }
   for (const area of [20, 23, 26, 30, 36, 40]) {
     for (const rooms of [2, 3, 4, 5]) {
       for (const feats of [[], ['doma'], ['washitsu', 'laundry', 'pantry', 'wic']] as PlanConfig['feats'][]) {
-        push(shoes({ area, floors: 1, rooms, parking: 1, garden: 1, feats }))
+        push({ area, floors: 1, rooms, parking: 1, garden: 1, feats })
       }
     }
   }
   for (const area of [24, 28, 32, 36, 40]) {
     for (const rooms of [2, 3, 4, 5]) {
       for (const feats of [[], ['doma'], ['void'], ['laundry', 'pantry', 'wic']] as PlanConfig['feats'][]) {
-        push(shoes({ area, floors: 2, rooms, parking: 1, garden: 1, feats, story: 'partial' }))
+        push({ area, floors: 2, rooms, parking: 1, garden: 1, feats, story: 'partial' })
       }
     }
   }
-  return out
+  return [shoes, withKaiyu].flatMap((add) => base.map(add).filter((cfg) => feasibility(cfg).ok))
 }
 
 const rooms = (p: ScoredPlan) => p.floors.map((f) => ({ fp: f.fp ?? null, rooms: f.rooms.map((r) => `${r.type}:${r.x},${r.y},${r.w},${r.h}`) }))
@@ -148,10 +153,31 @@ describe(`gen-v${GEN_VERSION}-shoes スナップショット`, () => {
 
   it('3案がそろう条件: 人気6 6/6・両方 5/5・総二階 21・平屋 37・部分二階 43（GEN_VERSION 13 の実測）', () => {
     for (const c of fixture.cases) expect(c.plans, `${c.name} seed=${c.seed}`).toHaveLength(3)
-    const three = (floors: 1 | 2, partial: boolean) => gridPlans.filter((g) => g.cfg.floors === floors && isPartial(g.cfg) === partial && g.plans.length === 3).length
+    const three = (floors: 1 | 2, partial: boolean) => gridPlans.filter((g) => !isKaiyu(g.cfg) && g.cfg.floors === floors && isPartial(g.cfg) === partial && g.plans.length === 3).length
     expect(three(2, false)).toBeGreaterThanOrEqual(21)
     expect(three(1, false)).toBeGreaterThanOrEqual(37)
     expect(three(2, true)).toBeGreaterThanOrEqual(43)
+  })
+
+  it('回遊動線も選ぶと、3案がそろう条件: 人気6 6/6・総二階 21・平屋 31・部分二階 43（GEN_VERSION 13 の実測）', () => {
+    const popular = fixture.cases.filter((c) => c.name.endsWith('＋シューズクローク＋回遊動線'))
+    expect(popular).toHaveLength(KAIYU.length * SEEDS.length)
+    for (const c of popular) expect(c.plans, `${c.name} seed=${c.seed}`).toHaveLength(3)
+    const three = (floors: 1 | 2, partial: boolean) => gridPlans.filter((g) => isKaiyu(g.cfg) && g.cfg.floors === floors && isPartial(g.cfg) === partial && g.plans.length === 3).length
+    expect(three(2, false)).toBe(21)
+    expect(three(1, false)).toBe(31)
+    expect(three(2, true)).toBe(43)
+  })
+
+  it('回遊動線も選んだ提示案には端寄せ（-s-e）の案が含まれ、組み直せる。回遊動線を選んでいない条件では -s-e を組まない', () => {
+    for (const keys of [fixture.cases.filter((c) => c.name.endsWith('＋回遊動線')).flatMap((c) => c.plans.map((p) => p.key)), Object.entries(fixture.grid).filter(([id]) => isKaiyu(JSON.parse(id) as PlanConfig)).flatMap(([, ks]) => ks)]) {
+      expect(keys.some((k) => k.endsWith('-s-e'))).toBe(true)
+    }
+    const [id, keys] = defined(Object.entries(fixture.grid).find(([, ks]) => ks.some((k) => k.endsWith('-s-e'))))
+    const cfg = JSON.parse(id) as PlanConfig
+    const key = defined(keys.find((k) => k.endsWith('-s-e')))
+    expect(planKey(defined(planFromKey(cfg, key)))).toBe(key)
+    expect(planFromKey({ ...cfg, feats: cfg.feats.filter((f) => f !== 'kaiyu') }, key)).toBeNull()
   })
 
   it('提示案はすべて 1F に SC が1つあり、SC の扉は玄関・土間の1か所で、ハード制約と独立検証を満たす', () => {
@@ -169,6 +195,14 @@ describe(`gen-v${GEN_VERSION}-shoes スナップショット`, () => {
       expect(planKey(p), k).toContain('-s')
       expect(planTags(cfg, p), k).toContain('シューズクローク')
       expect(explainPlan(cfg, p), k).toContain('シューズクロークがあり')
+      expect(p.kaiyu === true, k).toBe(isKaiyu(cfg))
+      if (p.kaiyu) {
+        expect(hasHouseworkLoop(p), k).toBe(true)
+        expect(houseworkLoopIndependent(p, computeDoors), k).toBe(true)
+        expect(planTags(cfg, p), k).toContain('回遊動線')
+        // 家事動線とシューズクロークは1つの節にまとめる（「…があり、…があり」と続けない）
+        expect(explainPlan(cfg, p), k).toMatch(/家事動線と、(玄関|土間)から入るシューズクロークがあり/)
+      }
     }
   })
 
@@ -186,10 +220,12 @@ describe(`gen-v${GEN_VERSION}-shoes スナップショット`, () => {
 
   // 目標値ではなく退行の記録。しきい値は GEN_VERSION 13 の実測に余裕を持たせた値
   it('指標の記録（直下率・廊下率・収納率・平均点）', () => {
-    const grid = (floors: 1 | 2, partial: boolean) => gridPlans.filter((g) => g.cfg.floors === floors && isPartial(g.cfg) === partial).flatMap((g) => g.plans)
+    // 指標は回遊動線を選んでいない標本だけで記録する
+    const grid = (floors: 1 | 2, partial: boolean) => gridPlans.filter((g) => !isKaiyu(g.cfg) && g.cfg.floors === floors && isPartial(g.cfg) === partial).flatMap((g) => g.plans)
     const n = SHOES.length * SEEDS.length * 3
+    const m = n + BOTH.length * SEEDS.length * 3
     const rows = ([
-      ['人気', popularPlans.slice(0, n).map((x) => x.p)], ['両方', popularPlans.slice(n).map((x) => x.p)],
+      ['人気', popularPlans.slice(0, n).map((x) => x.p)], ['両方', popularPlans.slice(n, m).map((x) => x.p)],
       ['総二階', grid(2, false)], ['平屋', grid(1, false)], ['部分二階', grid(2, true)],
     ] as const).map(([name, ps]) => {
       const two = ps.filter((p) => p.floors.length === 2)

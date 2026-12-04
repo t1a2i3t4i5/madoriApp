@@ -15,7 +15,7 @@ function variantSuffix(v: Variant): string {
 const HARD_SUFFIX = '-k'
 /** SC あり（リビング階段の変種。GEN_VERSION 11。シューズクロークを選んだ条件の案は全部。GEN_VERSION 13）の案だけ末尾（-k の後）に付く印 */
 const SC_SUFFIX = '-s'
-/** 端寄せ（回遊動線の変種。GEN_VERSION 12）の案だけ末尾に付く印（SC とは組み合わせない） */
+/** 端寄せ（回遊動線の変種。GEN_VERSION 12）の案だけ末尾に付く印（リビング階段と両方のときは組み合わせない。シューズクロークと回遊動線を両方選ぶと組み合わさって -s-e になる） */
 const END_SUFFIX = '-e'
 
 /**

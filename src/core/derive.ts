@@ -49,7 +49,9 @@ const isOwned = (r: Room) => r.of !== undefined
 /**
  * 隣接する2部屋にドアを付けてよいか。通り抜け可否は部屋種別ごとの via 集合で判定。
  * 付属収納（Room.of）は、他のすべての規則より先に「相手が持ち主のときだけ」で判定する。
- * シューズクローク（SC）の扉は、玄関・土間との間だけ（GEN_VERSION 13。R-DOOR-17。ホール・玄関ホール・LDK・洗面には開かない）
+ * シューズクローク（SC）の扉は、玄関・土間との間だけ（GEN_VERSION 13。R-DOOR-17。ホール・玄関ホール・LDK・洗面には開かない）。
+ * ここは2部屋の組ごとの判定で、扉の枚数は制限しない。SC の扉が1枚に収まるのは、SC が玄関ユニットの隣に1ユニットとして置かれ
+ * （archetypes.ts の applyVariant）、片側の1室（玄関か土間）としか接しないため。この配置を変えるときは枚数の扱いを見直すこと
  */
 export function doorOK(a: Room, b: Room): boolean {
   if (isOwned(a) || isOwned(b)) {

@@ -13,7 +13,7 @@ import { derivedDigest, type DerivedDigest } from './derivedDigest'
 import { loadGrid } from './fixtureSamples'
 import {
   CONDITIONS, PARTIAL_CONDITIONS, SEEDS, canon, chokkaRate, defined, guardViolationsIndependent, hallRatioIndependent,
-  independentViolations, livingStairViolations, quantile, stairDoorViolations,
+  independentViolations, livingStairViolations, quantile, scDoorViolations, stairDoorViolations,
 } from './testing'
 import { isPartial, type PlanConfig, type ScoredPlan } from './types'
 
@@ -153,8 +153,12 @@ describe(`gen-v${GEN_VERSION}-living スナップショット`, () => {
       expect(independentViolations(p), k).toEqual([])
       expect(guardViolationsIndependent(p, computeDoors), k).toEqual([])
       expect(stairDoorViolations(p, computeDoors), k).toEqual([])
+      // SC の扉は1枚で、相手は玄関・土間だけ（R-DOOR-17）
+      expect(scDoorViolations(p, computeDoors), k).toEqual([])
       expect(p.floors[1]?.rooms.some((r) => r.name === 'SC'), k).toBe(false)
     }
+    // 扉の検査が空振りしないよう、SC のある案が標本にあることを確かめる
+    expect(all.some(({ p }) => p.floors[0]?.rooms.some((r) => r.name === 'SC'))).toBe(true)
   })
 
   it('planFromKey で fixture の提示案を組み直せる（SC の印 -s を含む）', () => {
