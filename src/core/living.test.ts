@@ -50,10 +50,10 @@ describe('applyVariant（リビング階段）', () => {
       expect(southTypes({ ...CANONICAL, stairEnd: 'W', rev }, true)[0]).toBe('ldk')
     }
   })
-  it('SC は玄関の隣に足す。選んでいない条件では足さない・寄せない', () => {
+  it('SC は玄関の隣に足す。選んでいない条件では LDK を寄せず、SC の変種も組まない', () => {
     const t = southTypes({ ...CANONICAL, sc: true }, true)
     expect(Math.abs(t.indexOf('store') - t.indexOf('entry'))).toBe(1)
-    expect(southTypes({ ...CANONICAL, stairEnd: 'W', sc: true }, false)).toEqual(southTypes({ ...CANONICAL, stairEnd: 'W' }, false))
+    expect(southTypes({ ...CANONICAL, stairEnd: 'W', sc: true }, false).filter((x) => x !== 'store')).toEqual(southTypes({ ...CANONICAL, stairEnd: 'W' }, false))
     expect(buildPlan(base, 0, { W: 18, H: 14 }, { ...CANONICAL, hN: 5, sc: true })).toBeNull()
   })
 })
