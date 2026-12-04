@@ -14,7 +14,7 @@ import { chokkaRate } from './chokka'
 import { privateStorageCount } from './closets'
 
 /** 生成ロジックのバージョン。アルゴリズムを変えたら上げる（URLハッシュに保存） */
-export const GEN_VERSION = 13
+export const GEN_VERSION = 14
 
 /** 外形候補の件数（縦横比 0.62〜1.62 の制限は footprintList 側で不変） */
 export const FOOTPRINT_LIMIT = 10
@@ -122,14 +122,27 @@ export interface PoolStats {
   f1Validations: number
 }
 
-/** 候補の組み立て（キャッシュを介さない）。candidatePool と診断（キャッシュを汚さない用途）が使う */
+/** 提示する案の数。候補プールがこれに満たない条件は、玄関の規則を戻して作り直す */
+const PLAN_COUNT = 3
+
+/**
+ * 候補の組み立て（キャッシュを介さない）。candidatePool と診断（キャッシュを汚さない用途）が使う。
+ * 条件単位のフォールバック（R-SPACE-53。GEN_VERSION 14）: 玄関の形の規則で組んだプール（重複除去の後）が3件に満たない条件だけ、
+ * プール全体を以前の玄関の規則（Variant.oldEntry）で作り直す。判定はプールの件数だけで行い、seed に依存しない。
+ * 診断専用の diag は、0案の条件（フォールバック後）の原因を調べるものなので、以前の玄関の規則だけで組む
+ */
 function buildPool(cfg: PlanConfig, stats?: PoolStats, diag?: { ignoreStairUnify: true }): readonly ScoredPlan[] {
-  return withCarveMemo(() => buildPoolBody(cfg, stats, diag))
+  return withCarveMemo(() => {
+    if (!diag) {
+      const pool = buildPoolBody(cfg, variantsFor(cfg), stats)
+      if (pool.length >= PLAN_COUNT) return pool
+    }
+    return buildPoolBody(cfg, variantsFor(cfg).map((v): Variant => ({ ...v, oldEntry: true })), stats, diag)
+  })
 }
 
-function buildPoolBody(cfg: PlanConfig, stats?: PoolStats, diag?: { ignoreStairUnify: true }): readonly ScoredPlan[] {
+function buildPoolBody(cfg: PlanConfig, allVariants: Variant[], stats?: PoolStats, diag?: { ignoreStairUnify: true }): readonly ScoredPlan[] {
   const archs: ArchId[] = cfg.floors === 1 ? [0, 1] : [0, 1, 2]
-  const allVariants = variantsFor(cfg)
   const built: ScoredPlan[] = []
   const partial = isPartial(cfg)
   // 1F は (arch, 1Fの板, stairEnd, rev[0], rev[1], hN) で決まるので、割り付けを使い回す。検証の使い回しは部分二階のみ（総二階は plan 全体を検証する）
@@ -160,7 +173,7 @@ function buildPoolBody(cfg: PlanConfig, stats?: PoolStats, diag?: { ignoreStairU
       }
     }
   }
-  if (stats) stats.f1Layouts = memo.size
+  if (stats) stats.f1Layouts += memo.size
   return dedupeBySig(built).sort((a, b) => b.score.total - a.score.total)
 }
 

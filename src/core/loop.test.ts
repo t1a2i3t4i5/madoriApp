@@ -56,7 +56,7 @@ describe('hasHouseworkLoop: 手計算の例', () => {
 const TIMEOUT = 600_000
 const count = (ps: Plan[]) => [ps.filter(hasHouseworkLoop).length, ps.length]
 
-describe('家事回遊の観測（GEN_VERSION 10 の提示案）', () => {
+describe('家事回遊の観測（GEN_VERSION 14 の提示案）', () => {
   it('標本 fixture の genVersion が現在の GEN_VERSION と一致する', () => {
     for (const s of [popularSample(), gridFullSample(), gridPartSample()]) expect(s.genVersion).toBe(GEN_VERSION)
   }, TIMEOUT)
@@ -65,27 +65,27 @@ describe('家事回遊の観測（GEN_VERSION 10 の提示案）', () => {
     expect(all).toHaveLength(447)
     for (const p of all) expect(hasHouseworkLoop(p)).toBe(houseworkLoopIndependent(p, computeDoors))
   }, TIMEOUT)
-  // 値は設計相談の実測（回遊動線・リビング階段の仕様書 1.2）。生成が変わったら測り直す
+  // 値は GEN_VERSION 14 の実測（v13 は 総二階 7/93・部分二階 21/132）。生成が変わったら測り直す
   it('人気6: 0%（0/108）', () => {
     expect(count(popularSample().plans)).toEqual([0, 108])
   }, TIMEOUT)
-  it('グリッド総二階: 7.5%（7/93）', () => {
-    expect(count(gridFullSample().plans.filter((p) => p.floors.length === 2))).toEqual([7, 93])
+  it('グリッド総二階: 12.9%（12/93）', () => {
+    expect(count(gridFullSample().plans.filter((p) => p.floors.length === 2))).toEqual([12, 93])
   }, TIMEOUT)
   it('グリッド平屋: 0%（0/114）', () => {
     expect(count(gridFullSample().plans.filter((p) => p.floors.length === 1))).toEqual([0, 114])
   }, TIMEOUT)
-  it('グリッド部分二階: 15.9%（21/132）', () => {
-    expect(count(gridPartSample().plans)).toEqual([21, 132])
+  it('グリッド部分二階: 20.5%（27/132）', () => {
+    expect(count(gridPartSample().plans)).toEqual([27, 132])
   }, TIMEOUT)
   // 件数が合ったまま中身が入れ替わる退行を拾う
-  const study: PlanConfig = { area: 40, floors: 2, rooms: 2, parking: 1, garden: 1, feats: ['void', 'study'] }
-  const washitsu: PlanConfig = { area: 40, floors: 2, rooms: 4, parking: 1, garden: 1, feats: ['washitsu', 'laundry', 'pantry', 'wic'] }
+  const doma: PlanConfig = { area: 40, floors: 2, rooms: 2, parking: 1, garden: 1, feats: ['doma'] }
+  const washitsu: PlanConfig = { area: 40, floors: 2, rooms: 2, parking: 1, garden: 1, feats: ['washitsu', 'laundry', 'pantry', 'wic'] }
   const partial: PlanConfig = { area: 32, floors: 2, rooms: 2, parking: 1, garden: 1, feats: ['laundry', 'pantry', 'wic'], story: 'partial' }
   it.each([
-    [study, '2-20x16-E00010-h6'],
-    [washitsu, '1-21x15-W11012-h5'],
-    [partial, '2-18x16-E01100-h5-p14x16'],
+    [doma, '0-20x16-E01110-h6'],
+    [washitsu, '1-22x15-E00100-h5'],
+    [partial, '0-18x16-E01100-h6-p14x16'],
   ])('陽性の案: %o %s', (cfg, key) => {
     const p = planFromKey(cfg, key)
     if (!p) throw new Error(`planFromKey が再構築できません: ${key}`)

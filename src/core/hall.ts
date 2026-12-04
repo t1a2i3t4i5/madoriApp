@@ -13,7 +13,7 @@ import { ownersShare, privateStorageOf } from './closets'
  * 候補 c について、端から c までの区間を北帯または南帯の部屋が「ちょうど覆う」側を選び（両側とも覆えるときは LDK か玄関を含む側を先に）、
  * その部屋の高さを +2 して（南帯の部屋は y を −2）ホール帯の区間を吸収する。
  * 吸収した後の階が、ハード制約（validateRooms: 到達可能性・最小の短辺・水回りの隣接・外壁接触・ホールの長さ・階段の口・動線のガード）と、
- * 付属収納の持ち主との辺の共有、階段の口の全幅の条件（mouthRuleOk）、玄関・土間の最大面積（entryMaxOnly）、個室収納が減らないこと（keepStorage。吸収が、ホール帯の端の収納化（carve）より先に端を取って個室のクローゼットを奪わない）を満たすときだけ採る。満たさなければ次の候補（短い切り取り）。
+ * 付属収納の持ち主との辺の共有、階段の口の全幅の条件（mouthRuleOk）、玄関・土間は吸収しないこと（entryNoAbsorb。フォールバックの規則 rules.oldEntry では最大面積を超えないとき（entryMaxOnly）だけ吸収する）、個室収納が減らないこと（keepStorage。吸収が、ホール帯の端の収納化（carve）より先に端を取って個室のクローゼットを奪わない）を満たすときだけ採る。満たさなければ次の候補（短い切り取り）。
  * 水回り（洗面・浴室・トイレ・ランドリー）・階段・吹抜は吸収しない。
  * 回遊動線を選んだ条件の 1F（rules.kaiyu。GEN_VERSION 12）は、各端で2周する: 第1周は吸収の後の階に家事回遊（loop.ts）がある切り取りだけを採り、
  * この周に限り北帯の洗面・ランドリーも吸収してよい。第1周で見つからなければ（またはすでに家事回遊があれば）通常の規則で切る。純関数: rooms は書き換えず新しい配列を返す
@@ -25,6 +25,10 @@ const ABSORBABLE: ReadonlySet<RoomType> = new Set<RoomType>([
 const LOOP_ABSORBABLE: ReadonlySet<RoomType> = new Set<RoomType>(['wash', 'laundry'])
 /** 吸収の高さ（セル）。ホール帯の高さと同じ */
 const ABSORB = 2
+
+/** 玄関・土間がホール帯の端を吸収してよいか: 通常は不可（R-SPACE-52）。フォールバックの規則では、吸収後も最大面積を超えないときだけ */
+const entryMayAbsorb = (r: Room, rules: FloorRules): boolean =>
+  rules.oldEntry || !HALL_RULES.entryNoAbsorb ? !HALL_RULES.entryMaxOnly || r.w * (r.h + ABSORB) <= ROOM[r.type].maxArea : false
 
 /** 吸収で LDK・玄関へ面積を戻すため、LDK か玄関を含む側を先に試す */
 const priority = (rs: Room[]) => (rs.some((r) => r.type === 'ldk' || r.type === 'entry') ? 0 : 1)
@@ -63,7 +67,7 @@ export function trimHall(rooms0: readonly Room[], plate: FloorRect, rules: Floor
         const rs = (side === 'N' ? north : south).filter((r) => r.x >= lo && r.x + r.w <= hi)
         if (rs.reduce((s, r) => s + r.w, 0) !== hi - lo) continue
         if (!rs.every((r) => (ABSORBABLE.has(r.type) || (loopPass && side === 'N' && LOOP_ABSORBABLE.has(r.type))) && !(r.type === 'closet' && r.h + ABSORB > CLOSET_MAX_LEN))) continue
-        if (HALL_RULES.entryMaxOnly && rs.some((r) => (r.type === 'entry' || r.type === 'doma') && r.w * (r.h + ABSORB) > ROOM[r.type].maxArea)) continue
+        if (rs.some((r) => (r.type === 'entry' || r.type === 'doma') && !entryMayAbsorb(r, rules))) continue
         sides.push({ side, rs })
       }
       sides.sort((a, b) => priority(a.rs) - priority(b.rs))

@@ -116,6 +116,11 @@ export interface Variant {
   sc?: true
   /** 1F の水回りユニット（北帯）と LDK ユニット（南帯）を階段と反対の端に寄せる（GEN_VERSION 12。回遊動線を選び、リビング階段を選ばないときだけ振る。R-SPACE-49）。省略 = 寄せない */
   endAlign?: true
+  /**
+   * 玄関の形の規則（R-SPACE-50〜52）を掛けず、以前の玄関の規則で組んだ案（GEN_VERSION 14。R-SPACE-53）。
+   * 列挙の軸ではなく、候補プールが3案に満たない条件のプール全体に付く。planKey の末尾 -o
+   */
+  oldEntry?: true
 }
 
 /** i 階の板の矩形。fp がなければ建物全体（Plan.W × Plan.H） */
@@ -149,6 +154,8 @@ export interface FloorRules {
   livingStair?: boolean
   /** 回遊動線を選んだ条件の 1F: ホール帯の端の吸収が、家事回遊のできる切り取りを先に探す（R-SPACE-48）。検証には効かない */
   kaiyu?: boolean
+  /** 玄関の形の規則（R-SPACE-50〜52）を掛けない条件単位のフォールバック（R-SPACE-53。GEN_VERSION 14）。検証には効かない */
+  oldEntry?: boolean
 }
 
 /** 生成結果が依存する条件の識別子。総二階のキーは従来のまま（実効 story が partial のときだけ '|p' を足す） */

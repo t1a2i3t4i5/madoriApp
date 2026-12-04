@@ -1,7 +1,8 @@
 import { CANONICAL, cfgId, isKaiyuCfg, isLivingStairCfg, isPartial, isShoeCloakCfg } from './types'
 import type { ArchId, Band, Cell, FeatureKey, FloorRect, FloorRules, Plan, PlanConfig, Room, RoomType, Variant } from './types'
 import type { Rng } from './rng'
-import { NAME_SC, cell } from './rooms'
+import { NAME_SC, cell, ownerOf } from './rooms'
+import { sharedEdge } from './derive'
 import { layoutFloor } from './slicing'
 import type { LayoutFloorOpts } from './slicing'
 import { carveFloor } from './carve'
@@ -297,7 +298,7 @@ export function f1MemoKey(cfg: PlanConfig, arch: ArchId, W: number, H: number, v
   const mode = cfg.floors === 1 && v.closet === 'hard' ? 'k' : ''
   // 2階建ての1F は、北帯の高さ hN（GEN_VERSION 6）でも割り付けが変わる
   const hN = cfg.floors === 2 ? `h${effectiveHN(cfg, v)}` : ''
-  return `${cfgId(cfg)}|${arch}|${W}x${H}|${v.stairEnd}${v.rev[0] ? 1 : 0}${v.rev[1] ? 1 : 0}${mode}${hN}${v.sc ? 's' : ''}${v.endAlign ? 'e' : ''}`
+  return `${cfgId(cfg)}|${arch}|${W}x${H}|${v.stairEnd}${v.rev[0] ? 1 : 0}${v.rev[1] ? 1 : 0}${mode}${hN}${v.sc ? 's' : ''}${v.endAlign ? 'e' : ''}${v.oldEntry ? 'o' : ''}`
 }
 
 /**
@@ -318,9 +319,20 @@ function finishF1(rooms: Room[], heights: number[], plate: FloorRect, rules: Flo
   return { rooms: done, heights }
 }
 
-/** 条件の正規形の変種（診断が使う）。シューズクロークを選んだ条件は SC ありでないと組めないので、sc を立てる */
+/**
+ * 条件の正規形の変種（診断が使う）。シューズクロークを選んだ条件は SC ありでないと組めないので、sc を立てる。
+ * 0案の条件の候補プールはフォールバックの玄関の規則（R-SPACE-53）で作った結果なので、診断も同じ規則で組む
+ */
 export function canonicalFor(cfg: PlanConfig): Variant {
-  return isShoeCloakCfg(cfg) ? { ...CANONICAL, sc: true } : CANONICAL
+  return { ...CANONICAL, oldEntry: true, ...(isShoeCloakCfg(cfg) ? { sc: true as const } : {}) }
+}
+
+/** WIC のある階の主寝室は、クローゼットを持たず、WIC と辺を共有する（2F の列の積み・寄せで崩れた案は棄却する。R-SPACE-54） */
+function wicMasterOk(rooms: readonly Room[]): boolean {
+  const wic = rooms.find((r) => r.type === 'wic')
+  const master = rooms.find((r) => r.type === 'master')
+  if (!wic || !master) return true
+  return sharedEdge(master, wic) !== null && !rooms.some((r) => r.type === 'closet' && ownerOf(rooms, r) === master)
 }
 
 /** 外形にアーキタイプを当てはめて1案を組み立てる。構造検査に落ちたら null。variant 省略は正規形（plan.variant は付けない） */
@@ -371,8 +383,8 @@ export function buildPlanStage(
   if (f1 === undefined) {
     const b1 = bandsFor(cfg, arch, 1, W)
     const f1bands = b1 && applyVariant(b1, 1, v, hasVoid, living)
-    const l1 = f1bands ? layoutFloor(W, H, withNorthH(f1bands, hN), { ignoreMinShort, closet }) : null
-    const rules1: FloorRules = { ...(living ? { livingStair: true } : {}), ...(kaiyu ? { kaiyu: true } : {}) }
+    const l1 = f1bands ? layoutFloor(W, H, withNorthH(f1bands, hN), { ignoreMinShort, closet, oldEntry: v.oldEntry }) : null
+    const rules1: FloorRules = { ...(living ? { livingStair: true } : {}), ...(kaiyu ? { kaiyu: true } : {}), ...(v.oldEntry ? { oldEntry: true } : {}) }
     f1 = !f1bands ? 'variant' : l1 ? finishF1(l1.rooms, l1.heights, { x: 0, y: 0, W, H }, rules1, ignoreMinShort, shoes) : 'f1'
     memo?.set(memoKey, f1)
   }
@@ -424,6 +436,7 @@ export function buildPlanStage(
         if (sig(alRooms) !== sig(f2rooms) && validateRooms(alRooms, { x: ox, y: 0, W: W2, H: H2 }) && stored(alRooms) >= stored(f2rooms)) f2rooms = alRooms
       }
     }
+    if (!ignoreMinShort && !wicMasterOk(f2rooms)) return fail('f2')
     const floor2: Plan['floors'][number] = { label: '2F', rooms: relabelBeds(f2rooms) }
     if (partial) {
       floor2.fp = { x: ox, y: 0, W: W2, H: H2 }
@@ -449,7 +462,7 @@ export function buildPlanStage(
   }
   const plan: Plan = { W, H, floors, arch, totalArea: area, ...(living ? { livingStair: true as const } : {}), ...(kaiyu ? { kaiyu: true as const } : {}), ...(shoes ? { shoeCloak: true as const } : {}) }
   if (variant) {
-    plan.variant = { stairEnd: variant.stairEnd, rev: [...variant.rev], bedShift: variant.bedShift, ...(variant.closet ? { closet: variant.closet } : {}), ...(variant.sc ? { sc: variant.sc } : {}), ...(variant.endAlign ? { endAlign: variant.endAlign } : {}) }
+    plan.variant = { stairEnd: variant.stairEnd, rev: [...variant.rev], bedShift: variant.bedShift, ...(variant.closet ? { closet: variant.closet } : {}), ...(variant.sc ? { sc: variant.sc } : {}), ...(variant.endAlign ? { endAlign: variant.endAlign } : {}), ...(variant.oldEntry ? { oldEntry: variant.oldEntry } : {}) }
     const eh = effectiveHN(cfg, variant)
     if (eh !== undefined) plan.variant.hN = eh
   }

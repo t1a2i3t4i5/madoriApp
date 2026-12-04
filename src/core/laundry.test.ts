@@ -372,9 +372,9 @@ describe('敷地の文の洗濯の1文（R-TEXT-11。PR-L3）', () => {
     expect(said / all.length).toBeGreaterThan(0.85)
   })
 
-  it('文を出さない形は、勝手口の経路が LDK を横切り庭より長い案で、グリッドの提示案に12件（GEN_VERSION 10 の見直し後の実測: 総二階・平屋 3＋部分二階 9。見直し前は100件、v9 は 10 件。R-IDX-11）', () => {
+  it('文を出さない形は、勝手口の経路が LDK を横切り庭より長い案で、GEN_VERSION 14 のグリッドの提示案には0件（v13 は 12 件。R-IDX-11）。出た場合は勝手口の文を出さない', () => {
     const sup = all.filter((p) => backDoorTextSuppressed(defined(statsByPlan.get(p))))
-    expect(sup.length).toBe(12)
+    expect(sup.length).toBe(0)
     for (const p of sup) {
       const s = defined(statsByPlan.get(p))
       expect(s.backDoor).toBe('C')
@@ -382,6 +382,15 @@ describe('敷地の文の洗濯の1文（R-TEXT-11。PR-L3）', () => {
       expect(laundryClause(p, cfg)).not.toContain('勝手口')
       expect(laundryClause(p, cfg)).toMatch(/物干し場より、LDK を通って(庭|ウッドデッキ)に出るほうが近道です/)
     }
+  })
+
+  it('文を出さない形の判定（標本に該当がないので、経路を組んで確かめる）', () => {
+    const route = (len: number, crossesLdk: boolean) => ({ ...defined(defined(statsByPlan.get(defined(all[0]))).toGarden), len, crossesLdk })
+    expect(backDoorTextSuppressed({ backDoor: 'C', toGarden: route(10, true), toDry: route(12, true) })).toBe(true)
+    expect(backDoorTextSuppressed({ backDoor: 'C', toGarden: null, toDry: route(12, true) })).toBe(true)
+    expect(backDoorTextSuppressed({ backDoor: 'C', toGarden: route(14, true), toDry: route(12, true) })).toBe(false)
+    expect(backDoorTextSuppressed({ backDoor: 'C', toGarden: route(10, true), toDry: route(12, false) })).toBe(false)
+    expect(backDoorTextSuppressed({ backDoor: 'B', toGarden: route(10, true), toDry: route(12, true) })).toBe(false)
   })
 
   it('勝手口がない案・文を出さない案は、庭ありなら庭・デッキで干す文、庭なしなら室内干しの文か空', () => {

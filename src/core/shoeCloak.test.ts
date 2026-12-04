@@ -73,7 +73,8 @@ describe('シューズクロークの生成', () => {
     const v: Variant = { ...CANONICAL, hN: 5 }
     expect(buildPlan(cfg, 0, { W: 18, H: 14 }, v)).toBeNull()
     expect(canonicalFor(cfg).sc).toBe(true)
-    expect(canonicalFor(base)).toBe(CANONICAL)
+    // 診断の正規形は、0案の条件の候補プールと同じ以前の玄関の規則で組む（R-SPACE-53）
+    expect(canonicalFor(base)).toEqual({ ...CANONICAL, oldEntry: true })
   })
   it('名前・タグ・解説文に反映する。リビング階段の SC の案には付けない', () => {
     const p = defined(generatePlans(cfg, 1)[0])

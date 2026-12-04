@@ -197,11 +197,13 @@ describe('最小の短辺（GEN_VERSION 4）', () => {
   const band = (...cells: Band['cells']): Band => ({ cells })
   const widthOf = (rs: { type: string; w: number }[], t: string) => rs.find((r) => r.type === t)?.w ?? 0
 
-  it('高さ9の帯で玄関・WIC が幅3以上（ignoreMinShort では v3 と同じ幅2）', () => {
+  it('高さ9の帯で玄関が幅4以上（フォールバックの規則では3以上）・WIC が幅3以上（ignoreMinShort では v3 と同じ幅2）', () => {
     const b = band(cell('master'), cell('wic'), cell('entry'), cell('wash'), cell('bath'), cell('wc'))
-    const ok = layoutBand(b, 20, 0, 9)
+    const prev = layoutBand(b, 20, 0, 9, false, undefined, undefined, true)
+    expect(widthOf(prev ?? [], 'entry')).toBe(3)
+    const ok = layoutBand(b, 21, 0, 9)
     expect(ok).not.toBeNull()
-    expect(widthOf(ok ?? [], 'entry')).toBeGreaterThanOrEqual(3)
+    expect(widthOf(ok ?? [], 'entry')).toBeGreaterThanOrEqual(4)
     expect(widthOf(ok ?? [], 'wic')).toBeGreaterThanOrEqual(3)
     const old = layoutBand(b, 15, 0, 9, true) // 面積由来の下限だけなら幅15に全部収まる（玄関・WIC は幅2）
     expect(widthOf(old ?? [], 'entry')).toBe(2)
