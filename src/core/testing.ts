@@ -408,6 +408,32 @@ export function livingStairViolations(plan: Plan): string[] {
   return under.size === 1 && only?.type === 'ldk' ? [] : ['1F の階段の口の全幅が LDK 1室に接していない']
 }
 
+/** SC（種別 store・表示名 SC）の扉の独立検証: どの案の SC も、扉はちょうど1つで、相手は玄関か土間（R-DOOR-17） */
+export function scDoorViolations(plan: Plan, doorsOf: (rooms: Room[]) => { a: Room; b: Room }[]): string[] {
+  const out: string[] = []
+  for (const fl of plan.floors) {
+    const doors = doorsOf(fl.rooms)
+    for (const sc of fl.rooms.filter((r) => r.type === 'store' && r.name === 'SC')) {
+      const others = doors.filter((d) => d.a === sc || d.b === sc).map((d) => (d.a === sc ? d.b : d.a))
+      const [only] = others
+      if (others.length !== 1 || !only || (only.type !== 'entry' && only.type !== 'doma') || !sharesEdge(sc, only)) {
+        out.push(`${fl.label} SC の扉の相手が [${others.map((r) => r.name).join(',')}]`)
+      }
+    }
+  }
+  return out
+}
+
+/** シューズクロークを選んだ案の独立検証: 1F に SC がちょうど1つ、2F にはない */
+export function shoeCloakViolations(plan: Plan): string[] {
+  const count = plan.floors.map((fl) => fl.rooms.filter((r) => r.type === 'store' && r.name === 'SC').length)
+  const out: string[] = []
+  if (!plan.shoeCloak) out.push('シューズクロークの案でない')
+  if (count[0] !== 1) out.push(`1F の SC が ${count[0]} 個`)
+  if (count.slice(1).some((n) => n > 0)) out.push('2F に SC がある')
+  return out
+}
+
 /** ホールの独立検証: 各階に1つ以上、長さ（幅）4 以上 */
 export function hallViolations(plan: Plan): string[] {
   const out: string[] = []

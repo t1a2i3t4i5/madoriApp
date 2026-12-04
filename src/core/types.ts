@@ -15,6 +15,8 @@ export type FeatureKey =
   | 'livingStair'
   /** 回遊動線（GEN_VERSION 12。R-FLOW-09）。部屋を足すのではなく、1F に家事回遊（R-FLOW-08）ができる配置の規則 */
   | 'kaiyu'
+  /** シューズクローク（GEN_VERSION 13。R-STAIR-13・R-PROG-02）。1F の玄関の隣に収納（種別 store、表示名 SC）を必ず足す */
+  | 'shoeCloak'
 
 export type Floors = 1 | 2
 
@@ -110,7 +112,7 @@ export interface Variant {
    * 2階建ての北帯（階段のある帯）の高さ（GEN_VERSION 6）。両階共通で、階段は 4×hN の折り返しになる。平屋・v5 までの案は省略
    */
   hN?: 5 | 6
-  /** 1F 南帯の玄関の隣にシューズクローク（SC）を足す（GEN_VERSION 11。リビング階段を選んだときだけ振る。R-STAIR-13）。省略 = なし */
+  /** 1F 南帯の玄関の隣にシューズクローク（SC）を足す（GEN_VERSION 11。リビング階段・シューズクロークを選んだときだけ。R-STAIR-13）。省略 = なし */
   sc?: true
   /** 1F の水回りユニット（北帯）と LDK ユニット（南帯）を階段と反対の端に寄せる（GEN_VERSION 12。回遊動線を選び、リビング階段を選ばないときだけ振る。R-SPACE-49）。省略 = 寄せない */
   endAlign?: true
@@ -129,6 +131,11 @@ export function isPartial(cfg: Pick<PlanConfig, 'floors' | 'story'>): boolean {
 /** リビング階段を選んだ条件か（2階建てだけ。平屋は実現可能性で不可） */
 export function isLivingStairCfg(cfg: Pick<PlanConfig, 'floors' | 'feats'>): boolean {
   return cfg.floors === 2 && cfg.feats.includes('livingStair')
+}
+
+/** シューズクロークを選んだ条件か（平屋・2階建てのどちらでも選べる） */
+export function isShoeCloakCfg(cfg: Pick<PlanConfig, 'feats'>): boolean {
+  return cfg.feats.includes('shoeCloak')
 }
 
 /** 回遊動線を選んだ条件か */
@@ -164,6 +171,8 @@ export interface Plan {
   livingStair?: true
   /** 回遊動線の案（入力で選んだときだけ付ける。GEN_VERSION 12）。1F に家事回遊がある。名前・タグ・解説文が参照する（選ばない条件でたまたま回遊がある案には付けない） */
   kaiyu?: true
+  /** シューズクロークを選んだ案（入力で選んだときだけ付ける。GEN_VERSION 13）。1F に SC がある。名前・タグ・解説文が参照する（リビング階段の SC の変種には付けない） */
+  shoeCloak?: true
 }
 
 /** スコア内訳の項目名（重みは score.ts の SCORE_WEIGHTS。型の循環を避けるため、キーの型はここに置く） */

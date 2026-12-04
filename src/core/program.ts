@@ -1,6 +1,6 @@
-import { CANONICAL, isKaiyuCfg, isLivingStairCfg, isPartial } from './types'
+import { isKaiyuCfg, isLivingStairCfg, isPartial, isShoeCloakCfg } from './types'
 import type { Alt, ArchId, Feasibility, PlanConfig } from './types'
-import { bandsFor, buildPlanStage } from './archetypes'
+import { bandsFor, buildPlanStage, canonicalFor } from './archetypes'
 import { FOOTPRINT_LIMIT, candidatePool, generatePlansUncached, poolSizeWithoutStairUnify } from './generate'
 import { footprintList, footprintPairs, PARTIAL_RATIO } from './slicing'
 import { validatePlan } from './validate'
@@ -84,6 +84,10 @@ export interface Diagnosis {
 
 /** 正規形の組み立て（全アーキタイプ × 外形上位10件）でどこが崩れたかを数えて、理由文にする */
 function emptyReason(cfg: PlanConfig): string {
+  // シューズクローク: 外せば組めるのに0案なら、原因は玄関の隣の収納の幅
+  if (isShoeCloakCfg(cfg) && generatePlansUncached({ ...cfg, feats: cfg.feats.filter((f) => f !== 'shoeCloak') }, 1).length > 0) {
+    return '玄関の隣にシューズクロークを取る幅が足りません。1階の南側に収納を足すと、玄関・LDK などの部屋の幅の最低限を確保できなくなります。シューズクロークを外すか、延床を広げてください。'
+  }
   // リビング階段: 外せば組めるのに0案なら、原因はリビング階段の形
   if (isLivingStairCfg(cfg) && generatePlansUncached({ ...cfg, feats: cfg.feats.filter((f) => f !== 'livingStair') }, 1).length > 0) {
     return 'リビング階段にできる並びがありません。LDKが階段の前まで広がると、残る廊下にトイレや玄関がつながらない、または部屋の幅の最低限を確保できません。リビング階段を外すか、延床を広げてください。'
@@ -92,7 +96,8 @@ function emptyReason(cfg: PlanConfig): string {
   if (isKaiyuCfg(cfg) && generatePlansUncached({ ...cfg, feats: cfg.feats.filter((f) => f !== 'kaiyu') }, 1).length > 0) {
     return '回遊動線にできる並びがありません。LDKやキッチンと洗面のあいだを一周できる形にすると、部屋の幅の最低限や、トイレ・個室の廊下とのつながりを確保できません。回遊動線を外すか、延床を広げてください。'
   }
-  const counts = { f1: 0, f2: 0, stair: 0, void: 0, living: 0, loop: 0, variant: 0, validate: 0 }
+  const counts = { f1: 0, f2: 0, stair: 0, void: 0, living: 0, loop: 0, shoes: 0, variant: 0, validate: 0 }
+  const canonical = canonicalFor(cfg)
   const archs: ArchId[] = cfg.floors === 1 ? [0, 1] : [0, 1, 2]
   const partial = isPartial(cfg)
   const shapes = partial ? footprintPairs(cfg.area * 16) : footprintList((cfg.area * 16) / cfg.floors, FOOTPRINT_LIMIT)
@@ -101,7 +106,7 @@ function emptyReason(cfg: PlanConfig): string {
   const noUnify = { ignoreStairUnify: true }
   for (const arch of archs) {
     for (const fp of shapes) {
-      const r = buildPlanStage(cfg, arch, fp, CANONICAL, undefined, noUnify)
+      const r = buildPlanStage(cfg, arch, fp, canonical, undefined, noUnify)
       if (r.plan) {
         if (!validatePlan(r.plan)) counts.validate++
       } else if (r.failed) counts[r.failed]++
@@ -111,7 +116,7 @@ function emptyReason(cfg: PlanConfig): string {
   // 1F/2F の割り付けが崩れたとき、最小の短辺の判定を外すと組めるなら原因は短辺
   const shortCause =
     (counts.f1 > 0 || counts.f2 > 0) &&
-    archs.some((arch) => shapes.some((fp) => buildPlanStage(cfg, arch, fp, CANONICAL, undefined, { ...noUnify, ignoreMinShort: true }).plan !== null))
+    archs.some((arch) => shapes.some((fp) => buildPlanStage(cfg, arch, fp, canonical, undefined, { ...noUnify, ignoreMinShort: true }).plan !== null))
   // 制約を外した候補プール（全変種）が空でないのに、通常のプールは空 → 原因は階段（上下で同じ 4×5 / 4×6 の折り返しに収まらない）
   const stairCause = cfg.floors === 2 && poolSizeWithoutStairUnify(cfg) > 0
   // どの階で崩れたか（平屋 / 1階 / 2階 / 両方）。2階は1階が組めたときだけ試すので、1階が崩れた形が1つでもあれば 1F も挙げる
@@ -127,7 +132,7 @@ function emptyReason(cfg: PlanConfig): string {
     // 吹抜ありで f2/void が崩れたとき、吹抜を除いても組めるなら原因は吹抜（fixedW のセルが狭い2階の南帯を占める）
     if (has('void') && (counts.f2 > 0 || counts.void > 0)) {
       const noVoid: PlanConfig = { ...cfg, feats: cfg.feats.filter((f) => f !== 'void') }
-      const fits = archs.some((arch) => shapes.some((fp) => buildPlanStage(noVoid, arch, fp, CANONICAL, undefined, noUnify).plan !== null))
+      const fits = archs.some((arch) => shapes.some((fp) => buildPlanStage(noVoid, arch, fp, canonical, undefined, noUnify).plan !== null))
       if (fits) {
         return `部分二階では吹抜が2階に収まりませんでした（2階の板が狭く、吹抜の幅が2階の南帯を占めて他の部屋が最低面積を満たせません）。吹抜を外すか、総二階にしてください。`
       }
@@ -181,6 +186,7 @@ export function diagnoseEmpty(cfg: PlanConfig): Diagnosis {
   // 部分二階＋吹抜は、吹抜が2階の狭い南帯を占めて崩れるのが主因。上限3件から押し出されないよう2番目に置く
   const voidFirst = isPartial(cfg) && has('void')
   if (voidFirst) candidates.push({ label: '吹抜を外す', patch: { feats: without('void') } })
+  if (has('shoeCloak')) candidates.push({ label: 'シューズクロークを外す', patch: { feats: without('shoeCloak') } })
   if (has('livingStair')) candidates.push({ label: 'リビング階段を外す', patch: { feats: without('livingStair') } })
   if (has('kaiyu')) candidates.push({ label: '回遊動線を外す', patch: { feats: without('kaiyu') } })
   for (const d of [2, 4]) {

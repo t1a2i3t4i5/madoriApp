@@ -13,9 +13,9 @@ function variantSuffix(v: Variant): string {
 
 /** 強モード（クローゼットを必ず付ける）の案だけ末尾に付く印 */
 const HARD_SUFFIX = '-k'
-/** SC あり（リビング階段の変種。GEN_VERSION 11）の案だけ末尾（-k の後）に付く印 */
+/** SC あり（リビング階段の変種。GEN_VERSION 11。シューズクロークを選んだ条件の案は全部。GEN_VERSION 13）の案だけ末尾（-k の後）に付く印 */
 const SC_SUFFIX = '-s'
-/** 端寄せ（回遊動線の変種。GEN_VERSION 12）の案だけ末尾に付く印（SC とは組み合わせない） */
+/** 端寄せ（回遊動線の変種。GEN_VERSION 12）の案だけ末尾に付く印（リビング階段と両方のときは組み合わせない。シューズクロークと回遊動線を両方選ぶと組み合わさって -s-e になる） */
 const END_SUFFIX = '-e'
 
 /**
@@ -104,7 +104,7 @@ export function galleryPlans(cfg: PlanConfig, limit = GALLERY_LIMIT): ScoredPlan
  * 形式不正・変種なしの key（GEN_VERSION 1 の key）・外形が上位10件以外・生成不能・検証不通過は null。
  * 部分二階の key（-p<W2>x<H2>）は cfg が部分二階で、(W,H,W2,H2) の組が footprintPairs にあるときだけ。
  * cfg が部分二階なのに -p のない key、cfg が総二階なのに -p のある key は null。
- * SC あり（-s）の key は、cfg がリビング階段を選んでいるときだけ（そうでなければ buildPlan が組まない）。
+ * SC あり（-s）の key は、cfg がリビング階段かシューズクロークを選んでいるときだけ（そうでなければ buildPlan が組まない）。シューズクロークを選んだ条件の -s のない key も null。
  * 端寄せ（-e）の key は、cfg が回遊動線を選び、リビング階段を選んでいないときだけ（同上）
  */
 export function planFromKey(cfg: PlanConfig, key: unknown): ScoredPlan | null {

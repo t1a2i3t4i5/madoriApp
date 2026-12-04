@@ -1,5 +1,5 @@
 import type { Door, DoorSwing, Edge, Pt, Room, RoomType } from './types'
-import { VIA, isEntryHall, isOwnerOf } from './rooms'
+import { VIA, isEntryHall, isOwnerOf, isShoeCloak } from './rooms'
 
 /** 2部屋の共有辺。ドアは辺の中央でなく端寄り（34%地点）に置き、部屋中央のラベルと開き弧を分離する */
 export function sharedEdge(a: Room, b: Room): Edge | null {
@@ -48,13 +48,20 @@ const isOwned = (r: Room) => r.of !== undefined
 
 /**
  * 隣接する2部屋にドアを付けてよいか。通り抜け可否は部屋種別ごとの via 集合で判定。
- * 付属収納（Room.of）は、他のすべての規則より先に「相手が持ち主のときだけ」で判定する
+ * 付属収納（Room.of）は、他のすべての規則より先に「相手が持ち主のときだけ」で判定する。
+ * シューズクローク（SC）の扉は、玄関・土間との間だけ（GEN_VERSION 13。R-DOOR-17。ホール・玄関ホール・LDK・洗面には開かない）。
+ * ここは2部屋の組ごとの判定で、扉の枚数は制限しない。SC の扉が1枚に収まるのは、SC が玄関ユニットの隣に1ユニットとして置かれ
+ * （archetypes.ts の applyVariant）、片側の1室（玄関か土間）としか接しないため。この配置を変えるときは枚数の扱いを見直すこと
  */
 export function doorOK(a: Room, b: Room): boolean {
   if (isOwned(a) || isOwned(b)) {
     return (!isOwned(a) || isOwnerOf(b, a)) && (!isOwned(b) || isOwnerOf(a, b))
   }
   if (a.type === 'void' || b.type === 'void') return false
+  if (isShoeCloak(a) || isShoeCloak(b)) {
+    const other = isShoeCloak(a) ? b : a
+    return other.type === 'entry' || other.type === 'doma'
+  }
   // 階段（GEN_VERSION 6）: 相手がホール・玄関・土間・LDK のときだけ（扉でなく開口。computeDoors が kind 'open' にする）
   if (a.type === 'stair' || b.type === 'stair') return STAIR_OPEN_TYPES.has((a.type === 'stair' ? b : a).type)
   const key = pairKey(a.type, b.type)

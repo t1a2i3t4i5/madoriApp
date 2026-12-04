@@ -7,7 +7,7 @@ import { mouthRuleOk } from './circulation'
 
 /**
  * 割り付け後の収納化（GEN_VERSION 5）。追加の面積を使わず、階ごとに次の順で収納を作る:
- * 1. 付け替え: 持ち主のない収納（奥行2・2×4 以上・16 以下）を、辺を共有する収納のない個室のクローゼットにする
+ * 1. 付け替え: 持ち主のない収納（シューズクロークを除く。奥行2・2×4 以上・16 以下）を、辺を共有する収納のない個室のクローゼットにする
  * 2. ホール帯の行き止まり: ホール帯の両端を長さ 6→5→4 の順に試し、上下で接する収納のない個室のクローゼットにする
  * 3. 水回りの超過: 最大面積を超えた洗面・浴室・トイレ・ランドリーの、ホールと反対側（外壁側）の2列を収納にする
  * どの段も、切り出した後に全室への到達可能性が保たれるときだけ行う（3 は短辺・最小面積・水回りの隣接も）。
@@ -124,7 +124,8 @@ const hasStorage = (st: State, p: Room): boolean => storageOf(sync(st).rooms, p)
 /** 1. 付け替え */
 function reassignStores(st0: State): State {
   let st = st0
-  for (const s of st0.rooms.filter((r) => r.type === 'store' && !r.of)) {
+  // シューズクロークは付け替えない（個室のある平屋の 1F で、SC が主寝室のクローゼットになって消えるのを防ぐ）
+  for (const s of st0.rooms.filter((r) => r.type === 'store' && !r.of && r.name !== NAME_SC)) {
     if (Math.min(s.w, s.h) !== 2 || Math.max(s.w, s.h) < 4 || s.area > ROOM.closet.maxArea) continue
     const cur = st.rooms.find((r) => r.x === s.x && r.y === s.y && r.type === 'store' && !st.owner.has(r))
     if (!cur) continue

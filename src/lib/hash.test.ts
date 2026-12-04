@@ -17,7 +17,7 @@ describe('URLハッシュ', () => {
   })
   it('回遊動線: こだわりと、端寄せ変種（-e）の planKey が往復する。平屋でも落とさない', () => {
     const s = { ...DEFAULT_STATE, feats: ['kitchenFace' as const, 'kaiyu' as const] }
-    // '2-14x17-E00100-h5-e' は gen-v12-kaiyu.json のグリッドにある実際の端寄せの案
+    // '2-14x17-E00100-h5-e' は gen-v13-kaiyu.json のグリッドにある実際の端寄せの案
     const r = parseHash(encodeHash(s, '2-14x17-E00100-h5-e'))
     expect(r.state).toEqual(s)
     expect(r.planKey).toBe('2-14x17-E00100-h5-e')
