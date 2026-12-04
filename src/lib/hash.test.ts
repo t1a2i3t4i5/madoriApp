@@ -24,6 +24,20 @@ describe('URLハッシュ', () => {
     const one = { ...s, floors: 1 as const }
     expect(decodeHash(encodeHash(one))).toEqual(one)
   })
+  it('シューズクローク: こだわりと、SC 変種（-s・-s-e）の planKey が往復する。平屋でも落とさない', () => {
+    const s = { ...DEFAULT_STATE, feats: ['kitchenFace' as const, 'shoeCloak' as const] }
+    // planKey はどれも gen-v13-shoes.json の提示案にある実際のキー（2階建て・平屋・部分二階）
+    for (const [state, key] of [
+      [s, '1-16x15-W00101-h6-s'],
+      [{ ...s, floors: 1 as const }, '1-25x19-E11000-s'],
+      [{ ...s, story: 'partial' as const }, '1-16x17-W00011-h5-p16x13-s'],
+      [{ ...s, floors: 1 as const, feats: ['kitchenFace' as const, 'kaiyu' as const, 'shoeCloak' as const] }, '0-27x18-E11000-s-e'],
+    ] as const) {
+      const r = parseHash(encodeHash({ ...state, feats: [...state.feats] }, key))
+      expect(r.state, key).toEqual(state)
+      expect(r.planKey, key).toBe(key)
+    }
+  })
   it('genVersion を含む', () => {
     expect(decodeURIComponent(encodeHash(DEFAULT_STATE))).toContain(`"v":${GEN_VERSION}`)
   })

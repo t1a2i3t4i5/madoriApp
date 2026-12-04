@@ -93,6 +93,25 @@ describe('お気に入り', () => {
     expect(isFavorited(list, flat, kp)).toBe(false)
   })
 
+  it('シューズクロークの案（-s。平屋、回遊動線と両方の -s-e を含む）は保存→読込で往復し、planKey から同じ案を作れる', () => {
+    const flat = defined(CONDITIONS[1]).cfg
+    expect(flat.floors).toBe(1)
+    for (const [extra, suffix] of [[['shoeCloak'], /-s$/], [['shoeCloak', 'kaiyu'], /-s-e$/]] as const) {
+      for (const base of [cfg, flat]) {
+        const sc = { ...base, feats: [...base.feats, ...extra] }
+        const found = enumeratePlans(sc).find((p) => suffix.test(planKey(p)))
+        const sp = defined(found)
+        expect(sp.shoeCloak).toBe(true)
+        const st = memory()
+        const list = must(addFavorite([], sc, sp, 1))
+        expect(saveFavorites(st, list)).toBe(true)
+        expect(loadFavorites(st)).toEqual(list)
+        expect(planFromKey(sc, planKey(sp))?.sig).toBe(sp.sig)
+        expect(isFavorited(list, base, sp)).toBe(false)
+      }
+    }
+  })
+
   it('壊れたデータは捨てて空として扱う', () => {
     for (const bad of ['{broken', 'null', '123', '{"a":1}', '"x"', '[1,2,3]', '[null]']) {
       expect(loadFavorites(memory(bad)), bad).toEqual([])

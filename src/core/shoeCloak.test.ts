@@ -6,7 +6,7 @@ import { planFromKey, planKey } from './enumerate'
 import { candidatePool, generatePlans } from './generate'
 import { explainPlan } from './explain'
 import { planName, planTags } from './describe'
-import { diagnoseEmpty } from './program'
+import { diagnoseEmpty, feasibility } from './program'
 import { NAME_SC } from './rooms'
 import { CONDITIONS, defined, scDoorViolations, shoeCloakViolations } from './testing'
 import { CANONICAL, type Cell, type PlanConfig, type Room, type RoomType, type Variant } from './types'
@@ -86,6 +86,14 @@ describe('シューズクロークの生成', () => {
     expect(explainPlan(living, q)).not.toContain('シューズクローク')
     expect(scDoorViolations(q, computeDoors)).toEqual([])
   })
+  it('平屋の0案の条件も、シューズクロークを原因に挙げ、「シューズクロークを外す」を代替に出す', () => {
+    const zero: PlanConfig = { area: 36, floors: 1, rooms: 4, parking: 1, garden: 1, feats: ['washitsu', 'laundry', 'pantry', 'wic', 'shoeCloak'] }
+    expect(feasibility(zero).ok).toBe(true)
+    expect(candidatePool(zero)).toHaveLength(0)
+    const d = diagnoseEmpty(zero)
+    expect(d.reason).toContain('シューズクローク')
+    expect(d.alts[0]?.label).toBe('シューズクロークを外す')
+  }, 60_000)
   it('0案の条件は、シューズクロークを原因に挙げ、「シューズクロークを外す」を代替に出す', () => {
     const zero: PlanConfig = { area: 30, floors: 2, rooms: 3, parking: 1, garden: 1, feats: ['shoeCloak'] }
     expect(candidatePool(zero)).toEqual([])

@@ -15,6 +15,7 @@ describe('おまかせ条件', () => {
       expect(feasibility(cfg).ok).toBe(true)
       expect(cfg.feats).not.toContain('livingStair')
       expect(cfg.feats).not.toContain('kaiyu')
+      expect(cfg.feats).not.toContain('shoeCloak')
       expect(cfg.area).toBeGreaterThanOrEqual(20)
       expect(cfg.area).toBeLessThanOrEqual(40)
       expect(cfg.rooms).toBeGreaterThanOrEqual(2)
@@ -22,9 +23,10 @@ describe('おまかせ条件', () => {
       expect(randomConfig(mulberry32(seed))).toEqual(cfg)
     }
   }, 360_000)
-  it('選ぶ候補にリビング階段・回遊動線を含まない（形を強く固定するので）', () => {
+  it('選ぶ候補にリビング階段・回遊動線・シューズクロークを含まない（noRandom）', () => {
     expect(RANDOM_FEATURE_KEYS).not.toContain('livingStair')
     expect(RANDOM_FEATURE_KEYS).not.toContain('kaiyu')
+    expect(RANDOM_FEATURE_KEYS).not.toContain('shoeCloak')
     expect(RANDOM_FEATURE_KEYS).toEqual(['kitchenFace', 'doma', 'study', 'wic', 'pantry', 'void', 'washitsu', 'laundry'])
   })
   it('呼び出し側が指定した seed でも3案が出る（randomConfig の3案確認は指定 seed で行われるので、1件だけ生成して確かめる）', () => {
@@ -41,7 +43,8 @@ describe('おまかせ条件', () => {
     let calls = 0
     const rng = () => { calls++; return 0 }
     expect(randomConfig(rng, 5)).toBeNull()
-    expect(calls, '5回の試行がすべて使われた').toBeGreaterThan(5)
+    // 1回の試行で引く乱数は、面積・階数・個室数・駐車場・庭の5回＋こだわり8回。noRandom のこだわりを足しても変わらない（同じ乱数列から同じ条件になる）
+    expect(calls, '5回の試行がすべて使われた').toBe(5 * (5 + 8))
     // 試行回数を増やしても同様に尽きる（上限が効いている）
     const calls5 = calls
     calls = 0
