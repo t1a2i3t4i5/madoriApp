@@ -134,3 +134,51 @@ describe('キッチンと LDK の間（開口）', () => {
     expect(kindOf(kit, ldk)).toBe('open')
   })
 })
+
+describe('扉の種別: 玄関まわりの開口（R-DOOR-19）と引き戸（R-DOOR-20）', () => {
+  const left = (type: RoomType, name: string = type): Room => ({ ...room(type, 0), name })
+  const right = (type: RoomType, name: string = type): Room => ({ ...room(type, 4), name })
+  /** 両順序の kind（省略は 'swing'） */
+  const kinds = (a: Room, b: Room) => [[a, b], [b, a]].map((rs) => {
+    const ds = computeDoors(rs)
+    expect(ds, `${a.name}-${b.name}`).toHaveLength(1)
+    return ds[0]?.kind ?? 'swing'
+  })
+
+  it('玄関・土間（結合セル含む）とホール（帯のホール・玄関ホール）の間は開口', () => {
+    for (const [t, name] of [['entry', '玄関'], ['doma', '土間'], ['doma', '玄関・土間']] as const) {
+      for (const hall of ['ホール', '玄関ホール']) {
+        expect(kinds(left(t, name), right('hall', hall)), `${name}-${hall}`).toEqual(['open', 'open'])
+      }
+    }
+  })
+
+  it('和室に接する扉は引き戸', () => {
+    for (const t of ['hall', 'entry', 'doma', 'ldk', 'wash'] as RoomType[]) {
+      expect(kinds(left('washitsu'), right(t)), `washitsu-${t}`).toEqual(['slide', 'slide'])
+    }
+  })
+
+  it('キッチンとホール（玄関ホールを含む）・洗面の間は引き戸', () => {
+    expect(kinds(left('kitchen'), right('hall', 'ホール'))).toEqual(['slide', 'slide'])
+    expect(kinds(left('kitchen'), right('hall', '玄関ホール'))).toEqual(['slide', 'slide'])
+    expect(kinds(left('kitchen'), right('wash'))).toEqual(['slide', 'slide'])
+  })
+
+  it('他の組は開き戸のまま', () => {
+    for (const [a, b] of [['kitchen', 'pantry'], ['kitchen', 'entry'], ['hall', 'bed'], ['hall', 'wash'], ['entry', 'ldk']] as const) {
+      expect(kinds(left(a), right(b)), `${a}-${b}`).toEqual(['swing', 'swing'])
+    }
+  })
+
+  it('引き戸の矩形は、開き戸と同じ側の部屋の中の、共有辺に沿う薄い帯', () => {
+    for (const [a, b] of [[left('washitsu'), right('hall')], [left('hall'), right('washitsu')]] as const) {
+      const [d] = computeDoors([a, b])
+      if (!d) throw new Error('扉がない')
+      const into = d.swing.opens === 'a' ? d.a : d.b
+      expect(into.type).toBe('washitsu')
+      expect(d.swing.rect.w).toBeCloseTo(0.3)
+      expect(d.swing.rect.x).toBeCloseTo(into.x === 0 ? 4 - 0.3 : 4)
+    }
+  })
+})

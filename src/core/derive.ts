@@ -1,5 +1,5 @@
 import type { Door, DoorSwing, Edge, Pt, Room, RoomType } from './types'
-import { VIA, isEntryHall, isOwnerOf, isShoeCloak } from './rooms'
+import { VIA, isOwnerOf, isShoeCloak } from './rooms'
 
 /** 2部屋の共有辺。ドアは辺の中央でなく端寄り（34%地点）に置き、部屋中央のラベルと開き弧を分離する */
 export function sharedEdge(a: Room, b: Room): Edge | null {
@@ -127,21 +127,21 @@ export function doorSwing(a: Room, b: Room, e: Edge, opt: SwingOpt = {}): DoorSw
   return { opens, r, hinge, closed, open, center, rect }
 }
 
-/** 折れ戸の開き先側の厚み（セル）。弧を描かないので薄い矩形で表す */
-const FOLD_DEPTH = 0.3
+/** 折れ戸・引き戸の開き先側の厚み（セル）。弧を描かないので薄い矩形で表す */
+const FLAT_DEPTH = 0.3
 
 /**
- * 付属収納の折れ戸／引戸。開き先は付属収納側で、swing.rect は共有辺に沿った薄い矩形（個室側には出ない）。
- * 葉の位置は開き戸と同じ（34% 地点中心）
+ * 弧のない戸（折れ戸・引き戸）の形状。swing.rect は開き先の部屋の中の、共有辺に沿った薄い矩形。
+ * 葉の位置・長さは開き戸と同じ（34% 地点中心）。opens を省くと開き戸と同じ規則で決める
  */
-function foldSwing(a: Room, b: Room, e: Edge): DoorSwing {
-  const base = doorSwing(a, b, e, { opens: isOwned(a) ? 'a' : 'b' })
+function flatSwing(a: Room, b: Room, e: Edge, opens?: 'a' | 'b'): DoorSwing {
+  const base = doorSwing(a, b, e, { opens })
   const q = base.rect
-  // 開く向き（付属収納側が共有辺の + 側か − 側か）で、薄い矩形を共有辺に沿わせる。
-  // 開き先が − 側（西・北に収納があるとき）は、辺の手前 FOLD_DEPTH から辺までの帯にする
+  // 開き先が共有辺の + 側か − 側かで、薄い矩形を共有辺に沿わせる。
+  // 開き先が − 側（西・北）のときは、辺の手前 FLAT_DEPTH から辺までの帯にする
   const rect: Rect = e.dir === 'v'
-    ? { x: base.open.x >= e.at ? e.at : e.at - FOLD_DEPTH, y: q.y, w: FOLD_DEPTH, h: q.h }
-    : { x: q.x, y: base.open.y >= e.at ? e.at : e.at - FOLD_DEPTH, w: q.w, h: FOLD_DEPTH }
+    ? { x: base.open.x >= e.at ? e.at : e.at - FLAT_DEPTH, y: q.y, w: FLAT_DEPTH, h: q.h }
+    : { x: q.x, y: base.open.y >= e.at ? e.at : e.at - FLAT_DEPTH, w: q.w, h: FLAT_DEPTH }
   return { ...base, rect }
 }
 
@@ -242,13 +242,13 @@ function openingSwing(a: Room, e: Edge): DoorSwing {
 }
 
 /**
- * 扉のない開口にする、階段以外の組（GEN_VERSION 10。R-SPACE-46）: ホールどうし（帯のホールと玄関ホール）、玄関ホールと玄関・土間
- * （玄関から上がり框でホールへ上がる。扉を付けず、玄関ホールの狭い奥行で LDK などの扉の弧と重ならないようにする）
+ * 扉のない開口にする、ホールまわりの組（R-SPACE-46・R-DOOR-19）: ホールどうし（帯のホールと玄関ホール）、
+ * 玄関・土間（結合セル「玄関・土間」を含む）とホール（帯のホール・玄関ホール）。上がり框でホールへ上がる場所なので扉を付けない
  */
 function isEntryOpening(a: Room, b: Room): boolean {
-  if (a.type === 'hall' && b.type === 'hall') return true
-  const stub = isEntryHall(a) ? b : isEntryHall(b) ? a : null
-  return stub !== null && (stub.type === 'entry' || stub.type === 'doma')
+  if (a.type !== 'hall' && b.type !== 'hall') return false
+  const other = a.type === 'hall' ? b : a
+  return other.type === 'hall' || other.type === 'entry' || other.type === 'doma'
 }
 
 /** キッチンと LDK の間は扉なしの開口にする（現代の LDK はキッチンと一体の空間。他のペアは変えない） */
@@ -256,22 +256,35 @@ function isKitchenOpening(a: Room, b: Room): boolean {
   return (a.type === 'kitchen' && b.type === 'ldk') || (a.type === 'ldk' && b.type === 'kitchen')
 }
 
+/**
+ * 引き戸にする組（R-DOOR-20）: 和室に接する扉すべて（引き戸・襖）、キッチンとホール（玄関ホールを含む）、キッチンと洗面。
+ * 扉を付けるかどうか（doorOK）は変えず、種別だけを決める
+ */
+function isSlidingPair(a: Room, b: Room): boolean {
+  if (a.type === 'washitsu' || b.type === 'washitsu') return true
+  const other = a.type === 'kitchen' ? b : b.type === 'kitchen' ? a : null
+  return other !== null && (other.type === 'hall' || other.type === 'wash')
+}
+
+/** 1組の扉・開口。優先順は 付属収納の折れ戸 → 開口 → 引き戸 → 開き戸 */
+function makeDoor(a: Room, b: Room, e: Edge): Door {
+  if (isOwned(a) || isOwned(b)) return { a, b, edge: e, swing: flatSwing(a, b, e, isOwned(a) ? 'a' : 'b'), kind: 'fold' }
+  if (a.type === 'stair' || b.type === 'stair' || isEntryOpening(a, b) || isKitchenOpening(a, b)) {
+    return { a, b, edge: e, swing: openingSwing(a, e), kind: 'open' }
+  }
+  if (isSlidingPair(a, b)) return { a, b, edge: e, swing: flatSwing(a, b, e), kind: 'slide' }
+  return { a, b, edge: e, swing: doorSwing(a, b, e) }
+}
+
 export function computeDoors(rooms: readonly Room[]): Door[] {
   const doors: Door[] = []
   for (const [i, a] of rooms.entries()) {
     for (const b of rooms.slice(i + 1)) {
       const e = sharedEdge(a, b)
-      if (!e || !doorOK(a, b)) continue
-      doors.push(
-        isOwned(a) || isOwned(b)
-          ? { a, b, edge: e, swing: foldSwing(a, b, e), kind: 'fold' }
-          : a.type === 'stair' || b.type === 'stair' || isEntryOpening(a, b) || isKitchenOpening(a, b)
-            ? { a, b, edge: e, swing: openingSwing(a, e), kind: 'open' }
-            : { a, b, edge: e, swing: doorSwing(a, b, e) },
-      )
+      if (e && doorOK(a, b)) doors.push(makeDoor(a, b, e))
     }
   }
-  // 折れ戸・開口は弧を出さないので、開き戸どうしの弧の分離の対象外（先頭に並べず、後ろへ回して開き戸の順序を保つ）
-  const noArc = (d: Door) => d.kind === 'fold' || d.kind === 'open'
-  return [...separateSwings(doors.filter((d) => !noArc(d))), ...doors.filter((d) => d.kind === 'fold'), ...doors.filter((d) => d.kind === 'open')]
+  // 折れ戸・引き戸・開口は弧を出さないので、開き戸どうしの弧の分離の対象外（後ろへ回して開き戸の順序を保つ）
+  const of = (kind: Door['kind']) => doors.filter((d) => d.kind === kind)
+  return [...separateSwings(of(undefined)), ...of('fold'), ...of('slide'), ...of('open')]
 }

@@ -86,6 +86,16 @@ describe('コンポーネントの描画', () => {
     expect(old).not.toContain('stroke-dasharray="0.4 0.3"')
   })
 
+  it('FloorSvg: 引き戸は壁を抜いて平行線2本で描き、開き弧を出さない（R-DOOR-20）', () => {
+    const plan = structuredClone(defined(plans[0]))
+    const mk = (type: 'washitsu' | 'hall', y: number) => ({ type, name: type, x: 0, y, w: 6, h: 4, area: 24, target: 24, minArea: 0 })
+    plan.floors = [{ ...defined(plan.floors[0]), rooms: [mk('washitsu', 0), mk('hall', 4)] }]
+    const html = renderToStaticMarkup(<FloorSvg plan={plan} floorIdx={0} uid="t" />)
+    const slide = defined(/<g data-door="slide">(.*?)<\/g><\/g>/.exec(html))[1] ?? ''
+    expect(slide.match(/<line /g)).toHaveLength(3)
+    expect(html).not.toContain('fill="rgba(90,90,90,0.07)"><path')
+  })
+
   it('FloorSvg: 下屋は2Fに fp があるときだけ描かれ、総二階・1Fでは描かれない', () => {
     const pc = defined(PARTIAL_CONDITIONS[0]).cfg
     const pp = defined(enumeratePlans(pc)[0])

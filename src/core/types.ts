@@ -242,9 +242,10 @@ export interface Door {
   swing: DoorSwing
   /**
    * 'fold' = 付属収納の折れ戸／引戸（開き弧を描かない。swing.rect は開き先の薄い矩形）。
-   * 'open' = 扉のない開口（GEN_VERSION 6。階段とホール・玄関・土間・LDK の間、ホールどうし、玄関ホールと玄関・土間、キッチンと LDK の間。葉も弧もなく、swing.rect は幅0、swing.center が通行点）。省略 = 開き戸
+   * 'slide' = 引き戸・襖（R-DOOR-20。和室に接する扉、キッチンとホール・洗面の間。開き弧を描かず、swing.rect は fold と同じ薄い矩形）。
+   * 'open' = 扉のない開口（GEN_VERSION 6。階段とホール・玄関・土間・LDK の間、ホールどうし、玄関・土間とホールの間、キッチンと LDK の間。葉も弧もなく、swing.rect は幅0、swing.center が通行点）。省略 = 開き戸
    */
-  kind?: 'swing' | 'fold' | 'open'
+  kind?: 'swing' | 'fold' | 'slide' | 'open'
 }
 
 export interface Footprint {
