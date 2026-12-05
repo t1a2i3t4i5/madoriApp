@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NO_DOOR_PAIRS, PAIR_OK_PAIRS, computeDoors, doorOK, pairKey } from './derive'
+import { NO_DOOR_PAIRS, PAIR_OK_PAIRS, computeDoors, doorOK, openingPassage, pairKey } from './derive'
 import type { Room, RoomType } from './types'
 
 function room(type: RoomType, x: number): Room {
@@ -102,4 +102,35 @@ describe('付属収納（Room.of）', () => {
       expect(r.y + r.h).toBeLessThanOrEqual(closet.y + closet.h + 1e-9)
     })
   }
+})
+
+describe('キッチンと LDK の間（開口）', () => {
+  const kit: Room = { type: 'kitchen', name: 'キッチン', x: 0, y: 0, w: 4, h: 4, area: 16, target: 16, minArea: 8 }
+  const ldk: Room = { type: 'ldk', name: 'LDK', x: 4, y: 0, w: 8, h: 4, area: 32, target: 32, minArea: 16 }
+  const pantry: Room = { type: 'pantry', name: 'パントリー', x: 0, y: 4, w: 4, h: 2, area: 8, target: 8, minArea: 4 }
+  const hall: Room = { type: 'hall', name: 'ホール', x: 4, y: 4, w: 4, h: 2, area: 8, target: 0, minArea: 0 }
+
+  it('キッチン-LDK は扉でなく開口（弧なし）になる（両順序）', () => {
+    for (const rooms of [[kit, ldk], [ldk, kit]]) {
+      const d = computeDoors(rooms)
+      expect(d).toHaveLength(1)
+      expect(d[0]?.kind).toBe('open')
+      expect(d[0]?.swing.r).toBe(0)
+    }
+  })
+
+  it('開口の前の通路は、部屋の並び順に依らず LDK 側に取る', () => {
+    for (const rooms of [[kit, ldk], [ldk, kit]]) {
+      const [d] = computeDoors(rooms)
+      expect(d && openingPassage(d)).toEqual({ x: 4, y: 1, w: 2, h: 2 })
+    }
+  })
+
+  it('他のペア（キッチン-パントリー、ホール-キッチン）は開口にならない', () => {
+    const doors = computeDoors([kit, ldk, pantry, hall])
+    const kindOf = (a: Room, b: Room) => doors.find((d) => (d.a === a && d.b === b) || (d.a === b && d.b === a))?.kind
+    expect(kindOf(kit, pantry)).not.toBe('open')
+    expect(kindOf(hall, kit)).not.toBe('open')
+    expect(kindOf(kit, ldk)).toBe('open')
+  })
 })

@@ -29,7 +29,7 @@ describe('ドアの開き形状（全条件・全候補・全階）', () => {
             const s = d.swing
             const room = s.opens === 'a' ? d.a : d.b
             if (d.kind === 'open') {
-              // 扉のない開口（階段の口）: 葉も弧もない。通行点は共有区間の中点で、壁上にある
+              // 扉のない開口（階段の口・キッチンと LDK の間など）: 葉も弧もない。通行点は共有区間の中点で、壁上にある
               expect(s.r).toBe(0)
               expect(s.rect.w).toBe(0)
               expect(s.rect.h).toBe(0)
@@ -82,7 +82,7 @@ describe('ドアの開き形状（全条件・全候補・全階）', () => {
           floors++
           const ds = doorsOf(fl.rooms)
           let ov = false
-          // 開口（kind 'open'。階段とホール・玄関・土間・LDK、ホールどうし）は弧がない（矩形の幅・高さ 0）ので対象外
+          // 開口（kind 'open'。階段とホール・玄関・土間・LDK、ホールどうし、キッチンと LDK など）は弧がない（矩形の幅・高さ 0）ので対象外
           const arcs = ds.filter((d) => d.kind !== 'open')
           for (const [i, x] of arcs.entries()) {
             for (const y of arcs.slice(i + 1)) {

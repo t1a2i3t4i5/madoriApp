@@ -146,13 +146,14 @@ function foldSwing(a: Room, b: Room, e: Edge): DoorSwing {
 }
 
 /**
- * 扉のない開口の前の通路（2×2 セル程度）。階段以外の側の部屋の中に、通行点 swing.center を中心に取る。
+ * 扉のない開口の前の通路（2×2 セル程度）。階段以外の側（キッチンと LDK の間は LDK 側）の部屋の中に、通行点 swing.center を中心に取る。
  * 家具配置が避ける（開き戸の弧の矩形の代わり）。開口でなければ null
  */
 export function openingPassage(d: Door): Rect | null {
   if (d.kind !== 'open') return null
   const PASS = 2
-  const room = d.a.type === 'stair' ? d.b : d.a
+  // 部屋の並び順に依らないよう、階段とキッチンは相手の側に取る（キッチンの開口は LDK の家具が塞がないようにする）
+  const room = d.a.type === 'stair' || d.a.type === 'kitchen' ? d.b : d.a
   const { edge, swing } = d
   if (edge.dir === 'h') {
     const a = Math.max(edge.lo, swing.center.x - PASS / 2)
@@ -250,6 +251,11 @@ function isEntryOpening(a: Room, b: Room): boolean {
   return stub !== null && (stub.type === 'entry' || stub.type === 'doma')
 }
 
+/** キッチンと LDK の間は扉なしの開口にする（現代の LDK はキッチンと一体の空間。他のペアは変えない） */
+function isKitchenOpening(a: Room, b: Room): boolean {
+  return (a.type === 'kitchen' && b.type === 'ldk') || (a.type === 'ldk' && b.type === 'kitchen')
+}
+
 export function computeDoors(rooms: readonly Room[]): Door[] {
   const doors: Door[] = []
   for (const [i, a] of rooms.entries()) {
@@ -259,7 +265,7 @@ export function computeDoors(rooms: readonly Room[]): Door[] {
       doors.push(
         isOwned(a) || isOwned(b)
           ? { a, b, edge: e, swing: foldSwing(a, b, e), kind: 'fold' }
-          : a.type === 'stair' || b.type === 'stair' || isEntryOpening(a, b)
+          : a.type === 'stair' || b.type === 'stair' || isEntryOpening(a, b) || isKitchenOpening(a, b)
             ? { a, b, edge: e, swing: openingSwing(a, e), kind: 'open' }
             : { a, b, edge: e, swing: doorSwing(a, b, e) },
       )
