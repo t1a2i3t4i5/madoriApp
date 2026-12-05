@@ -142,7 +142,7 @@ describe('標本 fixture の版', () => {
 })
 
 describe('windowStats: feasibility グリッド（seed 1）の実測と退行防止', () => {
-  it('総二階・平屋（207案・居室915室）: 二面採光率 ≥0.51（GEN_VERSION 14 の実測 52.7%。v7 は 53.1%）、通風 C ≤1.5%（実測 4室 = 0.4%）', () => {
+  it('総二階・平屋（207案・居室915室）: 二面採光率 ≥0.51（GEN_VERSION 14 の実測 52.7%。v7 は 53.1%）、通風 C ≤1.5%（GEN_VERSION 15 の実測 3室 = 0.3%）', () => {
     const r = rate(grid().full)
     expect(r.n).toBe(915)
     expect(r.two).toBeGreaterThanOrEqual(0.51)

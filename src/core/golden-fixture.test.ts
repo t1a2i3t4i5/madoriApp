@@ -6,8 +6,9 @@ import { GEN_VERSION, candidatePool, generatePlans } from './generate'
 import { feasibility } from './program'
 import { planName, planTags } from './describe'
 import { planKey } from './enumerate'
+import { computeDoors } from './derive'
 import { derivedDigest, type DerivedDigest } from './derivedDigest'
-import { BOUNDARY, CONDITIONS, PARTIAL_CONDITIONS, SEEDS, fullWidthHall2F, hallRatioIndependent, quantile, stairViolations } from './testing'
+import { BOUNDARY, CONDITIONS, PARTIAL_CONDITIONS, SEEDS, fullWidthHall2F, hallRatioIndependent, quantile, stairViolations, doorPartnerViolations } from './testing'
 import type { PlanConfig, ScoredPlan } from './types'
 
 /**
@@ -50,14 +51,18 @@ interface Fixture {
 
 /** build() が feasibility グリッドで選んだ提示案（総二階・平屋。seed 1）。退行防止の指標（hall-stair-spec §10.3）の標本 */
 const gridPlans: ScoredPlan[] = []
+/** build() が選んだすべての提示案（cases と grid。扉の独立検証の標本） */
+const allPlans: ScoredPlan[] = []
 
 function build(): Fixture {
   gridPlans.length = 0
+  allPlans.length = 0
   const cases: Fixture['cases'] = []
   const derived: Fixture['derived'] = { cases: [], grid: {} }
   for (const { name, cfg } of ALL) {
     for (const seed of SEEDS) {
       const gen = generatePlans(copy(cfg), seed)
+      allPlans.push(...gen)
       derived.cases.push(gen.map((p) => derivedDigest(cfg, p)))
       const plans = gen.map((p) => ({
         key: planKey(p), score: p.score.total, name: planName(cfg, p), tags: planTags(cfg, p), floors: rooms(p),
@@ -85,6 +90,7 @@ function build(): Fixture {
           if (!feasibility(cfg).ok) continue
           const plans = generatePlans(cfg, 1)
           gridPlans.push(...plans)
+          allPlans.push(...plans)
           grid[JSON.stringify(cfg)] = plans.map(planKey)
           derived.grid[JSON.stringify(cfg)] = plans.map((p) => derivedDigest(cfg, p))
         }
@@ -142,14 +148,19 @@ describe(`gen-v${GEN_VERSION} スナップショット`, () => {
     expect(now.derived.grid).toEqual(fixture.derived.grid)
   })
 
-  // 退行防止の指標（hall-stair-spec §10.3）。しきい値は実測（括弧内）に余裕を持たせた値。廊下率は GEN_VERSION 14 の実測に更新
+  it('提示案はすべて扉の相手の規則を満たす（R-DOOR-21〜23。独立検証）', () => {
+    expect(allPlans.length).toBeGreaterThan(300)
+    for (const p of allPlans) expect(doorPartnerViolations(p, computeDoors), planKey(p)).toEqual([])
+  })
+
+  // 退行防止の指標（hall-stair-spec §10.3）。しきい値は実測（括弧内）に余裕を持たせた値。廊下率は GEN_VERSION 15 の実測に更新
   describe('退行防止の指標（廊下率・LDK・階段。直下率は chokka.test.ts）', () => {
     const pct = (xs: readonly number[]) => xs.map((x) => x * 100)
-    it('グリッド（総二階・平屋 seed 1 の提示案）: 廊下率の中央値 ≤ 9.2%（GEN_VERSION 14 の実測 9.1。玄関の北が必ず玄関ホールになる R-SPACE-50。v13 は 8.3）、8%以下の案 ≥ 20%（実測 22.7%。v13 は 43.5%）', () => {
+    it('グリッド（総二階・平屋 seed 1 の提示案）: 廊下率の中央値 ≤ 9.6%（GEN_VERSION 15 の実測 9.5。玄関-キッチンの扉をなくし R-DOOR-21、ホール帯の行き止まりを切れない案が増えた。v14 は 9.1）、8%以下の案 ≥ 19%（実測 19.8%。v14 は 22.7%）', () => {
       const hall = pct(gridPlans.map(hallRatioIndependent))
       expect(hall.length).toBeGreaterThan(150)
-      expect(quantile(hall, 0.5)).toBeLessThanOrEqual(9.2)
-      expect(hall.filter((h) => h <= 8).length / hall.length).toBeGreaterThanOrEqual(0.20)
+      expect(quantile(hall, 0.5)).toBeLessThanOrEqual(9.6)
+      expect(hall.filter((h) => h <= 8).length / hall.length).toBeGreaterThanOrEqual(0.19)
     })
     it('グリッド2階建て: 1Fの LDK 面積の中央値 ≥ 90 セル²（v5 の値。実測 104）。直下率は chokka.test.ts が同じ標本で守る', () => {
       const two = gridPlans.filter((p) => p.floors.length === 2)
