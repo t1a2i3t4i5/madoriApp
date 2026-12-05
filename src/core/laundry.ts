@@ -31,7 +31,7 @@ export interface LaundryRoute {
   crossesPrivate: boolean
   /** 階段で階が変わった回数 */
   floors: number
-  /** ドア（扉・折れ戸）の数と、扉のない開口の数 */
+  /** ドア（開き戸・引き戸・折れ戸）の数と、扉のない開口の数 */
   doors: number
   openings: number
 }

@@ -321,12 +321,11 @@ export function stairViolations(plan: Plan): string[] {
 }
 
 /** 階段の扉・開口の独立検証（R-DOOR-04・R-DOOR-13・R-DOOR-14）: 階段に付くのは kind 'open' だけで、相手はホール・玄関・土間・LDK だけ。開口に葉・弧がない */
-/** 階段以外で開口になってよい組（独立に書いた表）: ホールどうし、玄関ホールと玄関・土間、キッチンと LDK */
+/** 階段以外で開口になってよい組（独立に書いた表）: ホールどうし、ホールと玄関・土間、キッチンと LDK */
 function isOpenPair(a: Room, b: Room): boolean {
   if (a.type === 'hall' && b.type === 'hall') return true
   if ([a.type, b.type].sort().join('/') === 'kitchen/ldk') return true
-  const stub = a.type === 'hall' && a.name === '玄関ホール' ? b : b.type === 'hall' && b.name === '玄関ホール' ? a : null
-  return stub !== null && (stub.type === 'entry' || stub.type === 'doma')
+  return ['entry/hall', 'doma/hall'].includes([a.type, b.type].sort().join('/'))
 }
 
 export function stairDoorViolations(plan: Plan, doorsOf: (rooms: Room[]) => { a: Room; b: Room; kind?: string; swing: { rect: { w: number; h: number } } }[]): string[] {

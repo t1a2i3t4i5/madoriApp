@@ -79,6 +79,29 @@ function FoldDoor({ d }: { d: Door }) {
   )
 }
 
+/**
+ * 引き戸・襖の記号。葉の区間の壁を背景色で抜き（壁より後に描く）、壁に沿った2本の平行線を壁芯の両側にずらして、
+ * 中央で少し重ねて描く（引き違い）。開き弧も折れもないので、開き戸・折れ戸と混同しない
+ */
+function SlideDoor({ d }: { d: Door }) {
+  const { hinge, closed } = d.swing
+  const horiz = d.edge.dir === 'h'
+  const panel = (from: number, to: number, off: number) => {
+    const at = (t: number) => ({ x: hinge.x + (closed.x - hinge.x) * t, y: hinge.y + (closed.y - hinge.y) * t })
+    const p = at(from), q = at(to)
+    return horiz ? { x1: p.x, y1: p.y + off, x2: q.x, y2: q.y + off } : { x1: p.x + off, y1: p.y, x2: q.x + off, y2: q.y }
+  }
+  return (
+    <g data-door="slide">
+      <line x1={hinge.x} y1={hinge.y} x2={closed.x} y2={closed.y} stroke="#fdfcf8" strokeWidth={0.4} />
+      <g stroke="#5a5a5a" strokeWidth={0.12}>
+        <line {...panel(0, 0.56, -0.11)} />
+        <line {...panel(0.44, 1, 0.11)} />
+      </g>
+    </g>
+  )
+}
+
 /** 扉のない開口（階段の口）の記号。共有区間の壁を背景色で抜く（壁より後に描く）。弧も葉もない */
 function OpeningGap({ d }: { d: Door }) {
   const { edge } = d
@@ -364,7 +387,7 @@ export function FloorSvg({ plan, floorIdx, uid, kitchenFace, siteStrip, sweepWin
       {furniture.length > 0 && <Furniture items={furniture} />}
       {/* ドアの開き弧 */}
       <g stroke="#5a5a5a" strokeWidth={0.13} fill="rgba(90,90,90,0.07)">
-        {doors.map((d, i) => (d.kind === 'fold' || d.kind === 'open' ? null : <path key={i} d={doorPath(d)} />))}
+        {doors.map((d, i) => (d.kind ? null : <path key={i} d={doorPath(d)} />))}
       </g>
       {/* 壁（外壁は内壁の約2倍強の太さ） */}
       <g fill="none" stroke={INK}>
@@ -405,6 +428,10 @@ export function FloorSvg({ plan, floorIdx, uid, kitchenFace, siteStrip, sweepWin
       {/* 付属収納の折れ戸／引戸（弧なし）。壁を抜くので壁より後に描く。折れ戸があるときだけ */}
       {doors.some((d) => d.kind === 'fold') && (
         <g>{doors.map((d, i) => (d.kind === 'fold' ? <FoldDoor key={i} d={d} /> : null))}</g>
+      )}
+      {/* 引き戸・襖（弧なし）。壁を抜くので壁より後に描く */}
+      {doors.some((d) => d.kind === 'slide') && (
+        <g>{doors.map((d, i) => (d.kind === 'slide' ? <SlideDoor key={i} d={d} /> : null))}</g>
       )}
       {/* 階段の開口（扉なし）: 壁を抜く */}
       {doors.some((d) => d.kind === 'open') && (

@@ -82,8 +82,8 @@ describe('ドアの開き形状（全条件・全候補・全階）', () => {
           floors++
           const ds = doorsOf(fl.rooms)
           let ov = false
-          // 開口（kind 'open'。階段とホール・玄関・土間・LDK、ホールどうし、キッチンと LDK など）は弧がない（矩形の幅・高さ 0）ので対象外
-          const arcs = ds.filter((d) => d.kind !== 'open')
+          // 開口（kind 'open'。階段とホール・玄関・土間・LDK、ホールどうし、キッチンと LDK など）は弧がない（矩形の幅・高さ 0）ので対象外。引き戸も弧がないので対象外
+          const arcs = ds.filter((d) => d.kind !== 'open' && d.kind !== 'slide')
           for (const [i, x] of arcs.entries()) {
             for (const y of arcs.slice(i + 1)) {
               pairs++
@@ -130,8 +130,8 @@ describe('ドアの開き形状（全条件・全候補・全階）', () => {
         for (const fl of p.floors) {
           for (const d of doorsOf(fl.rooms)) {
             n++
-            if (d.kind === 'fold') {
-              // 折れ戸（付属収納）は弧を描かない: swing.rect は共有辺に沿う薄い矩形（厚み 0.3）
+            if (d.kind === 'fold' || d.kind === 'slide') {
+              // 折れ戸（付属収納）・引き戸は弧を描かない: swing.rect は共有辺に沿う薄い矩形（厚み 0.3）
               expect(Math.min(d.swing.rect.w, d.swing.rect.h)).toBeCloseTo(0.3, 9)
               continue
             }

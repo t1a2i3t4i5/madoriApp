@@ -30,7 +30,7 @@ npm test      # vitest（約11分。グリッドのプール構築が重い）
 
 ### core（生成）
 
-- `types.ts`: 部屋・プラン・入力の型。`Variant.hN`（2階建ての北帯の高さ 5/6）、`Door.kind` に扉のない開口 `'open'`、`Floor.fp?`（その階の板。総二階では付けない）
+- `types.ts`: 部屋・プラン・入力の型。`Variant.hN`（2階建ての北帯の高さ 5/6）、`Door.kind` に扉のない開口 `'open'` と引き戸 `'slide'`、`Floor.fp?`（その階の板。総二階では付けない）
 - `rng.ts`: seed付き乱数（mulberry32系）。再現性の要
 - `rooms.ts`: 部屋種別（目標/最小/最大面積）、居室（HABITABLE）・通り抜け可否（VIA）、`MIN_SHORT`（最小の短辺）、`findEntry`（玄関として扱う部屋。結合セル doma は玄関を兼ねる）、付属収納の持ち主の共通部品（`isOwnerOf`・`ownerOf`・`ownerMap`・`rewriteOf`）、結合セルの名前 `NAME_ENTRY_DOMA`・`NAME_KITCHEN_PANTRY`（slicing と stack が共有）、`ENTRY_MIN_W`=4・`ENTRY_MAX_D`=5（玄関の形。下の「玄関の形」）、`ENTRY_HALL`・`isEntryHall`・`bandHall`（玄関ホールを除く最初のホール。validate/stair/circulation/hall/carve/slicing/backdoor が「ホール」と言うときはこれ）
 - `slicing.ts`: 固定3帯の割り付け。`waterfill`（clamp付き二分探索＋最大剰余法）、`layoutBand`（帯内の幅配分。余りは吸収セルへ、溢れたら結合クラスタ（玄関+土間 → キッチン+パントリー）を順に結合）、`layoutFloor`（帯の高さ配分。`{ rooms, heights }`、`capH` で上限）、`footprintList`・`footprintPairs`（外形候補）。帯内の幅と帯の高さの下限に `minShort`。個室セルに幅2のクローゼット（`closet`: `'soft'`/`'hard'`。長さ8超は外壁側8セルだけ残し、ホール側を廊下収納にする `capClosets`）。`align`/`alignD` で 2F のセル境界を 1F の壁の x に寄せる（`alignWidths`。固定幅セル・合計幅は不変、最大面積の超過を増やさない）。`ignoreMinShort` は診断専用。**汎用のスライシング木は未実装（行わない）**
@@ -40,7 +40,7 @@ npm test      # vitest（約11分。グリッドのプール構築が重い）
 - `stack.ts`（GEN_VERSION 10。R-SPACE-43・46）: 列の積み `stackOvers(rooms, plate)`（階ごとの純関数）。`trimHall` の後・`carveFloor` の前（`archetypes.ts` の `postLayout`）に、最大面積を超える部屋（LDK・ホール・階段・吹抜・収納系を除く）を「主室＋付属（面積 6〜16 の収納。持ち主が個室ならクローゼット）」に割る。玄関・土間は南を主室にして北の残りを玄関ホール（`ENTRY_HALL`）にする（奥行の上限と玄関収納は上の「玄関の形」）。洗面・ランドリーはホール側に付属を付けず、東西の外壁に接していれば付属を外壁と反対側に付ける（洗濯動線のため）。採るのは `validateRooms` と付属の持ち主との辺の共有を満たすときだけ。最大3周。割った部屋は配列の末尾へ移るので並び順に頼らない。玄関ホールは廊下率に数え、帯のホール・玄関/土間との間は開口（`derive.ts` の `isEntryOpening`）
 - `program.ts`: 実現可能性 `feasibility` と、0案時の診断 `diagnoseEmpty`（崩れた階の理由、`generatePlans` が実際に3案を返す代替案を最大3件。1変更で出ないときだけ2変更の組合せ）。入力→部屋プログラムは `archetypes.ts` の `bandsFor`
 - `archetypes.ts`: アーキタイプ、`applyVariant`、`buildPlan`（1F→2Fの順。2階建ての北帯を `fixedH = hN` で両階共通にし、割り付けの後に `trimHall` → `stackOvers` → `carveFloor`。階段の上下一致（x・y・幅・高さ）・吹抜がLDK直上に収まるかを検査し、満たさなければ null。2F は 1F の壁に寄せて割り付け直し、`validateRooms` に落ちる／個室収納が減るときは寄せない 2F にフォールバック。診断専用 `ignoreStairUnify`。1F メモのキー `f1MemoKey` に hN を含む）
-- `derive.ts`: 隣接グラフからのドア自動生成。階段は相手が `STAIR_OPEN_TYPES`（ホール・玄関・土間・LDK）のときだけ、扉でなく開口 `'open'`（`openingPassage` は前の 2×2 の通路）。ドアの形状は `doorSwing`、`separateSwings` が弧の重なりを避ける。ドア除外表 `NO_DOOR_PAIRS`/`PAIR_OK_PAIRS` は `pairKey`（アルファベット順）の Set で照合（`derive.test.ts` が正規形を検査）
+- `derive.ts`: 隣接グラフからのドア自動生成。階段は相手が `STAIR_OPEN_TYPES`（ホール・玄関・土間・LDK）のときだけ、扉でなく開口 `'open'`（`openingPassage` は前の 2×2 の通路）。玄関・土間とホールの間も開口、和室に接する扉・ホール-キッチン・キッチン-洗面は引き戸 `'slide'`、キッチン-LDK は開口（R-DOOR-18〜20）。ドアの形状は `doorSwing`、`separateSwings` が弧の重なりを避ける。ドア除外表 `NO_DOOR_PAIRS`/`PAIR_OK_PAIRS` は `pairKey`（アルファベット順）の Set で照合（`derive.test.ts` が正規形を検査）
 - `windows.ts`: 窓の導出 `computeWindows` と観測 `windowStats`（二面採光率・通風 A/B/C）。窓の配置は生成には入っていない（スコア「二面採光」が参照。fixture には derived のダイジェストとして入っている）。独立実装は `testing.ts`
 - `validate.ts`: ハード制約。全室への到達可能性（起点は `findEntry`）・居室の外壁接触・最低面積・最小の短辺（安全網）・水回りの隣接（`wetViolations`）・ホールの長さ（`HALL_RULES.minHallLen`=4）・階段の口の全幅（`stairMouthCovered`）・動線ガード。`validateRooms(rooms, rect)` が本体
 - `hall.ts`: `trimHall`（ホール帯の端を隣の部屋が吸収。玄関/土間は吸収しない（フォールバックの規則では最大面積以下なら可）。採るのは `validateRooms`・付属の持ち主との辺共有・`mouthRuleOk`・個室収納が減らない、を満たすときだけ）
@@ -63,7 +63,7 @@ npm test      # vitest（約11分。グリッドのプール構築が重い）
 
 ### UI・lib
 
-- `src/components/`: 入力フォーム、PlanCard、SVG図面（`FloorSvg`。階段は `Fixtures.tsx` の `UStair`、開口は `OpeningGap`）、拡大モーダル、`Gallery`、`FavoritesShelf`、`StarButton`、`Furniture`、`FlowOverlay`、`SiteSvg`（敷地図。拡大・印刷のみ、PNG に含めない）。印刷は PlanCard の print 専用ブロック
+- `src/components/`: 入力フォーム、PlanCard、SVG図面（`FloorSvg`。階段は `Fixtures.tsx` の `UStair`、開口は `OpeningGap`、引き戸は `SlideDoor`）、拡大モーダル、`Gallery`、`FavoritesShelf`、`StarButton`、`Furniture`、`FlowOverlay`、`SiteSvg`（敷地図。拡大・印刷のみ、PNG に含めない）。印刷は PlanCard の print 専用ブロック
 - `src/lib/`: `hash.ts`（URLハッシュ。`c` = 入力+seed+v、`p` = planKey）、`seedNav.ts`、`favorites.ts`（保存形式・上限30件・壊れたデータの復旧。旧版（`isOldVersion`）の合計点は式が違うので「旧バージョン」の印と注記）、`metrics.ts`、`randomCondition.ts`、`features.ts`（こだわりの唯一の定義。現在11種。`noRandom` の付くキー（リビング階段・回遊動線・シューズクローク）はおまかせ条件が選ばない）、`flow.ts`（動線 `computeFlows`。core ではなく lib）、`exportPng.ts`（SVG→PNG。文字列処理とブラウザAPIを分離）
 - `src/App.tsx`: 画面の合成と状態管理（表示 seed の履歴は上限20、ハッシュには入れない）
 
@@ -81,7 +81,8 @@ npm test      # vitest（約11分。グリッドのプール構築が重い）
 - 2F の切断線の寄せ（R-SPACE-35。ハード制約ではなく方針）: 2階建ての 2F のセル境界・クローゼット内壁を ±1 セルで 1F の壁の x に寄せる（D=1。D=2 は不採用）。クローゼットを失う寄せは採らない。直下率はスコア・ハード制約・解説文・タグにしない（観測のみ）。`trimHall` を 1F に合わせる案（C2）は不採用
 - ハード制約: 到達可能性（VIA 集合）・居室の外壁接触・最低面積・最小の短辺（`MIN_SHORT`: 主寝室6・洋室/書斎/和室5・浴室/洗面/ランドリー/キッチン/WIC/玄関/土間3・トイレ/パントリー2。LDK・階段・ホール・吹抜・収納は対象外。短辺を優先するので最大面積超過は棄却しない）・水回りの隣接・階段まわりと動線（階段の口の全幅、ホールの長さ 4 以上、ガード G1〜G4、主寝室・洋室はホール・玄関・土間から（G3）、`keepStorage`、`entryNoAbsorb`）。階段の上下一致・吹抜がLDK直上は `buildPlan` で検査
 - ドア: 浴室のドアは洗面とだけ。階段には扉を付けず、ホール・玄関・土間・LDK との間だけ開口
-- キッチンと LDK の間は開口 `'open'`（R-DOOR-18。`derive.ts` の `isKitchenOpening`。開口前の通路は LDK 側。派生のみの変更で GEN_VERSION は 14 のまま。他のペアは変えない）
+- キッチンと LDK の間は開口 `'open'`（R-DOOR-18。`derive.ts` の `isKitchenOpening`。開口前の通路は LDK 側。派生のみの変更で GEN_VERSION は 14 のまま）
+- 扉の種別（派生のみの変更で GEN_VERSION は 14 のまま）: 玄関・土間（結合セルを含む）とホールの間は開口（R-DOOR-19）。和室に接する扉、キッチンとホール・洗面の間は引き戸 `'slide'`（R-DOOR-20。`derive.ts` の `isSlidingPair`。弧がなく、弧の分離の対象外）
 - スコア: 現行の重みは `score.ts`。廊下の少なさは 8% 以下で満点・14% で0点の折れ線。ドアの数には階段の開口も数える。新しいスコア項目を足すと総二階の total が動くので足さない
 - テンプレートは部屋単位ではなくクラスタ単位（玄関+土間、キッチン+パントリー、主寝室+WIC など）
 - seed で再現可能にする。入力 + seed + genVersion は URL ハッシュに保存する
