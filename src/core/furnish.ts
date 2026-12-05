@@ -221,7 +221,7 @@ export function blockedRects(r: Room, swings: readonly Rect[], kitchenFace: bool
  * 部屋名ラベルは避けない（ラベルは家具の後に空いた場所へ置く。labelSpot）。
  */
 export function furnish(rooms: readonly Room[], doors: readonly Door[], opts: FurnishOpts): FurnitureItem[] {
-  // 開き戸・折れ戸は弧・葉の矩形、扉のない開口（階段の口）は前の 2×2 の通路を避ける
+  // 開き戸・折れ戸は弧・葉の矩形、扉のない開口（階段の口・キッチンと LDK の間など）は前の 2×2 の通路を避ける
   const swings = doors.map((d) => openingPassage(d) ?? doorSwingRect(d))
   const items: FurnitureItem[] = []
   rooms.forEach((r, room) => {
