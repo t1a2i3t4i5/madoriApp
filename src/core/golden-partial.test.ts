@@ -7,8 +7,9 @@ import { diagnoseEmpty, feasibility } from './program'
 import { planName, planTags } from './describe'
 import { explainPlan } from './explain'
 import { planKey } from './enumerate'
+import { computeDoors } from './derive'
 import { derivedDigest, type DerivedDigest } from './derivedDigest'
-import { PARTIAL_CONDITIONS, SEEDS, canon, chokkaRate, hallRatioIndependent, quantile, stairViolations } from './testing'
+import { PARTIAL_CONDITIONS, SEEDS, canon, chokkaRate, hallRatioIndependent, quantile, stairViolations, doorPartnerViolations } from './testing'
 import type { PlanConfig, ScoredPlan } from './types'
 
 /**
@@ -43,14 +44,18 @@ interface Fixture {
 
 /** build() が部分二階の feasibility グリッドで選んだ提示案（seed 1）。退行防止の指標の標本 */
 const gridPlans: ScoredPlan[] = []
+/** build() が選んだすべての提示案（cases と grid。扉の独立検証の標本） */
+const allPlans: ScoredPlan[] = []
 
 function build(): Fixture {
   gridPlans.length = 0
+  allPlans.length = 0
   const cases: Fixture['cases'] = []
   const derived: Fixture['derived'] = { cases: [], grid: {} }
   for (const { name, cfg } of ALL) {
     for (const seed of SEEDS) {
       const gen = generatePlans(copy(cfg), seed)
+      allPlans.push(...gen)
       derived.cases.push(gen.map((p) => derivedDigest(cfg, p)))
       const plans = gen.map((p) => ({
         key: planKey(p), score: p.score.total, name: planName(cfg, p), tags: planTags(cfg, p), explain: explainPlan(cfg, p), floors: rooms(p),
@@ -71,6 +76,7 @@ function build(): Fixture {
         if (!feasibility(cfg).ok) continue
         const plans = generatePlans(cfg, 1)
         gridPlans.push(...plans)
+        allPlans.push(...plans)
         grid[JSON.stringify(cfg)] = plans.map(planKey)
         derived.grid[JSON.stringify(cfg)] = plans.map((p) => derivedDigest(cfg, p))
       }
@@ -132,6 +138,11 @@ describe(`gen-v${GEN_VERSION}-partial スナップショット`, () => {
   it('0案の境界条件の診断（reason と alts）が一致する', () => {
     expect(fixture.diagnoses.length).toBeGreaterThan(0)
     expect(now.diagnoses).toEqual(fixture.diagnoses)
+  })
+
+  it('提示案はすべて扉の相手の規則を満たす（R-DOOR-21〜23。独立検証）', () => {
+    expect(allPlans.length).toBeGreaterThan(200)
+    for (const p of allPlans) expect(doorPartnerViolations(p, computeDoors), planKey(p)).toEqual([])
   })
 
   // 退行防止の指標（hall-stair-spec §10.3）。しきい値は GEN_VERSION 6 の実測（括弧内）に余裕を持たせた値

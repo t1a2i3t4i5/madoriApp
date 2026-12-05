@@ -56,7 +56,7 @@ describe('hasHouseworkLoop: 手計算の例', () => {
 const TIMEOUT = 600_000
 const count = (ps: Plan[]) => [ps.filter(hasHouseworkLoop).length, ps.length]
 
-describe('家事回遊の観測（GEN_VERSION 14 の提示案）', () => {
+describe('家事回遊の観測（GEN_VERSION 15 の提示案）', () => {
   it('標本 fixture の genVersion が現在の GEN_VERSION と一致する', () => {
     for (const s of [popularSample(), gridFullSample(), gridPartSample()]) expect(s.genVersion).toBe(GEN_VERSION)
   }, TIMEOUT)
@@ -65,7 +65,7 @@ describe('家事回遊の観測（GEN_VERSION 14 の提示案）', () => {
     expect(all).toHaveLength(447)
     for (const p of all) expect(hasHouseworkLoop(p)).toBe(houseworkLoopIndependent(p, computeDoors))
   }, TIMEOUT)
-  // 値は GEN_VERSION 14 の実測（v13 は 総二階 7/93・部分二階 21/132）。生成が変わったら測り直す
+  // 値は GEN_VERSION 15 の実測（v14 と同じ。v13 は 総二階 7/93・部分二階 21/132）。生成が変わったら測り直す
   it('人気6: 0%（0/108）', () => {
     expect(count(popularSample().plans)).toEqual([0, 108])
   }, TIMEOUT)

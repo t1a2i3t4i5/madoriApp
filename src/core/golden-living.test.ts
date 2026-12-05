@@ -13,7 +13,7 @@ import { derivedDigest, type DerivedDigest } from './derivedDigest'
 import { loadGrid } from './fixtureSamples'
 import {
   CONDITIONS, PARTIAL_CONDITIONS, SEEDS, canon, chokkaRate, defined, guardViolationsIndependent, hallRatioIndependent,
-  independentViolations, livingStairViolations, quantile, scDoorViolations, stairDoorViolations,
+  doorPartnerViolations, independentViolations, livingStairViolations, quantile, scDoorViolations, stairDoorViolations,
 } from './testing'
 import { isPartial, type PlanConfig, type ScoredPlan } from './types'
 
@@ -153,6 +153,7 @@ describe(`gen-v${GEN_VERSION}-living スナップショット`, () => {
       expect(independentViolations(p), k).toEqual([])
       expect(guardViolationsIndependent(p, computeDoors), k).toEqual([])
       expect(stairDoorViolations(p, computeDoors), k).toEqual([])
+      expect(doorPartnerViolations(p, computeDoors), k).toEqual([])
       // SC の扉は1枚で、相手は玄関・土間だけ（R-DOOR-17）
       expect(scDoorViolations(p, computeDoors), k).toEqual([])
       expect(p.floors[1]?.rooms.some((r) => r.name === 'SC'), k).toBe(false)

@@ -1,5 +1,5 @@
 {
- "genVersion": 14,
+ "genVersion": 15,
  "cases": [
   {
    "name": "部分二階: 30坪/個室3",
@@ -5878,182 +5878,182 @@
   "cases": [
    [
     {
-     "doors": "63c51fbd1742b4c6",
+     "doors": "e1c667a5a0baa136",
      "windows": "622eb746391ef883",
      "furniture": "9d11d0e89686e084"
     },
     {
-     "doors": "30aa192173a0529d",
+     "doors": "a820513c7662c689",
      "windows": "762c7bd4e26fbc7d",
      "furniture": "7a4231250ddf0b92"
     },
     {
-     "doors": "fde41bd50e3693b2",
+     "doors": "766db81994267f6e",
      "windows": "2b369df344a3550b",
      "furniture": "2abb876b14c086f0"
     }
    ],
    [
     {
-     "doors": "ad67b7a5b325a77f",
+     "doors": "c1f073cd9f6dffe4",
      "windows": "db497e829d455ba8",
      "furniture": "2abb876b14c086f0"
     },
     {
-     "doors": "cfdd3a98efe8131f",
+     "doors": "68e19def2a374caa",
      "windows": "3b521cb2d7d851ef",
      "furniture": "f554ca1cd6eae347"
     },
     {
-     "doors": "8cae14c412302a6f",
+     "doors": "3e59cf286830e70f",
      "windows": "d130a48215e43820",
      "furniture": "7a4231250ddf0b92"
     }
    ],
    [
     {
-     "doors": "ad67b7a5b325a77f",
+     "doors": "c1f073cd9f6dffe4",
      "windows": "db497e829d455ba8",
      "furniture": "2abb876b14c086f0"
     },
     {
-     "doors": "127696b59a26b1e9",
+     "doors": "d6b9088a35a722f5",
      "windows": "8d0144366bb81334",
      "furniture": "bdbaf8b2f4ea406c"
     },
     {
-     "doors": "61f442e9f61328de",
+     "doors": "1f9a57c2b4759c65",
      "windows": "8552c137366365dc",
      "furniture": "05397a0568352f06"
     }
    ],
    [
     {
-     "doors": "33bb3383cb78c96b",
+     "doors": "b4dccc6037da4faa",
      "windows": "3a978eb9ec9b99e4",
      "furniture": "0a913493b6f8f299"
     },
     {
-     "doors": "127696b59a26b1e9",
+     "doors": "d6b9088a35a722f5",
      "windows": "8d0144366bb81334",
      "furniture": "bdbaf8b2f4ea406c"
     },
     {
-     "doors": "7050a8da061f0c58",
+     "doors": "ce32829ff97f6732",
      "windows": "44d48e7c1951012c",
      "furniture": "05397a0568352f06"
     }
    ],
    [
     {
-     "doors": "8f3fb761336d48e6",
+     "doors": "2ae3f425653268d0",
      "windows": "6280a8409519097d",
      "furniture": "2abb876b14c086f0"
     },
     {
-     "doors": "cfdd3a98efe8131f",
+     "doors": "68e19def2a374caa",
      "windows": "3b521cb2d7d851ef",
      "furniture": "f554ca1cd6eae347"
     },
     {
-     "doors": "8cae14c412302a6f",
+     "doors": "3e59cf286830e70f",
      "windows": "d130a48215e43820",
      "furniture": "7a4231250ddf0b92"
     }
    ],
    [
     {
-     "doors": "8f3fb761336d48e6",
+     "doors": "2ae3f425653268d0",
      "windows": "6280a8409519097d",
      "furniture": "2abb876b14c086f0"
     },
     {
-     "doors": "127696b59a26b1e9",
+     "doors": "d6b9088a35a722f5",
      "windows": "8d0144366bb81334",
      "furniture": "bdbaf8b2f4ea406c"
     },
     {
-     "doors": "7050a8da061f0c58",
+     "doors": "ce32829ff97f6732",
      "windows": "44d48e7c1951012c",
      "furniture": "05397a0568352f06"
     }
    ],
    [
     {
-     "doors": "c9aebcfa59e9e2a9",
+     "doors": "4869a27a3333cf55",
      "windows": "e4db08c5695c5a9c",
      "furniture": "03438635841d7b3e"
     },
     {
-     "doors": "6f614e1bd587103e",
+     "doors": "44fa4b8d9fc60357",
      "windows": "013fe16399dd942f",
      "furniture": "10d7b53fd896e8bf"
     },
     {
-     "doors": "d75352ccdf3459c1",
+     "doors": "7897f9323c80020e",
      "windows": "baa66f5e4ba3b27b",
      "furniture": "45ebf3fe88e8dc35"
     }
    ],
    [
     {
-     "doors": "243b4bc5b0f1b16c",
+     "doors": "b25bb917bfd117bd",
      "windows": "162ad7070ae86135",
      "furniture": "4baf953ebde526c6"
     },
     {
-     "doors": "956bf8872810ab2d",
+     "doors": "d2cb8aa133e62843",
      "windows": "1150584becb6b89e",
      "furniture": "12a0db9b66426443"
     },
     {
-     "doors": "9041f7374ada07f5",
+     "doors": "29a29d3f080b3956",
      "windows": "04bdcf23d14891bd",
      "furniture": "d42e06d6eacbe455"
     }
    ],
    [
     {
-     "doors": "243b4bc5b0f1b16c",
+     "doors": "b25bb917bfd117bd",
      "windows": "162ad7070ae86135",
      "furniture": "4baf953ebde526c6"
     },
     {
-     "doors": "956bf8872810ab2d",
+     "doors": "d2cb8aa133e62843",
      "windows": "1150584becb6b89e",
      "furniture": "12a0db9b66426443"
     },
     {
-     "doors": "8583cc78101c6394",
+     "doors": "9d995a12250a5fcc",
      "windows": "a30a050072a1d171",
      "furniture": "5c2b69025a706ba5"
     }
    ],
    [
     {
-     "doors": "9a6a6dd991aad0ed",
+     "doors": "602190067a6da28a",
      "windows": "ac94228d44a17083",
      "furniture": "4baf953ebde526c6"
     },
     {
-     "doors": "4992225eb0ca2812",
+     "doors": "1829e22572027f72",
      "windows": "b9a82562ef727220",
      "furniture": "12a0db9b66426443"
     },
     {
-     "doors": "b27ae1606484f506",
+     "doors": "a47e81c907f8ef67",
      "windows": "5b950c4ab56cce24",
      "furniture": "f5cc762fdec83949"
     }
    ],
    [
     {
-     "doors": "a83c42e1c114fc7d",
+     "doors": "bf98781cd1259813",
      "windows": "33c4e57ed3d28248",
      "furniture": "10d7b53fd896e8bf"
     },
     {
-     "doors": "02b920092900cf62",
+     "doors": "714181cdb40c039d",
      "windows": "5997958962c82a26",
      "furniture": "3b0d01776c45e5c9"
     },
@@ -6065,12 +6065,12 @@
    ],
    [
     {
-     "doors": "a83c42e1c114fc7d",
+     "doors": "bf98781cd1259813",
      "windows": "33c4e57ed3d28248",
      "furniture": "10d7b53fd896e8bf"
     },
     {
-     "doors": "02b920092900cf62",
+     "doors": "714181cdb40c039d",
      "windows": "5997958962c82a26",
      "furniture": "3b0d01776c45e5c9"
     },
@@ -6082,204 +6082,204 @@
    ],
    [
     {
-     "doors": "80ea4a41237ca19e",
+     "doors": "e0365470fc6aba51",
      "windows": "e8b15d6ae51217a0",
      "furniture": "ce9203732f234d8a"
     },
     {
-     "doors": "6c7c0400720ff4a3",
+     "doors": "1c81b79dfc289952",
      "windows": "1a859f5365bb0c7e",
      "furniture": "9c5d25c263013f81"
     },
     {
-     "doors": "87f9affa9eeb1c75",
+     "doors": "b4ef530c492888d5",
      "windows": "57b7c920ed795673",
      "furniture": "a30c4e4b817088a6"
     }
    ],
    [
     {
-     "doors": "1a5231d5ca5a975c",
+     "doors": "2686564fc2f5d6f9",
      "windows": "27f7f894c380a666",
      "furniture": "3c4ebef4f6716c2d"
     },
     {
-     "doors": "013cda3c3c31ff2f",
+     "doors": "df81762b70306779",
      "windows": "dd4cd9745a1802e3",
      "furniture": "8571b3d3f567b236"
     },
     {
-     "doors": "c95057de013cf607",
+     "doors": "77e580019f200c73",
      "windows": "9f4ebc5c8965f2dc",
      "furniture": "0013541ae48a192f"
     }
    ],
    [
     {
-     "doors": "6c7c0400720ff4a3",
+     "doors": "1c81b79dfc289952",
      "windows": "1a859f5365bb0c7e",
      "furniture": "9c5d25c263013f81"
     },
     {
-     "doors": "2f402b6c4f8d19f1",
+     "doors": "4b6b0aea21616e44",
      "windows": "54eef9821da6923e",
      "furniture": "a331aa983721070b"
     },
     {
-     "doors": "c95057de013cf607",
+     "doors": "77e580019f200c73",
      "windows": "9f4ebc5c8965f2dc",
      "furniture": "0013541ae48a192f"
     }
    ],
    [
     {
-     "doors": "8f57ae0c00daf05a",
+     "doors": "85e93b76a028653c",
      "windows": "4d8098f0f17ff6c9",
      "furniture": "68f417a0bc5151a7"
     },
     {
-     "doors": "a377736fef9dfd4a",
+     "doors": "541df63d25f6dc5c",
      "windows": "21ec7b720b87b45f",
      "furniture": "de627f8c4f6c8eef"
     },
     {
-     "doors": "19ea10c2da2e5b25",
+     "doors": "350555eb68874e6b",
      "windows": "5a2e5c69cb51483f",
      "furniture": "c6bdd73684f5910d"
     }
    ],
    [
     {
-     "doors": "ab85862e2857665f",
+     "doors": "7b0639df7c7e3c10",
      "windows": "736513e0105cfd72",
      "furniture": "04cb75459c4bb330"
     },
     {
-     "doors": "69327dcfc0921423",
+     "doors": "586fcf49d93c3d2b",
      "windows": "12cda8fe674bd3e7",
      "furniture": "08355f37249e3ea3"
     },
     {
-     "doors": "22096c1769a6e954",
+     "doors": "73be64519d122645",
      "windows": "8dccc13e894d4560",
      "furniture": "6df128196ebdd844"
     }
    ],
    [
     {
-     "doors": "ab85862e2857665f",
+     "doors": "7b0639df7c7e3c10",
      "windows": "736513e0105cfd72",
      "furniture": "04cb75459c4bb330"
     },
     {
-     "doors": "2f402b6c4f8d19f1",
+     "doors": "4b6b0aea21616e44",
      "windows": "54eef9821da6923e",
      "furniture": "a331aa983721070b"
     },
     {
-     "doors": "22096c1769a6e954",
+     "doors": "73be64519d122645",
      "windows": "8dccc13e894d4560",
      "furniture": "6df128196ebdd844"
     }
    ],
    [
     {
-     "doors": "bd3b51999e3aa630",
+     "doors": "f93c19815c541a35",
      "windows": "6d7c1b9fc283d1f0",
      "furniture": "a5c42d1990de86e9"
     },
     {
-     "doors": "1a7ddc6674306085",
+     "doors": "ab8fd23e0d34eb27",
      "windows": "db988ec209b1c907",
      "furniture": "802c1ea495e6c608"
     },
     {
-     "doors": "94fba0d4a88d24cb",
+     "doors": "72078200012be313",
      "windows": "f4c933a74d25c3bd",
      "furniture": "353bca5f97dbd55e"
     }
    ],
    [
     {
-     "doors": "bd3b51999e3aa630",
+     "doors": "f93c19815c541a35",
      "windows": "6d7c1b9fc283d1f0",
      "furniture": "a5c42d1990de86e9"
     },
     {
-     "doors": "94fba0d4a88d24cb",
+     "doors": "72078200012be313",
      "windows": "f4c933a74d25c3bd",
      "furniture": "353bca5f97dbd55e"
     },
     {
-     "doors": "1a7ddc6674306085",
+     "doors": "ab8fd23e0d34eb27",
      "windows": "db988ec209b1c907",
      "furniture": "802c1ea495e6c608"
     }
    ],
    [
     {
-     "doors": "94fba0d4a88d24cb",
+     "doors": "72078200012be313",
      "windows": "f4c933a74d25c3bd",
      "furniture": "353bca5f97dbd55e"
     },
     {
-     "doors": "2208f54814015ff6",
+     "doors": "ebbc52ba1f00257c",
      "windows": "a0c1bf577d13f907",
      "furniture": "94214a8072ca60d8"
     },
     {
-     "doors": "1a7ddc6674306085",
+     "doors": "ab8fd23e0d34eb27",
      "windows": "db988ec209b1c907",
      "furniture": "802c1ea495e6c608"
     }
    ],
    [
     {
-     "doors": "420b6313f8ca24e3",
+     "doors": "0c6cb8563b68aea7",
      "windows": "8c2f2e2556b57d3a",
      "furniture": "18cca7b362fd5d01"
     },
     {
-     "doors": "1a7ddc6674306085",
+     "doors": "ab8fd23e0d34eb27",
      "windows": "db988ec209b1c907",
      "furniture": "802c1ea495e6c608"
     },
     {
-     "doors": "94fba0d4a88d24cb",
+     "doors": "72078200012be313",
      "windows": "f4c933a74d25c3bd",
      "furniture": "353bca5f97dbd55e"
     }
    ],
    [
     {
-     "doors": "2208f54814015ff6",
+     "doors": "ebbc52ba1f00257c",
      "windows": "a0c1bf577d13f907",
      "furniture": "94214a8072ca60d8"
     },
     {
-     "doors": "1a7ddc6674306085",
+     "doors": "ab8fd23e0d34eb27",
      "windows": "db988ec209b1c907",
      "furniture": "802c1ea495e6c608"
     },
     {
-     "doors": "5d7a34098ba01d79",
+     "doors": "4873530e5e87c7d0",
      "windows": "ba95687ff42d0d89",
      "furniture": "13c0ad018d72c113"
     }
    ],
    [
     {
-     "doors": "2208f54814015ff6",
+     "doors": "ebbc52ba1f00257c",
      "windows": "a0c1bf577d13f907",
      "furniture": "94214a8072ca60d8"
     },
     {
-     "doors": "1a7ddc6674306085",
+     "doors": "ab8fd23e0d34eb27",
      "windows": "db988ec209b1c907",
      "furniture": "802c1ea495e6c608"
     },
     {
-     "doors": "420b6313f8ca24e3",
+     "doors": "0c6cb8563b68aea7",
      "windows": "8c2f2e2556b57d3a",
      "furniture": "18cca7b362fd5d01"
     }
@@ -6291,19 +6291,19 @@
      "furniture": "e8b19eb60e615e01"
     },
     {
-     "doors": "b2c4d6e7221b36ea",
+     "doors": "414a49950d9a68ea",
      "windows": "b92e2d5f8ef7402e",
      "furniture": "0d17063722b52753"
     },
     {
-     "doors": "e136e768aab881a0",
+     "doors": "f4e3693cb3491e6b",
      "windows": "f264b822610f2605",
      "furniture": "4140ac8afdfdeafb"
     }
    ],
    [
     {
-     "doors": "b2c4d6e7221b36ea",
+     "doors": "414a49950d9a68ea",
      "windows": "b92e2d5f8ef7402e",
      "furniture": "0d17063722b52753"
     },
@@ -6313,7 +6313,7 @@
      "furniture": "4e6e3bd59edf1e20"
     },
     {
-     "doors": "cc0f0a9ea58b0db8",
+     "doors": "d78f564262e0bd15",
      "windows": "67cf0329bee860ec",
      "furniture": "39d562850b64731a"
     }
@@ -6325,12 +6325,12 @@
      "furniture": "4e6e3bd59edf1e20"
     },
     {
-     "doors": "fd99504ec22b419d",
+     "doors": "2a8722ee0ad091c9",
      "windows": "d6b0ee14ba8718ae",
      "furniture": "083da900c5033c13"
     },
     {
-     "doors": "e136e768aab881a0",
+     "doors": "f4e3693cb3491e6b",
      "windows": "f264b822610f2605",
      "furniture": "4140ac8afdfdeafb"
     }
@@ -6347,19 +6347,19 @@
      "furniture": "6abd7c95d8564d3b"
     },
     {
-     "doors": "5a549c60a5a0b37f",
+     "doors": "bcecb0f4cf028607",
      "windows": "613075d3fbcebd7e",
      "furniture": "146f3659de7e980c"
     }
    ],
    [
     {
-     "doors": "cc0f0a9ea58b0db8",
+     "doors": "d78f564262e0bd15",
      "windows": "67cf0329bee860ec",
      "furniture": "39d562850b64731a"
     },
     {
-     "doors": "b2c4d6e7221b36ea",
+     "doors": "414a49950d9a68ea",
      "windows": "b92e2d5f8ef7402e",
      "furniture": "0d17063722b52753"
     },
@@ -6371,12 +6371,12 @@
    ],
    [
     {
-     "doors": "cc0f0a9ea58b0db8",
+     "doors": "d78f564262e0bd15",
      "windows": "67cf0329bee860ec",
      "furniture": "39d562850b64731a"
     },
     {
-     "doors": "b2c4d6e7221b36ea",
+     "doors": "414a49950d9a68ea",
      "windows": "b92e2d5f8ef7402e",
      "furniture": "0d17063722b52753"
     },
@@ -6500,51 +6500,51 @@
    "{\"area\":24,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"void\"],\"story\":\"partial\"}": [],
    "{\"area\":28,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[],\"story\":\"partial\"}": [
     {
-     "doors": "45456b2472460a63",
+     "doors": "1e5bde9efa731623",
      "windows": "5f7f60e2233c7e64",
      "furniture": "0f67579b8edb6f5e"
     },
     {
-     "doors": "031d6b91d17a7a7b",
+     "doors": "6c5209f7df85b081",
      "windows": "809ac8823f22d64c",
      "furniture": "f8c156eac34f11ea"
     },
     {
-     "doors": "1f35283f5d5db5db",
+     "doors": "f337f610dda0ca4b",
      "windows": "b0e9c5724379ba51",
      "furniture": "6ce898b9c8b4bdbd"
     }
    ],
    "{\"area\":28,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"doma\"],\"story\":\"partial\"}": [
     {
-     "doors": "bb34a33612e4d34f",
+     "doors": "40d030fa8539fda5",
      "windows": "58031ef0c12bed97",
      "furniture": "f8c156eac34f11ea"
     },
     {
-     "doors": "5e4b0c6d6f92fe06",
+     "doors": "567fae39fbb7d967",
      "windows": "4f88729f51ab62ac",
      "furniture": "b7d7b484d805b589"
     },
     {
-     "doors": "10e2c48ac0433037",
+     "doors": "c320074b565dc33c",
      "windows": "b77e40e864db96fe",
      "furniture": "ced32512acb30694"
     }
    ],
    "{\"area\":28,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"void\"],\"story\":\"partial\"}": [
     {
-     "doors": "f8ef0510b32d5297",
+     "doors": "9e019f5177365880",
      "windows": "3676a4bb33c35b68",
      "furniture": "7754701cc1994067"
     },
     {
-     "doors": "8361b26eb0bbec2f",
+     "doors": "5ee12f242dc76331",
      "windows": "cd9fb57ce26d58ca",
      "furniture": "814aa53573a666ff"
     },
     {
-     "doors": "ed377f9cbca5d472",
+     "doors": "cb42e68bcb2b7a96",
      "windows": "0948395042d9a011",
      "furniture": "409fb56bdff50b31"
     }
@@ -6552,34 +6552,34 @@
    "{\"area\":28,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"laundry\",\"pantry\",\"wic\"],\"story\":\"partial\"}": [],
    "{\"area\":28,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[],\"story\":\"partial\"}": [
     {
-     "doors": "2ca9018e54b1dc72",
+     "doors": "763d3a159c4bcbf9",
      "windows": "91c0eecbf17e1b2e",
      "furniture": "9cdeea5dab55bf09"
     },
     {
-     "doors": "7193e4d31adb3fef",
+     "doors": "ac312be093845d44",
      "windows": "a64a6d02b787c8b7",
      "furniture": "d3c924485f7df234"
     },
     {
-     "doors": "bb16812f0e901330",
+     "doors": "f1559d3f431f8021",
      "windows": "dbd891f08a1f6a3e",
      "furniture": "c97f6f0bc109f8ce"
     }
    ],
    "{\"area\":28,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"doma\"],\"story\":\"partial\"}": [
     {
-     "doors": "69eb3d5aa335adcf",
+     "doors": "6b1ef6281638fff2",
      "windows": "f8292c036a07e354",
      "furniture": "9cdeea5dab55bf09"
     },
     {
-     "doors": "46a6fe94941215e4",
+     "doors": "95cd99347444f924",
      "windows": "6679d16b067fd4cd",
      "furniture": "d3c924485f7df234"
     },
     {
-     "doors": "b04ab5de4e1a11cd",
+     "doors": "1901019f72e0400d",
      "windows": "f8072e4e1823ce0d",
      "furniture": "c97f6f0bc109f8ce"
     }
@@ -6588,170 +6588,170 @@
    "{\"area\":28,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"laundry\",\"pantry\",\"wic\"],\"story\":\"partial\"}": [],
    "{\"area\":32,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[],\"story\":\"partial\"}": [
     {
-     "doors": "80ea4a41237ca19e",
+     "doors": "e0365470fc6aba51",
      "windows": "e8b15d6ae51217a0",
      "furniture": "ce9203732f234d8a"
     },
     {
-     "doors": "6c7c0400720ff4a3",
+     "doors": "1c81b79dfc289952",
      "windows": "1a859f5365bb0c7e",
      "furniture": "9c5d25c263013f81"
     },
     {
-     "doors": "87f9affa9eeb1c75",
+     "doors": "b4ef530c492888d5",
      "windows": "57b7c920ed795673",
      "furniture": "a30c4e4b817088a6"
     }
    ],
    "{\"area\":32,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"doma\"],\"story\":\"partial\"}": [
     {
-     "doors": "c549e3fdcd9917b2",
+     "doors": "28bbac5c36c21130",
      "windows": "22dc616a4d69437f",
      "furniture": "400629b7660b941c"
     },
     {
-     "doors": "18aa87ace245de03",
+     "doors": "e8d1815aec3e9083",
      "windows": "1c054b1cd7b32016",
      "furniture": "de627f8c4f6c8eef"
     },
     {
-     "doors": "6bec3e710453a011",
+     "doors": "612872b84b3304bb",
      "windows": "c3e69563caca5862",
      "furniture": "c6bdd73684f5910d"
     }
    ],
    "{\"area\":32,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"void\"],\"story\":\"partial\"}": [
     {
-     "doors": "aa7d7ac94479b390",
+     "doors": "9844bb9d9618ce5f",
      "windows": "c88007a3ce3c35c1",
      "furniture": "6ef0e6e6f18e28b6"
     },
     {
-     "doors": "d8d53add0197062b",
+     "doors": "2eb73f85227022f9",
      "windows": "af7df71c3899115e",
      "furniture": "37347a4f7e812cf1"
     },
     {
-     "doors": "7f083fcdf14a8298",
+     "doors": "31f06e6fc3297d4e",
      "windows": "f9b72f12366d57e8",
      "furniture": "5cacf62ec5f76773"
     }
    ],
    "{\"area\":32,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"laundry\",\"pantry\",\"wic\"],\"story\":\"partial\"}": [
     {
-     "doors": "9a926170980eb497",
+     "doors": "133fbdb91e933309",
      "windows": "6bd53d9b208caf48",
      "furniture": "4b8dd43ae576667c"
     },
     {
-     "doors": "9d8eb2061f94ac0f",
+     "doors": "d0bcda0bed55acf0",
      "windows": "76c6f47fe0980cc2",
      "furniture": "bc27dcf3147dbf8d"
     },
     {
-     "doors": "1dd76bfb0b442512",
+     "doors": "adc84f69f224ad93",
      "windows": "8ba98aa74b5cda01",
      "furniture": "7f8b8a9f818def18"
     }
    ],
    "{\"area\":32,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[],\"story\":\"partial\"}": [
     {
-     "doors": "e433e39dc65a15ea",
+     "doors": "699f4bb9825d6550",
      "windows": "31e8d15c88de0188",
      "furniture": "3fe07e8a39a64d5a"
     },
     {
-     "doors": "e04bb9c7e32642b4",
+     "doors": "e730e64d503d9250",
      "windows": "ff558d3e46ca78e6",
      "furniture": "1ae3f4ff29162a5c"
     },
     {
-     "doors": "f513ddc716caf796",
+     "doors": "3c95d5d9f1fc1fbc",
      "windows": "640d5ce4a20a99eb",
      "furniture": "ab90792ae43e508c"
     }
    ],
    "{\"area\":32,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"doma\"],\"story\":\"partial\"}": [
     {
-     "doors": "e3230f30e61c9ecd",
+     "doors": "999312cd44f38fe5",
      "windows": "15623ee4a9a99640",
      "furniture": "78be7c20dd6802b8"
     },
     {
-     "doors": "8e3b77c94da8a2d2",
+     "doors": "ac70b507949f9dd0",
      "windows": "a17c590fdb4a4ec8",
      "furniture": "3fe07e8a39a64d5a"
     },
     {
-     "doors": "4a25d02f63f61472",
+     "doors": "c79584edca26fbc2",
      "windows": "fbb9fdbf0c96c712",
      "furniture": "e313e0091f590956"
     }
    ],
    "{\"area\":32,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"void\"],\"story\":\"partial\"}": [
     {
-     "doors": "6046dc408c0668a6",
+     "doors": "0378b7c4948ac194",
      "windows": "c7002e0fea790aa6",
      "furniture": "f1e4f95a21d521de"
     },
     {
-     "doors": "6723055f85c5fe6d",
+     "doors": "690434cd77b0aed0",
      "windows": "aa75302dd8dcae86",
      "furniture": "1b49190663da42e1"
     },
     {
-     "doors": "495af091a26d3905",
+     "doors": "790a1ffba7071030",
      "windows": "ca0b552e2fcc48c8",
      "furniture": "66628eb098837575"
     }
    ],
    "{\"area\":32,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"laundry\",\"pantry\",\"wic\"],\"story\":\"partial\"}": [
     {
-     "doors": "8437c4a779ca1f14",
+     "doors": "7d43a61519134739",
      "windows": "88ff23fab5a6edff",
      "furniture": "667f8e7c44cfd0c1"
     },
     {
-     "doors": "2a4ed907b34e2744",
+     "doors": "278ce2206cdc3e23",
      "windows": "5832e6fc27df3e7f",
      "furniture": "c208226e1b6de9ac"
     },
     {
-     "doors": "cc1c7f4504588b7c",
+     "doors": "bcca1f118fb5d013",
      "windows": "4e5933f2a9f03386",
      "furniture": "e07f993b2195e7db"
     }
    ],
    "{\"area\":32,\"floors\":2,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[],\"story\":\"partial\"}": [
     {
-     "doors": "8a7efc5e647ca5a2",
+     "doors": "2a2b265b932381e8",
      "windows": "f126fc44659b790d",
      "furniture": "ab6703ed8bc73387"
     },
     {
-     "doors": "2e93ea4c02bc0a17",
+     "doors": "044623bcf90accc1",
      "windows": "7bbc8e14b7d3a90a",
      "furniture": "b1aa9bf1e64fd44f"
     },
     {
-     "doors": "6f88ec452d06ed48",
+     "doors": "b38bb5bd38f469e0",
      "windows": "fbab2ea1221e85f0",
      "furniture": "85dfd6de3f22e0a1"
     }
    ],
    "{\"area\":32,\"floors\":2,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[\"doma\"],\"story\":\"partial\"}": [
     {
-     "doors": "46da331a573c9862",
+     "doors": "387d66082f180b06",
      "windows": "64dd9f633f8f1788",
      "furniture": "ab6703ed8bc73387"
     },
     {
-     "doors": "7a2accf04e443cf1",
+     "doors": "6b1e7306af4a0c73",
      "windows": "e867192ca059378e",
      "furniture": "d1f1ec4761f55548"
     },
     {
-     "doors": "99c8ced8ef2089b5",
+     "doors": "01349ac9d6fef206",
      "windows": "8fe273f6445f31ed",
      "furniture": "b1aa9bf1e64fd44f"
     }
@@ -6759,109 +6759,109 @@
    "{\"area\":32,\"floors\":2,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[\"void\"],\"story\":\"partial\"}": [],
    "{\"area\":32,\"floors\":2,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[\"laundry\",\"pantry\",\"wic\"],\"story\":\"partial\"}": [
     {
-     "doors": "382243707215f1d3",
+     "doors": "9e57ef3c1a43462d",
      "windows": "a1228b0f91e27b60",
      "furniture": "505ee024383ad38b"
     },
     {
-     "doors": "14dd73ebdc8fb495",
+     "doors": "878869ad994cf195",
      "windows": "cab12aeb1160e72f",
      "furniture": "d118c8dcd6d280ca"
     },
     {
-     "doors": "0ac5d3e0cda4b50c",
+     "doors": "ea24bd0b75ef4493",
      "windows": "72ed13f0d8b043c5",
      "furniture": "d9d14b8146535408"
     }
    ],
    "{\"area\":36,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[],\"story\":\"partial\"}": [
     {
-     "doors": "8f44a299c8681b51",
+     "doors": "48eb5ff90ff8d2e1",
      "windows": "d68da48a9c6eee3e",
      "furniture": "4f72204fe78c1e6a"
     },
     {
-     "doors": "22f0dc9eab763dd4",
+     "doors": "58ff149d14528c5c",
      "windows": "ac836cdbc298c461",
      "furniture": "fd2ba2651030fbf6"
     },
     {
-     "doors": "db8c75451e91b9e0",
+     "doors": "6ae40c89135143f2",
      "windows": "a48000bc907b0806",
      "furniture": "4dcedb02f949d4d4"
     }
    ],
    "{\"area\":36,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"doma\"],\"story\":\"partial\"}": [
     {
-     "doors": "9037417daccb5a7f",
+     "doors": "f43d12659bbbd612",
      "windows": "7746b2d64bf2cb49",
      "furniture": "4f72204fe78c1e6a"
     },
     {
-     "doors": "257a9fdabf5dece2",
+     "doors": "bf47bd75427f2168",
      "windows": "e9642add57a9f3d5",
      "furniture": "4080b7407117ffa8"
     },
     {
-     "doors": "acf7e9a53f22c1a1",
+     "doors": "7140723d0ce687c9",
      "windows": "3b038813567d6cf8",
      "furniture": "3635af565e8c37d7"
     }
    ],
    "{\"area\":36,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"void\"],\"story\":\"partial\"}": [
     {
-     "doors": "9377716c8a4b24be",
+     "doors": "861f06159bda6478",
      "windows": "df254d427bbaf4a5",
      "furniture": "b7dc942b2472832f"
     },
     {
-     "doors": "dc36cebf1d2c4650",
+     "doors": "f67faf18cd474d64",
      "windows": "a550d15d6b936e75",
      "furniture": "57124e12640ec070"
     },
     {
-     "doors": "f7cce80ea6019bb5",
+     "doors": "a22ff6cfb347aa22",
      "windows": "982faca1e07a6f21",
      "furniture": "f6ac1e48c28d0a6c"
     }
    ],
    "{\"area\":36,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"laundry\",\"pantry\",\"wic\"],\"story\":\"partial\"}": [
     {
-     "doors": "104aa5c145a2616e",
+     "doors": "57226e0f1e30f6c8",
      "windows": "052de62e9c2f6a7a",
      "furniture": "fc650de1aae60b04"
     },
     {
-     "doors": "a6bf48a86692aa15",
+     "doors": "787d601d795d940b",
      "windows": "68dbc60fb44291ae",
      "furniture": "b2e8454d93489265"
     },
     {
-     "doors": "5e82fed04b3fd9a9",
+     "doors": "7c43a1bc83d04216",
      "windows": "e745e81417929db9",
      "furniture": "10659bdfd406c2d4"
     }
    ],
    "{\"area\":36,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[],\"story\":\"partial\"}": [
     {
-     "doors": "c79b2e7c43555f2b",
+     "doors": "f25f57320686f650",
      "windows": "7b1d9e4e83b576dc",
      "furniture": "b4125c1bd6890edb"
     },
     {
-     "doors": "04209386ee94b526",
+     "doors": "1450c4206b230f80",
      "windows": "48511ed86f3502ee",
      "furniture": "c225ab6588e72a87"
     },
     {
-     "doors": "6658df083742637f",
+     "doors": "f2baaa6621803d52",
      "windows": "f04dd1ae1c177161",
      "furniture": "e51c5d2e33d8140c"
     }
    ],
    "{\"area\":36,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"doma\"],\"story\":\"partial\"}": [
     {
-     "doors": "68cc7f31427eb17d",
+     "doors": "9f3317142e4abb60",
      "windows": "746b39ef09095482",
      "furniture": "877e56d7c9f995ec"
     },
@@ -6871,75 +6871,75 @@
      "furniture": "f501ef48d9d969a5"
     },
     {
-     "doors": "f8509f7b0abf3b8a",
+     "doors": "1dcefe7b1dd1dda0",
      "windows": "3d7b85017c3b9e3f",
      "furniture": "af4cef00dcc75078"
     }
    ],
    "{\"area\":36,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"void\"],\"story\":\"partial\"}": [
     {
-     "doors": "00d99ea7e952cf88",
+     "doors": "dc4e909b0065d800",
      "windows": "56ceaf389478a367",
      "furniture": "2715537f7e25f650"
     },
     {
-     "doors": "d7886bdb6a89bd5e",
+     "doors": "02a66114a1b75569",
      "windows": "7abd0d6756b41c77",
      "furniture": "91c6dd3592b3e9d6"
     },
     {
-     "doors": "2eca8c5d0773b233",
+     "doors": "0cdce14d149a0c67",
      "windows": "45e937d03cf67c3e",
      "furniture": "610d2442bc0b0ba9"
     }
    ],
    "{\"area\":36,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"laundry\",\"pantry\",\"wic\"],\"story\":\"partial\"}": [
     {
-     "doors": "cf7c69d25452e8d3",
+     "doors": "e481c1ce2ecc27d5",
      "windows": "23bc1993d33104a7",
      "furniture": "cdf2447af7c4d437"
     },
     {
-     "doors": "71585027614b0d9c",
+     "doors": "c9da9eac1e3651d1",
      "windows": "d2456b8c96fb48b5",
      "furniture": "f758d799aad6f355"
     },
     {
-     "doors": "62b0f8f53a0c0bec",
+     "doors": "95ac79c6e60f0306",
      "windows": "91b670e6762f8713",
      "furniture": "254e8d362892b69a"
     }
    ],
    "{\"area\":36,\"floors\":2,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[],\"story\":\"partial\"}": [
     {
-     "doors": "167b5362ce178dc0",
+     "doors": "df3f983a5a7df013",
      "windows": "93cde8f592666b53",
      "furniture": "7527ce57f86734dc"
     },
     {
-     "doors": "d4009a60a1f374ff",
+     "doors": "a7309c36d2658fc2",
      "windows": "1ed4a584e10311a9",
      "furniture": "41df512d9107d976"
     },
     {
-     "doors": "267f8f3f28978e47",
+     "doors": "dd6983ec10153852",
      "windows": "661eedb5f06d3b08",
      "furniture": "765be9acb726c3a4"
     }
    ],
    "{\"area\":36,\"floors\":2,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[\"doma\"],\"story\":\"partial\"}": [
     {
-     "doors": "e3c8e156cdbee363",
+     "doors": "09997c6116c74116",
      "windows": "8364912b259137b2",
      "furniture": "afc6d73a7b44e15c"
     },
     {
-     "doors": "1d70d9beffa61c10",
+     "doors": "b910016c0e6b0438",
      "windows": "4cbdb3b78cf5c091",
      "furniture": "e4ef3b334c26d898"
     },
     {
-     "doors": "e231c7b88a77d8ea",
+     "doors": "fc1c8797feb761ab",
      "windows": "7bd109a8609c572a",
      "furniture": "1a5453a8fbce289a"
     }
@@ -6947,51 +6947,51 @@
    "{\"area\":36,\"floors\":2,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[\"void\"],\"story\":\"partial\"}": [],
    "{\"area\":36,\"floors\":2,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[\"laundry\",\"pantry\",\"wic\"],\"story\":\"partial\"}": [
     {
-     "doors": "6d73d6b5d92ca119",
+     "doors": "e06cfb6744c50b12",
      "windows": "7a3da2d4a3222b0e",
      "furniture": "a031fad7bba1921e"
     },
     {
-     "doors": "180b3022d3934d61",
+     "doors": "beaea5aa14f451bb",
      "windows": "590f2963b6f2a62d",
      "furniture": "515e52981d35a341"
     },
     {
-     "doors": "1f9db676aec31a98",
+     "doors": "7ab81af742221937",
      "windows": "eedda8a8b140f7f8",
      "furniture": "7c7f52cdba3951d6"
     }
    ],
    "{\"area\":36,\"floors\":2,\"rooms\":5,\"parking\":1,\"garden\":1,\"feats\":[],\"story\":\"partial\"}": [
     {
-     "doors": "081d0202df1ef738",
+     "doors": "136651deb8908929",
      "windows": "5ba6ec1ed6b2cd4d",
      "furniture": "41c7fbecf984a5ae"
     },
     {
-     "doors": "1882ed0bfb839def",
+     "doors": "12f802b8c2620d0d",
      "windows": "fe24a11d57c4ed6e",
      "furniture": "2f8c701805c15c67"
     },
     {
-     "doors": "822a06886e2963b6",
+     "doors": "3dfea229629f42cc",
      "windows": "0b4b8a3e1226ccd6",
      "furniture": "0137ba846cc3cd3f"
     }
    ],
    "{\"area\":36,\"floors\":2,\"rooms\":5,\"parking\":1,\"garden\":1,\"feats\":[\"doma\"],\"story\":\"partial\"}": [
     {
-     "doors": "e1cb9897118560d2",
+     "doors": "b05e21db49df79f1",
      "windows": "33eb2734ba8a9152",
      "furniture": "552ace4c81b553eb"
     },
     {
-     "doors": "e5a3f2157011ab09",
+     "doors": "af3ec2f25c055c50",
      "windows": "bc27ae105b822c93",
      "furniture": "237f4b8dcf1de476"
     },
     {
-     "doors": "76fde066498bfde6",
+     "doors": "47e759766226462c",
      "windows": "1d7bbca62f14fa1d",
      "furniture": "2f8c701805c15c67"
     }
@@ -7000,92 +7000,92 @@
    "{\"area\":36,\"floors\":2,\"rooms\":5,\"parking\":1,\"garden\":1,\"feats\":[\"laundry\",\"pantry\",\"wic\"],\"story\":\"partial\"}": [],
    "{\"area\":40,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[],\"story\":\"partial\"}": [
     {
-     "doors": "ce34687d663f173e",
+     "doors": "143e3d298810c087",
      "windows": "b0645f39cc1ea96b",
      "furniture": "9b28c112e7f96e81"
     },
     {
-     "doors": "e898840bccaac13f",
+     "doors": "3fbd3e9db921cdb1",
      "windows": "21368233c4e3416b",
      "furniture": "47b2fd7ad626653b"
     },
     {
-     "doors": "73a9ba1b7543cd59",
+     "doors": "ce0cbe6d648ffbea",
      "windows": "18532db73d519a7e",
      "furniture": "adbdcfac2c49feaa"
     }
    ],
    "{\"area\":40,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"doma\"],\"story\":\"partial\"}": [
     {
-     "doors": "d28950ed983e5b9c",
+     "doors": "8bfa790a9461df72",
      "windows": "e5dcd16e190b3519",
      "furniture": "edfc05ab261c28ac"
     },
     {
-     "doors": "fa04e6182065a2bf",
+     "doors": "fe214d8c666ec3dd",
      "windows": "f1e764c124da6fdc",
      "furniture": "cf34f042d794f2c2"
     },
     {
-     "doors": "b4e26fc823aad6d4",
+     "doors": "1e0b5a4202b9c6e9",
      "windows": "b90a7766fe7a1b93",
      "furniture": "e2a547ac9e38f467"
     }
    ],
    "{\"area\":40,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"void\"],\"story\":\"partial\"}": [
     {
-     "doors": "b4f0730f1b00b872",
+     "doors": "d4eced05c6a06a42",
      "windows": "5b7d23030fda45d3",
      "furniture": "2e4b27248e878051"
     },
     {
-     "doors": "345a2aaa1a79518b",
+     "doors": "9a04958b628f8814",
      "windows": "8cda1fa44994af38",
      "furniture": "47cd77fae995ffc3"
     },
     {
-     "doors": "7a2158bb7dac37b1",
+     "doors": "a968fe5f6234cb42",
      "windows": "972e1cb7dd897acb",
      "furniture": "b9ef849e3790de4f"
     }
    ],
    "{\"area\":40,\"floors\":2,\"rooms\":2,\"parking\":1,\"garden\":1,\"feats\":[\"laundry\",\"pantry\",\"wic\"],\"story\":\"partial\"}": [
     {
-     "doors": "6f1c8d19288d7ce7",
+     "doors": "da6c934f8695daa7",
      "windows": "fd93279881e040d0",
      "furniture": "532469155588e279"
     },
     {
-     "doors": "580f0c328f7b3564",
+     "doors": "9d14d862c8e65e49",
      "windows": "cc2a7152b6e56a56",
      "furniture": "735358061fba5f01"
     },
     {
-     "doors": "7b4b41d85aeeffb5",
+     "doors": "896c29791498d67a",
      "windows": "a961c524e024c2ac",
      "furniture": "54e57d4066b46c1e"
     }
    ],
    "{\"area\":40,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[],\"story\":\"partial\"}": [
     {
-     "doors": "fefab0b1f24404bc",
+     "doors": "e1e194566004888b",
      "windows": "d273d5cc1222c00e",
      "furniture": "f6bf078963eb3169"
     },
     {
-     "doors": "0b920cf1b5413646",
+     "doors": "737a3bcc10ae2a80",
      "windows": "16bb61b99fdff668",
      "furniture": "7af3f016ff0af42d"
     },
     {
-     "doors": "75b8b3af7dcd915e",
+     "doors": "b1684013f14811ba",
      "windows": "5c256b36252c8fd4",
      "furniture": "1bd307fd25bdec67"
     }
    ],
    "{\"area\":40,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"doma\"],\"story\":\"partial\"}": [
     {
-     "doors": "68a1ef6d7e61a804",
+     "doors": "8b91eb6dc7eff007",
      "windows": "6c9ee8251eaa9688",
      "furniture": "b324ee9f3612e381"
     },
@@ -7095,133 +7095,133 @@
      "furniture": "1b32349f3723ae11"
     },
     {
-     "doors": "ee0b6b5c41ddd527",
+     "doors": "65e5dd8e4d82095f",
      "windows": "3308bcf51b4e02be",
      "furniture": "5eab3f8e1de277f4"
     }
    ],
    "{\"area\":40,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"void\"],\"story\":\"partial\"}": [
     {
-     "doors": "c72a4b2e971b87a7",
+     "doors": "1b3843eee9484a75",
      "windows": "f665b6ecf9310c9f",
      "furniture": "32a60e35dd9cdf0a"
     },
     {
-     "doors": "52c0b565a56e09f1",
+     "doors": "da13052caf888802",
      "windows": "0bcd04cb2e4ba930",
      "furniture": "da7576b6c7c18ac5"
     },
     {
-     "doors": "c66d1657e773e446",
+     "doors": "592443d58913e19c",
      "windows": "af15ca280b3e386a",
      "furniture": "8a140f5f512e069e"
     }
    ],
    "{\"area\":40,\"floors\":2,\"rooms\":3,\"parking\":1,\"garden\":1,\"feats\":[\"laundry\",\"pantry\",\"wic\"],\"story\":\"partial\"}": [
     {
-     "doors": "e5ffe36e52cfdf28",
+     "doors": "0d69c3ff6f57cd13",
      "windows": "175876dfcf740953",
      "furniture": "f8dadd66eebfde43"
     },
     {
-     "doors": "3036fb5a4b50991d",
+     "doors": "f44c5514ca236031",
      "windows": "2069e3b1cb25bb52",
      "furniture": "c1ca6cd68ce13ecd"
     },
     {
-     "doors": "6b523eb806a5c0a3",
+     "doors": "a045ae53237abc10",
      "windows": "98f314f65b559719",
      "furniture": "d1e9ae6251decbb1"
     }
    ],
    "{\"area\":40,\"floors\":2,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[],\"story\":\"partial\"}": [
     {
-     "doors": "485e0686ace4af3a",
+     "doors": "fd433f7e6380cba1",
      "windows": "2071a308ec8cbfaa",
      "furniture": "bc6b7d247e3130ef"
     },
     {
-     "doors": "4ca60b8997d5a98f",
+     "doors": "7d8f9708b12a8824",
      "windows": "62a853023c3d271d",
      "furniture": "324f683ea21c46c9"
     },
     {
-     "doors": "cf5bae1eca8bf268",
+     "doors": "49450ee3f010b2b1",
      "windows": "c40822fbc2e734a1",
      "furniture": "71402c41fd454864"
     }
    ],
    "{\"area\":40,\"floors\":2,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[\"doma\"],\"story\":\"partial\"}": [
     {
-     "doors": "fb47170936eb1f82",
+     "doors": "20bc7c880996189c",
      "windows": "11678cc9153bfa41",
      "furniture": "d6c485a46d4754e7"
     },
     {
-     "doors": "cb2f5ec9f8f75a50",
+     "doors": "baa4191d2f171149",
      "windows": "47eaac40bfb63e5b",
      "furniture": "c701b28dae1951cc"
     },
     {
-     "doors": "87f5714afb6e56a5",
+     "doors": "bd713d8c10bfbb93",
      "windows": "00d4dc2442b30d10",
      "furniture": "5a62396292a48d1a"
     }
    ],
    "{\"area\":40,\"floors\":2,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[\"void\"],\"story\":\"partial\"}": [
     {
-     "doors": "98658255b0edad16",
+     "doors": "ae7827cf9c32b0c0",
      "windows": "74f44c9484b539de",
      "furniture": "9fe6efe789051126"
     },
     {
-     "doors": "0e7f48933ce06f0e",
+     "doors": "3478f833fda0e855",
      "windows": "6720fe5ade5c0365",
      "furniture": "8ff0056e0f6839cc"
     },
     {
-     "doors": "4a9f6cf8bff103bd",
+     "doors": "a877b4b6b0ef7ae9",
      "windows": "64d421e6c2645eea",
      "furniture": "e07aaa4f97cfae9d"
     }
    ],
    "{\"area\":40,\"floors\":2,\"rooms\":4,\"parking\":1,\"garden\":1,\"feats\":[\"laundry\",\"pantry\",\"wic\"],\"story\":\"partial\"}": [
     {
-     "doors": "d48f486c85a71636",
+     "doors": "06f3140690a8e0eb",
      "windows": "6de3223e53a372f4",
      "furniture": "a42065af981aedf6"
     },
     {
-     "doors": "9f505775bc80093c",
+     "doors": "b71c85c5eea4d527",
      "windows": "c6cedfd8992c81e6",
      "furniture": "e7770273bfcf8e59"
     },
     {
-     "doors": "e4ae9a062d9854e3",
+     "doors": "79a8bdba29369b83",
      "windows": "06c45c0f328ea3af",
      "furniture": "36c6089574671468"
     }
    ],
    "{\"area\":40,\"floors\":2,\"rooms\":5,\"parking\":1,\"garden\":1,\"feats\":[],\"story\":\"partial\"}": [
     {
-     "doors": "38dc65b656e04de7",
+     "doors": "592b1c5e99407481",
      "windows": "de4a4df005da6d3e",
      "furniture": "a76f78db75245179"
     },
     {
-     "doors": "685e1da524c7bcb9",
+     "doors": "9ddb9b298ed870d4",
      "windows": "6886e42449984383",
      "furniture": "bb81e234cea9c820"
     },
     {
-     "doors": "ae709ca76b2829a5",
+     "doors": "f2d5bb732bcbc4be",
      "windows": "68b06cad72b62257",
      "furniture": "9c57116bcaa1238a"
     }
    ],
    "{\"area\":40,\"floors\":2,\"rooms\":5,\"parking\":1,\"garden\":1,\"feats\":[\"doma\"],\"story\":\"partial\"}": [
     {
-     "doors": "91d4f291fab021c4",
+     "doors": "81ff50fe0ce16877",
      "windows": "f3c30700304ddec5",
      "furniture": "1f74671c6864b755"
     },
@@ -7231,7 +7231,7 @@
      "furniture": "de4c40ac61a4d33b"
     },
     {
-     "doors": "2aa9281268c0dc1d",
+     "doors": "ddad01fb63218e68",
      "windows": "0040bd41065b76c3",
      "furniture": "c1c2108b9f517e3f"
     }
@@ -7239,17 +7239,17 @@
    "{\"area\":40,\"floors\":2,\"rooms\":5,\"parking\":1,\"garden\":1,\"feats\":[\"void\"],\"story\":\"partial\"}": [],
    "{\"area\":40,\"floors\":2,\"rooms\":5,\"parking\":1,\"garden\":1,\"feats\":[\"laundry\",\"pantry\",\"wic\"],\"story\":\"partial\"}": [
     {
-     "doors": "72e54896ec87fdfa",
+     "doors": "f0d02e23eb034db9",
      "windows": "6317d13fe2796a97",
      "furniture": "3553dc38aac8d13a"
     },
     {
-     "doors": "badc0257dffb7ec0",
+     "doors": "4f9d72a5c277d466",
      "windows": "7b87966e7cd862d2",
      "furniture": "f7f2e37f73d9a84b"
     },
     {
-     "doors": "af7ac0e0a91e18d8",
+     "doors": "48c1486e556fa6fc",
      "windows": "5a5abf8254a7b966",
      "furniture": "b8dd48168f3e1f23"
     }

@@ -15,7 +15,7 @@ import { storageRatio } from './closets'
 import { hasHouseworkLoop } from './loop'
 import {
   CONDITIONS, PARTIAL_CONDITIONS, SEEDS, canon, chokkaRate, defined, guardViolationsIndependent,
-  hallRatioIndependent, houseworkLoopIndependent, independentViolations, livingStairViolations, quantile, scDoorViolations,
+  doorPartnerViolations, hallRatioIndependent, houseworkLoopIndependent, independentViolations, livingStairViolations, quantile, scDoorViolations,
   shoeCloakViolations, stairDoorViolations,
 } from './testing'
 import { isPartial, type PlanConfig, type ScoredPlan } from './types'
@@ -191,6 +191,7 @@ describe(`gen-v${GEN_VERSION}-shoes スナップショット`, () => {
       expect(independentViolations(p), k).toEqual([])
       expect(guardViolationsIndependent(p, computeDoors), k).toEqual([])
       expect(stairDoorViolations(p, computeDoors), k).toEqual([])
+      expect(doorPartnerViolations(p, computeDoors), k).toEqual([])
       if (p.livingStair) expect(livingStairViolations(p), k).toEqual([])
       expect(planKey(p), k).toContain('-s')
       expect(planTags(cfg, p), k).toContain('シューズクローク')

@@ -14,7 +14,7 @@ import { loadGrid } from './fixtureSamples'
 import { hasHouseworkLoop } from './loop'
 import {
   CONDITIONS, PARTIAL_CONDITIONS, SEEDS, canon, chokkaRate, defined, guardViolationsIndependent,
-  hallRatioIndependent, houseworkLoopIndependent, independentViolations, livingStairViolations,
+  doorPartnerViolations, hallRatioIndependent, houseworkLoopIndependent, independentViolations, livingStairViolations,
   quantile, stairDoorViolations,
 } from './testing'
 import { isPartial, type PlanConfig, type ScoredPlan } from './types'
@@ -168,6 +168,7 @@ describe(`gen-v${GEN_VERSION}-kaiyu スナップショット`, () => {
       expect(independentViolations(p), k).toEqual([])
       expect(guardViolationsIndependent(p, computeDoors), k).toEqual([])
       expect(stairDoorViolations(p, computeDoors), k).toEqual([])
+      expect(doorPartnerViolations(p, computeDoors), k).toEqual([])
       if (p.livingStair) expect(livingStairViolations(p), k).toEqual([])
     }
   })
@@ -190,7 +191,7 @@ describe(`gen-v${GEN_VERSION}-kaiyu スナップショット`, () => {
     }
   })
 
-  // 目標値ではなく退行の記録。しきい値は GEN_VERSION 12 の実測に余裕を持たせた値（廊下率の上限は GEN_VERSION 14 の実測 8.8〜9.6% に合わせて 9.5 → 9.7）
+  // 目標値ではなく退行の記録。しきい値は GEN_VERSION 12 の実測に余裕を持たせた値（廊下率の上限は GEN_VERSION 14 の実測 8.8〜9.6% に合わせて 9.5 → 9.7）。GEN_VERSION 15 で上限を 9.7 → 9.8（人気の実測 9.72。R-DOOR-21）
   it('指標の記録（直下率・廊下率・平均点）', () => {
     const grid = (floors: 1 | 2, partial: boolean) => gridPlans.filter((g) => g.cfg.floors === floors && isPartial(g.cfg) === partial).flatMap((g) => g.plans)
     const rows = ([['人気', popularPlans], ['総二階', grid(2, false)], ['平屋', grid(1, false)], ['部分二階', grid(2, true)]] as const).map(([name, ps]) => {
@@ -216,6 +217,6 @@ describe(`gen-v${GEN_VERSION}-kaiyu スナップショット`, () => {
     expect(defined(full).score).toBeGreaterThanOrEqual(75)
     expect(defined(flat).score).toBeGreaterThanOrEqual(62)
     expect(defined(part).score).toBeGreaterThanOrEqual(75)
-    for (const r of rows) expect(r.hall, r.name).toBeLessThanOrEqual(9.7)
+    for (const r of rows) expect(r.hall, r.name).toBeLessThanOrEqual(9.8)
   })
 })

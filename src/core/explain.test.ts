@@ -35,13 +35,13 @@ describe('explainPlan: 二面採光の節（GEN_VERSION 7。1文目の節。双�
       if (subject(p) && p.floors.length > 1) expect(first).toContain('主寝室は二面に窓があ')
     }
   })
-  it('出現率の下限（実測: 2階建て 78.7%・平屋 26.4%。レビュー前は 0%）。文の数は2〜3文のまま', () => {
+  it('出現率の下限（実測: 2階建て 78.7%・平屋 12.5%（GEN_VERSION 15。v14 は 26.4%。23坪/平屋/個室2 の LDK が二面の案が R-DOOR-21 で点を落として選ばれにくくなった）。レビュー前は 0%）。文の数は2〜3文のまま', () => {
     const rate = (f: (p: ScoredPlan) => boolean) => {
       const xs = shown.filter(({ p }) => f(p))
       return xs.filter(({ cfg, p }) => explainPlan(cfg, p).includes('二面に窓があ')).length / xs.length
     }
     expect(rate((p) => p.floors.length === 2)).toBeGreaterThanOrEqual(0.7)
-    expect(rate((p) => p.floors.length === 1)).toBeGreaterThanOrEqual(0.2)
+    expect(rate((p) => p.floors.length === 1)).toBeGreaterThanOrEqual(0.1)
     expect(rate((p) => p.floors.length === 1)).toBeLessThan(0.5) // 平屋の LDK の二面は珍しい（常套句にならない）
     for (const { cfg, p } of shown) {
       const n = sentenceCount(explainPlan(cfg, p)) - (p.floors[1]?.fp ? 1 : 0)
