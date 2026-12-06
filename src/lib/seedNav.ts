@@ -26,3 +26,24 @@ export function nextDistinctSeed(
   }
   return { seed: seed + 1, found: false }
 }
+
+/**
+ * nextDistinctSeed の非同期版。試行は1件ずつ順に行い、各試行の前に cancelled() を見て、true なら null を返して打ち切る。
+ * 試行の順序・上限・結果は同期版と同じ。
+ */
+export async function nextDistinctSeedAsync(
+  seed: number,
+  sigsOf: (seed: number) => Promise<readonly string[]>,
+  currentSigs: readonly string[],
+  cancelled: () => boolean = () => false,
+  maxTries = 30,
+): Promise<NextSeed | null> {
+  const current = plansKey(currentSigs)
+  for (let i = 1; i <= maxTries; i++) {
+    if (cancelled()) return null
+    const sigs = await sigsOf(seed + i)
+    if (cancelled()) return null
+    if (plansKey(sigs) !== current) return { seed: seed + i, found: true }
+  }
+  return { seed: seed + 1, found: false }
+}
