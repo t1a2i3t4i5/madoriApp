@@ -127,20 +127,20 @@ describe('computeFlows', () => {
     expect(computeFlows(p, 0)).toEqual([])
     expect(computeFlows(p, 1)).toEqual([])
   })
-  it('合成: 近道にキッチンがあってもホール経由を選ぶ。VIA だけで届かないときに限りキッチンを通す', () => {
-    // 玄関─キッチン─LDK が一直線（最短）。上の帯のホールは玄関・キッチン・LDK すべてに接する
+  it('合成: 近道に VIA でない部屋（和室）があってもホール経由を選ぶ。VIA だけで届かないときに限り通す', () => {
+    // 玄関─和室─LDK が一直線（最短）。上の帯のホールは玄関・和室・LDK すべてに接する
     const p: Plan = {
       W: 12, H: 8, arch: 0, totalArea: 96,
       floors: [{ label: '1F', rooms: [
-        room('hall', 0, 0, 12, 4), room('entry', 0, 4, 3, 4), room('kitchen', 3, 4, 3, 4), room('ldk', 6, 4, 6, 4),
+        room('hall', 0, 0, 12, 4), room('entry', 0, 4, 3, 4), room('washitsu', 3, 4, 3, 4), room('ldk', 6, 4, 6, 4),
       ] }],
     }
     const guest = defined(computeFlows(p, 0).find((l) => l.kind === 'guest'))
     expect(guest.stops.filter((s) => s.role === 'via').map((s) => [s.x, s.y])).toEqual([[6, 2]])
-    // ホールが無く、キッチンだけが玄関とLDKをつなぐ。それでも来客動線は途切れさせない（最後の手段）
+    // ホールが無く、和室だけが玄関とLDKをつなぐ（玄関-キッチンには扉がない。R-DOOR-21）。それでも来客動線は途切れさせない（最後の手段）
     const q: Plan = {
       W: 12, H: 8, arch: 0, totalArea: 96,
-      floors: [{ label: '1F', rooms: [room('entry', 0, 4, 3, 4), room('kitchen', 3, 4, 3, 4), room('ldk', 6, 4, 6, 4), room('store', 0, 0, 12, 4)] }],
+      floors: [{ label: '1F', rooms: [room('entry', 0, 4, 3, 4), room('washitsu', 3, 4, 3, 4), room('ldk', 6, 4, 6, 4), room('store', 0, 0, 12, 4)] }],
     }
     const g2 = defined(computeFlows(q, 0).find((l) => l.kind === 'guest'))
     expect(g2.stops.filter((s) => s.role === 'via').map((s) => [s.x, s.y])).toEqual([[4.5, 6]])

@@ -408,6 +408,27 @@ export function livingStairViolations(plan: Plan): string[] {
   return under.size === 1 && only?.type === 'ldk' ? [] : ['1F の階段の口の全幅が LDK 1室に接していない']
 }
 
+/**
+ * 扉の相手の独立検証（R-DOOR-21〜23。GEN_VERSION 15。derive.ts の表を使わず素朴に書く。付属収納の折れ戸は対象外）:
+ * 玄関・土間とキッチンの間に扉・開口がない／WIC の相手は主寝室だけ／パントリーの相手はキッチン・LDK・玄関・土間だけ
+ */
+export function doorPartnerViolations(plan: Plan, doorsOf: (rooms: Room[]) => { a: Room; b: Room; kind?: string }[]): string[] {
+  const out: string[] = []
+  for (const fl of plan.floors) {
+    for (const d of doorsOf(fl.rooms)) {
+      if (d.kind === 'fold') continue
+      for (const [r, other] of [[d.a, d.b], [d.b, d.a]] as const) {
+        const bad =
+          (r.type === 'kitchen' && (other.type === 'entry' || other.type === 'doma')) ||
+          (r.type === 'wic' && other.type !== 'master') ||
+          (r.type === 'pantry' && other.type !== 'kitchen' && other.type !== 'ldk' && other.type !== 'entry' && other.type !== 'doma')
+        if (bad) out.push(`${fl.label} ${r.name} と ${other.name} の間に扉がある`)
+      }
+    }
+  }
+  return out
+}
+
 /** SC（種別 store・表示名 SC）の扉の独立検証: どの案の SC も、扉はちょうど1つで、相手は玄関か土間（R-DOOR-17） */
 export function scDoorViolations(plan: Plan, doorsOf: (rooms: Room[]) => { a: Room; b: Room }[]): string[] {
   const out: string[] = []

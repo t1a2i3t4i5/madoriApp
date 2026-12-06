@@ -26,11 +26,15 @@ type RoomPair = readonly [RoomType, RoomType]
 export const NO_DOOR_PAIRS: readonly RoomPair[] = [
   ['bath', 'entry'], ['entry', 'wc'], ['bath', 'ldk'], ['ldk', 'wc'], ['bath', 'wc'],
   ['bath', 'master'], ['master', 'wc'], ['bath', 'bed'], ['bed', 'wc'], ['stair', 'void'], ['stair', 'wc'],
+  ['doma', 'kitchen'], ['entry', 'kitchen'],
 ]
 /** VIA の判定とは別に、明示的にドアを許すペア（VIA を含むペアも含む）。NO_DOOR に該当するペアは除く */
 export const PAIR_OK_PAIRS: readonly RoomPair[] = [
   ['kitchen', 'pantry'], ['master', 'wic'], ['laundry', 'wash'], ['bath', 'wash'], ['doma', 'entry'], ['bed', 'hall'],
 ]
+
+/** パントリーに扉を付けてよい相手の種別（GEN_VERSION 15。R-DOOR-23）。これ以外の部屋（ホール・洗面など）とパントリーの間には付けない */
+const PANTRY_DOOR_TYPES: ReadonlySet<RoomType> = new Set<RoomType>(['kitchen', 'ldk', 'entry', 'doma'])
 
 /** 部屋タイプ2つを順不同で同じキーにする（アルファベット順） */
 export function pairKey(a: RoomType, b: RoomType): string {
@@ -57,6 +61,8 @@ export function doorOK(a: Room, b: Room): boolean {
   if (isOwned(a) || isOwned(b)) {
     return (!isOwned(a) || isOwnerOf(b, a)) && (!isOwned(b) || isOwnerOf(a, b))
   }
+  // WIC の扉は主寝室とだけ（GEN_VERSION 15。R-DOOR-22。WIC は Room.of を持たないが、主寝室の付属として扱う）
+  if (a.type === 'wic' || b.type === 'wic') return (a.type === 'wic' ? b : a).type === 'master'
   if (a.type === 'void' || b.type === 'void') return false
   if (isShoeCloak(a) || isShoeCloak(b)) {
     const other = isShoeCloak(a) ? b : a
@@ -64,6 +70,7 @@ export function doorOK(a: Room, b: Room): boolean {
   }
   // 階段（GEN_VERSION 6）: 相手がホール・玄関・土間・LDK のときだけ（扉でなく開口。computeDoors が kind 'open' にする）
   if (a.type === 'stair' || b.type === 'stair') return STAIR_OPEN_TYPES.has((a.type === 'stair' ? b : a).type)
+  if (a.type === 'pantry' || b.type === 'pantry') return PANTRY_DOOR_TYPES.has((a.type === 'pantry' ? b : a).type)
   const key = pairKey(a.type, b.type)
   if (NO_DOOR.has(key)) return false
   // 浴室のドアは洗面とだけ付ける（ホール・階段などの VIA 室とも付けない）

@@ -41,6 +41,26 @@ describe('doorOK', () => {
     }
   })
 
+  const expectDoor = (a: RoomType, b: RoomType, ok: boolean) => {
+    expect(doorOK(room(a, 0), room(b, 4)), `${a}-${b}`).toBe(ok)
+    expect(doorOK(room(b, 0), room(a, 4)), `${b}-${a}`).toBe(ok)
+  }
+
+  it('玄関・土間とキッチンの間は扉を付けない（R-DOOR-21）', () => {
+    expectDoor('entry', 'kitchen', false)
+    expectDoor('doma', 'kitchen', false)
+  })
+
+  it('WIC の扉は主寝室とだけ（R-DOOR-22）', () => {
+    expectDoor('wic', 'master', true)
+    for (const t of ['hall', 'ldk', 'entry', 'doma', 'bed', 'wash', 'stair', 'pantry'] as RoomType[]) expectDoor('wic', t, false)
+  })
+
+  it('パントリーの扉はキッチン・LDK・玄関・土間とだけ（R-DOOR-23）', () => {
+    for (const t of ['kitchen', 'ldk', 'entry', 'doma'] as RoomType[]) expectDoor('pantry', t, true)
+    for (const t of ['hall', 'wash', 'laundry', 'washitsu', 'study', 'master', 'bed', 'stair'] as RoomType[]) expectDoor('pantry', t, false)
+  })
+
   it('定義の全エントリが正規形（pairKey と一致する形）であること', () => {
     for (const [a, b] of [...NO_DOOR_PAIRS, ...PAIR_OK_PAIRS]) {
       expect(`${a}-${b}`, `${a}-${b} は正規形でない`).toBe(pairKey(a, b))
@@ -166,7 +186,7 @@ describe('扉の種別: 玄関まわりの開口（R-DOOR-19）と引き戸（R-
   })
 
   it('他の組は開き戸のまま', () => {
-    for (const [a, b] of [['kitchen', 'pantry'], ['kitchen', 'entry'], ['hall', 'bed'], ['hall', 'wash'], ['entry', 'ldk']] as const) {
+    for (const [a, b] of [['kitchen', 'pantry'], ['pantry', 'entry'], ['hall', 'bed'], ['hall', 'wash'], ['entry', 'ldk']] as const) {
       expect(kinds(left(a), right(b)), `${a}-${b}`).toEqual(['swing', 'swing'])
     }
   })

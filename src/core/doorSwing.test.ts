@@ -183,12 +183,12 @@ describe('ドアの開き形状（全条件・全候補・全階）', () => {
   })
 
   it('重なり回避: 同じ部屋に開く2枚の弧が重なるとき、葉の端寄せ → 開き先の切替の順で避ける', () => {
-    // 3×3 の WIC の下辺・右辺... 共有区間が短く、同じ部屋に2枚開く配置
-    const wic = room('wic', 0, 0, 3, 4)
+    // 3×4 の洋室の下辺・右辺。共有区間が短く、同じ部屋に2枚開く配置
+    const bed = room('bed', 0, 0, 3, 4)
     const h1 = room('hall', 3, 0, 3, 4) // 右辺（共有区間 [0,4]）
     const h2 = room('hall', 0, 4, 3, 4) // 下辺（共有区間 [0,3]）
-    const ds = computeDoors([wic, h1, h2])
-    const into = ds.filter((d) => (d.swing.opens === 'a' ? d.a : d.b) === wic)
+    const ds = computeDoors([bed, h1, h2])
+    const into = ds.filter((d) => (d.swing.opens === 'a' ? d.a : d.b) === bed)
     expect(ds.length).toBeGreaterThanOrEqual(2)
     for (const [i, x] of into.entries()) {
       for (const y of into.slice(i + 1)) {
