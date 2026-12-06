@@ -11,11 +11,12 @@ const cfg = { area: 30, floors: 2, rooms: 3, parking: 1, garden: 1, feats: [] } 
 /** 手動で応答を返せるモック Worker */
 function mockWorker() {
   const sent: GenerationRequest[] = []
-  const w: WorkerLike & { reply(res: GenerationResponse): void } = {
+  const w: WorkerLike & { terminated: boolean; reply(res: GenerationResponse): void } = {
     onmessage: null,
     onerror: null,
     postMessage: (req) => { sent.push(req) },
-    terminate: () => {},
+    terminate: () => { w.terminated = true },
+    terminated: false,
     reply(res) { w.onmessage?.({ data: res } as MessageEvent<GenerationResponse>) },
   }
   return { w, sent }
@@ -46,6 +47,35 @@ describe('createGenerationClient（Worker をモック）', () => {
     await expect(b).rejects.toThrow('dead')
     void c.request({ type: 'gallery', cfg })
     expect(m2.sent).toHaveLength(1)
+  })
+})
+
+describe('条件が変わる generate は前の条件の未完了要求を捨てる', () => {
+  it('cfg が変わると Worker を作り直し、前の要求は reject。同じ cfg の seed 違いでは作り直さない', async () => {
+    const m1 = mockWorker()
+    const m2 = mockWorker()
+    const ws = [m1, m2]
+    const c = createGenerationClient(() => ws.shift()!.w)
+    const a = c.request({ type: 'generate', cfg, seed: 1 })
+    const a2 = c.request({ type: 'generate', cfg, seed: 2 })
+    expect(m1.w.terminated).toBe(false)
+    const cfg2 = { ...cfg, area: 35 }
+    const b = c.request({ type: 'generate', cfg: cfg2, seed: 1 })
+    expect(m1.w.terminated).toBe(true)
+    await expect(a).rejects.toThrow('superseded')
+    await expect(a2).rejects.toThrow('superseded')
+    expect(m2.sent).toHaveLength(1)
+    m2.w.reply({ id: m2.sent[0]!.id, result: { plans: [], poolCount: 1 } })
+    expect(await b).toEqual({ plans: [], poolCount: 1 })
+  })
+  it('完了済みなら作り直さない', async () => {
+    const m1 = mockWorker()
+    const c = createGenerationClient(() => m1.w)
+    const a = c.request({ type: 'generate', cfg, seed: 1 })
+    m1.w.reply({ id: m1.sent[0]!.id, result: { plans: [], poolCount: 1 } })
+    await a
+    void c.request({ type: 'generate', cfg: { ...cfg, area: 35 }, seed: 1 })
+    expect(m1.w.terminated).toBe(false)
   })
 })
 

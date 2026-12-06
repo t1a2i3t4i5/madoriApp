@@ -85,9 +85,11 @@ interface Props {
   onRandom: () => void
   /** 生成中（Worker の応答待ち）。生成ボタンを押せなくする */
   busy?: boolean
+  /** おまかせ条件を探している最中 */
+  searching?: boolean
 }
 
-export function ConditionForm({ state, onChange, onGenerate, onRandom, busy = false }: Props) {
+export function ConditionForm({ state, onChange, onGenerate, onRandom, busy = false, searching = false }: Props) {
   const toggle = (k: FeatureKey) =>
     onChange({ feats: state.feats.includes(k) ? state.feats.filter((f) => f !== k) : [...state.feats, k] })
   return (
@@ -124,10 +126,10 @@ export function ConditionForm({ state, onChange, onGenerate, onRandom, busy = fa
         </div>
       </div>
       <button type="button" onClick={onGenerate} disabled={busy} aria-busy={busy} className={`mt-2 min-h-[48px] w-full p-3 text-[15px] ${BTN_PRIMARY} disabled:cursor-not-allowed disabled:opacity-40`}>
-        {busy ? '生成中…' : 'この条件で3案作る'}
+        {busy && !searching ? '生成中…' : 'この条件で3案作る'}
       </button>
-      <button type="button" onClick={onRandom} disabled={busy} className={`mt-2 min-h-11 w-full p-2.5 text-[13px] ${BTN_SECONDARY}`}>
-        おまかせ条件で作る
+      <button type="button" onClick={onRandom} disabled={busy} className={`mt-2 min-h-11 w-full p-2.5 text-[13px] ${BTN_SECONDARY} disabled:cursor-not-allowed disabled:opacity-40`}>
+        {searching ? '探しています…' : 'おまかせ条件で作る'}
       </button>
       <p className="mt-4 text-[11px] leading-[1.65] text-ink2">道路は南側・敷地は矩形を想定。間取りはアイデアスケッチで、建築基準法・構造計算は考慮していません。</p>
     </section>

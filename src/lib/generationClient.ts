@@ -21,10 +21,13 @@ export interface GenerationClient {
  * id 付きの素朴なプロトコル。Worker は最初の要求で作り、要求は届いた順に1件ずつ処理される。
  * 古い要求を捨てるかどうかは呼び出し側が決める（ここは全部の Promise を解決する）。Worker が落ちたら未処理の要求は reject し、次の要求で作り直す。
  */
+/** 条件の切り替えで捨てた要求の reject 理由（呼び出し側は古い要求として無視する） */
+export const SUPERSEDED = 'superseded'
+
 export function createGenerationClient(factory: () => WorkerLike): GenerationClient {
   let worker: WorkerLike | null = null
   let nextId = 1
-  const pending = new Map<number, { resolve: (v: never) => void; reject: (e: Error) => void }>()
+  const pending = new Map<number, { cfgKey: string; resolve: (v: never) => void; reject: (e: Error) => void }>()
 
   const fail = (message: string) => {
     for (const p of pending.values()) p.reject(new Error(message))
@@ -50,9 +53,17 @@ export function createGenerationClient(factory: () => WorkerLike): GenerationCli
 
   return {
     request(body) {
+      const cfgKey = JSON.stringify(body.cfg)
+      // 条件が変わる generate は、前の条件の未完了要求を Worker ごと捨てる（キューに残った重い要求が走り切るのを待たない）。
+      // 同じ条件の seed 違いでは作り直さない（プールのメモは Worker の中にあり、条件単位）
+      if (body.type === 'generate') {
+        for (const p of pending.values()) {
+          if (p.cfgKey !== cfgKey) { fail(SUPERSEDED); break }
+        }
+      }
       return new Promise((resolve, reject) => {
         const id = nextId++
-        pending.set(id, { resolve: resolve as (v: never) => void, reject })
+        pending.set(id, { cfgKey, resolve: resolve as (v: never) => void, reject })
         try {
           ensure().postMessage({ ...body, id } as GenerationRequest)
         } catch (e) {

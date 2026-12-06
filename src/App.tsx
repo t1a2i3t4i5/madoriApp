@@ -15,7 +15,7 @@ import { encodeHash, parseHash, toConfig, type AppState } from './lib/hash'
 import { addFavorite, isFavorited, isOldVersion, loadFavorites, removeFavorite, saveFavorites, FAVORITES_STORAGE_KEY, MAX_FAVORITES, type Favorite, type KeyValueStorage } from './lib/favorites'
 import { nextDistinctSeedAsync } from './lib/seedNav'
 import { randomConfigAsync } from './lib/randomCondition'
-import { diagnoseEmptyAsync, galleryPlansAsync, generatePlansAsync } from './lib/generationClient'
+import { SUPERSEDED, diagnoseEmptyAsync, galleryPlansAsync, generatePlansAsync } from './lib/generationClient'
 
 /** 戻れる「3案」の履歴の上限（ハッシュには入れない） */
 const HISTORY_LIMIT = 20
@@ -98,6 +98,8 @@ export default function App() {
   const [genError, setGenError] = useState<string | null>(null)
   /** 「別の3案」「おまかせ」の逐次処理中 */
   const [busy, setBusy] = useState(false)
+  /** busy のうち「おまかせ」の条件探し */
+  const [searching, setSearching] = useState(false)
   /** 条件・表示の切り替えのたびに進める。進んだら、進む前に始まった非同期処理の結果は捨てる */
   const opRef = useRef(0)
 
@@ -107,7 +109,7 @@ export default function App() {
     setGenError(null)
     generatePlansAsync(cfg, state.seed).then(
       (r) => { if (live) setGenerated({ cfg, seed: state.seed, plans: r.plans, poolCount: r.poolCount }) },
-      (e: Error) => { if (live) setGenError(e.message) },
+      (e: Error) => { if (live && e.message !== SUPERSEDED) setGenError(e.message) },
     )
     return () => { live = false }
   }, [feas, cfg, state.seed])
@@ -119,14 +121,20 @@ export default function App() {
   const loading = feas.ok && !genError && (shown === null || shown.seed !== state.seed || busy)
   // 3案に満たないときだけ診断する（代替案の確認で複数条件を生成するので重い。3案が出る条件では走らせない）
   const needDiagnosis = feas.ok && shown !== null && shown.seed === state.seed && plans.length < 3
+  // 診断は seed に依存しないので、同じ条件では1回だけ頼む（seed が変わるたびに頼み直さない）
+  const diagReq = useRef<PlanConfig | null>(null)
+  const cfgRef = useRef(cfg)
+  cfgRef.current = cfg
   useEffect(() => {
-    if (!needDiagnosis) return
-    let live = true
+    if (!needDiagnosis || diagReq.current === cfg) return
+    diagReq.current = cfg
     diagnoseEmptyAsync(cfg).then(
-      (value) => { if (live) setDiagnosed({ cfg, value }) },
-      (e: Error) => { if (live) setGenError(e.message) },
+      (value) => setDiagnosed({ cfg, value }),
+      (e: Error) => {
+        if (diagReq.current === cfg) diagReq.current = null // 条件が戻ったときに頼み直せるようにする
+        if (cfgRef.current === cfg && e.message !== SUPERSEDED) setGenError(e.message)
+      },
     )
-    return () => { live = false }
   }, [needDiagnosis, cfg])
   const diagnosis = diagnosed && diagnosed.cfg === cfg && needDiagnosis ? diagnosed.value : null
   const diagnosing = needDiagnosis && diagnosis === null && !genError
@@ -136,7 +144,7 @@ export default function App() {
     let live = true
     galleryPlansAsync(cfg).then(
       (list) => { if (live) setGalleryState({ cfg, plans: list }) },
-      (e: Error) => { if (live) setGenError(e.message) },
+      (e: Error) => { if (live && e.message !== SUPERSEDED) setGenError(e.message) },
     )
     return () => { live = false }
   }, [feas, cfg, showGallery])
@@ -196,6 +204,7 @@ export default function App() {
   const resetView = () => {
     opRef.current++ // 逐次処理中（別の3案・おまかせ）の結果は捨てる
     setBusy(false)
+    setSearching(false)
     setDetail(null)
     setStaleVersion(false)
     setExhausted(false)
@@ -220,7 +229,7 @@ export default function App() {
     try {
       // 現在の組は表示中の plans から再利用する（found なら組が変わることは確定している）
       const r = await nextDistinctSeedAsync(fromSeed, sigsOf, plans.map((p) => p.sig), () => op !== opRef.current)
-      if (r === null) return // 条件変更などで古くなった
+      if (r === null || op !== opRef.current) return // 条件変更などで古くなった
       setState((s) => ({ ...s, seed: r.seed }))
       setDetail(null)
       setStaleVersion(false)
@@ -244,6 +253,7 @@ export default function App() {
     const op = ++opRef.current
     const seed = state.seed + 1 // patch 後に実際に使う seed で3案が出る条件を選ぶ
     setBusy(true)
+    setSearching(true)
     try {
       const c = await randomConfigAsync(
         mulberry32((Math.random() * 2 ** 31) >>> 0),
@@ -256,7 +266,7 @@ export default function App() {
     } catch (e) {
       if (op === opRef.current) setGenError(e instanceof Error ? e.message : String(e))
     } finally {
-      if (op === opRef.current) setBusy(false)
+      if (op === opRef.current) { setBusy(false); setSearching(false) }
     }
   }
 
@@ -283,14 +293,18 @@ export default function App() {
 
   let body
   if (!feas.ok) {
-    body = <Notice title="この条件では作れません" body={feas.reason} alts={feas.alts} onAlt={applyAlt} />
+    body = searching ? <GeneratingPanel text="おまかせ条件を探しています…" /> : <Notice title="この条件では作れません" body={feas.reason} alts={feas.alts} onAlt={applyAlt} />
   } else if (genError) {
     body = <Notice title="生成に失敗しました" body={`${genError}。条件を変えるか、ページを読み込み直してください。`} alts={[]} onAlt={applyAlt} />
   } else if (shown === null) {
     body = <GeneratingPanel />
   } else if (plans.length === 0) {
-    body = diagnosing || loading ? (
+    body = busy ? (
+      <GeneratingPanel text={searching ? 'おまかせ条件を探しています…' : '別の3案を探しています…'} />
+    ) : diagnosing ? (
       <GeneratingPanel text="検証を通る案が作れませんでした。調整案を確かめています…" />
+    ) : loading ? (
+      <GeneratingPanel />
     ) : (
       <Notice
         title="検証を通る案が作れませんでした"
@@ -400,7 +414,7 @@ export default function App() {
             <div className="hidden items-center justify-between px-4 pt-3 max-[860px]:flex">
               <span aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-line" />
             </div>
-            <ConditionForm state={state} onChange={patch} busy={loading} onGenerate={() => { void next(); closeSheet() }} onRandom={() => { void random(); closeSheet() }} />
+            <ConditionForm state={state} onChange={patch} busy={loading || busy} searching={searching} onGenerate={() => { void next(); closeSheet() }} onRandom={() => { void random(); closeSheet() }} />
             <div className="hidden px-4 pb-4 max-[860px]:block">
               <button type="button" onClick={closeSheet} className={`min-h-11 w-full text-[14px] ${BTN_SECONDARY}`}>閉じる</button>
             </div>
