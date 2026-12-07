@@ -3,6 +3,7 @@ import type { PlanConfig } from '../types'
 import { CONDITIONS, PARTIAL_CONDITIONS, defined } from '../testing'
 import { GALLERY_LIMIT, enumeratePlans, isPlanKey, keyOfPlan, planFromKey, planKey, randomGalleryPlans } from '../enumerate'
 import { generateRandom } from './engine'
+import { runTrial } from './trial'
 import { isRandomKey, parseRandomKey, randomCfgToken, randomKey } from './key'
 
 const base = { parking: 2, garden: 1 }
@@ -65,10 +66,19 @@ describe('新 planKey（R-COMPAT-21）', () => {
     expect(planFromKey({ ...cfg, feats: [...cfg.feats, 'study'] }, key)).toBeNull()
     // 駐車・庭は試行に効かないので、違っていても復元できる
     expect(planFromKey({ ...cfg, parking: 0, garden: 0 }, key)).toEqual(r.plans[0])
-    const valid = new Set(r.candidates.map((c) => c.trial))
+    // 試行そのものが棄却される t（候補の重複除去で落ちた t ではない）
     let t = 0
-    while (valid.has(t) && t < 1000) t++
+    while (runTrial(cfg, 1, t).plan !== null && t < 1000) t++
+    expect(runTrial(cfg, 1, t).plan).toBeNull()
     expect(planFromKey(cfg, randomKey(cfg, 1, t))).toBeNull()
+  })
+
+  it('部分二階の key を総二階の条件で開くと null（トークン不一致）', () => {
+    const { cfg: partial } = defined(PARTIAL_CONDITIONS[0])
+    const key = keyOfPlan(defined(generateRandom(partial, 1).plans[0]), partial)
+    expect(planFromKey(partial, key)).not.toBeNull()
+    expect(planFromKey({ ...partial, story: 'full' }, key)).toBeNull()
+    expect(planFromKey({ ...partial, story: undefined }, key)).toBeNull()
   })
 
   it('現行方式の key は従来どおり現行エンジンで復元する（r- の導入で変わらない）', () => {

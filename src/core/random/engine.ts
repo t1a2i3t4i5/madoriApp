@@ -46,7 +46,8 @@ export interface RandomResult {
 export interface RandomOptions {
   /** 打ち切りの上書き（テスト・実測用）。省略は階数ごとの既定（CUTOFF） */
   cutoff?: Partial<Cutoff>
-  /** 玄関の形（R-SPACE-59）を守る。既定 true。false は計測専用（守らない場合との比較。R-SPACE-59 の［未確定］の測定） */
+  /** 玄関の形（R-SPACE-59）を守る。既定 true。false は計測専用（守らない場合との比較。R-SPACE-59 の［未確定］の測定）。
+   * 注意: false で作った案の key（`r-<条件>-<seed>-<t>`）には entryShape が入らない。復元（planFromKey）は既定の true で試行をやり直すので、別の案になるか null になる */
   entryShape?: boolean
 }
 

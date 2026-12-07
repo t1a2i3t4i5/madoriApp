@@ -143,8 +143,9 @@ export function cfgId(cfg: PlanConfig): string {
 }
 
 /**
- * 同じ案か。条件が同じで、planKey が同じか、配置（sig）が同一または左右反転の関係にあること。
- * enumeratePlans は反転の重複を除くため、generatePlans の案とは planKey（アーキタイプ）がずれることがある。
+ * 同じ案か。条件が同じで、配置（sig）が同一または左右反転の関係にあること。
+ * 現行エンジンの案どうしは planKey が同じでも同じ案とする（enumeratePlans は反転の重複を除くため、generatePlans の案とは planKey（アーキタイプ）がずれることがある）。
+ * 新エンジンの案（trial あり）は planKey が外形だけで別の案と衝突するので、planKey では比べず sig だけで比べる。
  */
 function samePlan(a: ScoredPlan, b: ScoredPlan): boolean {
   // 新エンジンの案は planKey（アーキタイプ・外形）が別の案と衝突するので、key では比べず配置（sig）だけで比べる

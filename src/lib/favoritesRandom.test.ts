@@ -22,7 +22,8 @@ const { cfg } = defined(CONDITIONS[0])
 const oldPlan = defined(enumeratePlans(cfg)[0])
 const rr = generateRandom(cfg, 7)
 const newA = defined(rr.plans[0])
-const newB = defined(rr.plans[1])
+// newB は newA と planKey が同じ（外形・アーキタイプが同じ）別の新案。候補（重複除去の後）から探す
+const newB = defined(rr.candidates.map((c) => c.plan).find((p) => p !== newA && planKey(p) === planKey(newA) && p.sig !== newA.sig && p.sig !== newA.sigM))
 
 describe('お気に入り: 新旧の key の混在', () => {
   it('新 key のお気に入りは key が r-…、保存・復元・重複判定・削除ができる', () => {
@@ -31,6 +32,7 @@ describe('お気に入り: 新旧の key の混在', () => {
     expect(list[0]?.key.startsWith('r-')).toBe(true)
     expect(isFavorited(list, cfg, newA)).toBe(true)
     // 同じ外形・アーキタイプの別の新案は別物（planKey の衝突に引きずられない）
+    expect(planKey(newA)).toBe(planKey(newB)) // 前提: 現行の planKey では衝突する組
     expect(isFavorited(list, cfg, newB)).toBe(false)
     expect(must(addFavorite(list, cfg, newA, 2))).toHaveLength(1)
     expect(removeFavorite(list, cfg, newA)).toHaveLength(0)
