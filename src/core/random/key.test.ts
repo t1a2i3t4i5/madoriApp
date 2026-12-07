@@ -102,7 +102,7 @@ describe('新エンジンのギャラリー', () => {
     const cand = generateRandom(cfg, 1).candidates
     expect(g).toHaveLength(Math.min(8, cand.length))
     expect(g.map((p) => p.score.total)).toEqual([...g.map((p) => p.score.total)].sort((a, b) => b - a))
-    // 先頭は候補の最良案（galleryPlans と同じ最良案から始まる貪欲選択）
+    // 先頭は候補の最良案（最良案から始まる貪欲選択）
     const best = defined(cand[0]).plan
     expect(g.some((p) => p === best || p.sig === best.sig)).toBe(true)
     expect(new Set(g.map((p) => p.sig)).size).toBe(g.length)

@@ -15,7 +15,7 @@ export function touchesOuterWall(r: { x: number; y: number; w: number; h: number
  * - 浴室があれば洗面と辺を共有する
  * - ランドリーがあれば洗面と辺を共有する
  * - トイレは、同じ階に浴室・洗面・ランドリーのどれかがあれば、そのいずれかと辺を共有する（なければ満たす）
- * キッチン・パントリーは対象外（南帯と北帯がホール帯で仕切られ、構造的に隣接できないため）
+ * キッチン・パントリーは対象外（隣接を要件にしない）
  */
 export function wetViolations(rooms: readonly Room[]): string[] {
   const out: string[] = []
@@ -51,7 +51,7 @@ export function validateFloor(plan: Plan, fi: number): boolean {
   return !!fl && validateRooms(fl.rooms, floorRect(plan, fi), { livingStair: plan.livingStair === true && fi === 0 })
 }
 
-/** 階の部屋の配列と板の矩形からの検証（ホール帯の端の吸収が、組み替えた後の階を検証するのにも使う） */
+/** 階の部屋の配列と板の矩形からの検証（修復・収納化の後の階を検証するのにも使う） */
 export function validateRooms(rooms: readonly Room[], rect: FloorRect, rules: FloorRules = {}): boolean {
   if (wetViolations(rooms).length > 0) return false
   if (shortSideViolations(rooms).length > 0) return false

@@ -45,3 +45,17 @@ describe('回遊動線を選んだ案（R-FLOW-09）', () => {
     expect(generatePlans({ ...cfg, ...alt?.patch }, 1)).toHaveLength(3)
   }, 180_000)
 })
+
+describe('診断の代替案: こだわりを外す（R-INFEAS-12）', () => {
+  const base: PlanConfig = { area: 32, floors: 2, story: 'partial', rooms: 4, parking: 1, garden: 1, feats: ['laundry', 'pantry', 'wic'] }
+  it.each([
+    ['livingStair', 'リビング階段を外す'],
+    ['shoeCloak', 'シューズクロークを外す'],
+  ] as const)('3案に満たないとき「%s」を外す代替が出て、外すと3案になる', (feat, label) => {
+    const cfg: PlanConfig = { ...base, feats: [...base.feats, feat] }
+    expect(generatePlans(cfg, 1).length).toBeLessThan(3)
+    const alt = diagnoseEmpty(cfg).alts.find((a) => a.label === label)
+    expect(alt).toBeDefined()
+    expect(generatePlans({ ...cfg, ...alt?.patch }, 1)).toHaveLength(3)
+  }, 180_000)
+})

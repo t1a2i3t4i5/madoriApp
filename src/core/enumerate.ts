@@ -72,7 +72,7 @@ export function keyOfPlan(plan: Pick<Plan, 'arch' | 'W' | 'H' | 'variant' | 'tri
 export const GALLERY_LIMIT = 24
 
 /**
- * 本番のギャラリー（GEN_VERSION 16 から。新エンジン）: 1回の生成（cfg + seed）の候補から、galleryPlans と同じ多様性優先の貪欲選択で上位 limit 件。
+ * 本番のギャラリー（GEN_VERSION 16 から。新エンジン）: 1回の生成（cfg + seed）の候補から、多様性優先の貪欲選択（最良案から始め、選択済みとの最小距離が最大の案を足していく）で上位 limit 件。
  * 各案は Plan.trial を持つので、keyOfPlan で key になる
  */
 export function randomGalleryPlans(cfg: PlanConfig, seed: number, limit = GALLERY_LIMIT): ScoredPlan[] {

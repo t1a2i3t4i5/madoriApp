@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Plan, Room, RoomType } from './types'
-import { wetViolations, validatePlan, shortSideViolations } from './validate'
+import { wetViolations, validatePlan, shortSideViolations, validateRooms } from './validate'
+import { guardViolations, mouthRuleOk } from './circulation'
+import { computeDoors } from './derive'
 import { candidatesOf } from './generate'
 import { MIN_SHORT, ROOM } from './rooms'
 import { CONDITIONS, LIVING, defined } from './testing'
@@ -103,5 +105,26 @@ describe('shortSideViolations（最小の短辺）', () => {
 describe('testing.ts の独立定義', () => {
   it('居室の定義が rooms.ts の ROOM カテゴリと矛盾しない（独立定義のずれ検出）', () => {
     for (const t of LIVING) expect(['living', 'bed']).toContain(ROOM[t as keyof typeof ROOM].cat)
+  })
+})
+
+describe('リビング階段の規則（R-STAIR-10）は、規則を渡したときだけ効く', () => {
+  // 北帯: 洗面・浴室・トイレ・階段（東端） / ホール（西端を LDK が吸収済みで 6 幅） / 南帯: 玄関・SC・LDK（階段の口の前まで +2 で伸びる）
+  const plate = { x: 0, y: 0, W: 16, H: 14 }
+  const out: Room[] = [
+    room('wc', 0, 0, 3, 5), room('wash', 3, 0, 5, 5), room('bath', 8, 0, 4, 5), room('stair', 12, 0, 4, 5),
+    room('hall', 0, 5, 6, 2),
+    room('entry', 0, 7, 3, 7), room('store', 3, 7, 3, 7),
+    room('ldk', 6, 5, 10, 9),
+  ]
+  it('G4（玄関から LDK を通らずに階段へ行けない）の置き換えは livingStair を渡したときだけ', () => {
+    expect(guardViolations(out)).toContain('玄関から LDK を通らずに階段へ行けない')
+    expect(guardViolations(out, computeDoors(out), { livingStair: true })).toEqual([])
+  })
+  it('validateRooms・mouthRuleOk の口の全幅の緩和も、部屋の形だけでは効かない', () => {
+    expect(validateRooms(out, plate)).toBe(false)
+    expect(validateRooms(out, plate, { livingStair: true })).toBe(true)
+    expect(mouthRuleOk(out)).toBe(false)
+    expect(mouthRuleOk(out, { livingStair: true })).toBe(true)
   })
 })
