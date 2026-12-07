@@ -107,7 +107,7 @@ export function FavoritesShelf({ favorites, message, onOpen, onRemove }: Props) 
             </table>
           </div>
           {selected.some(isOldVersion) && (
-            <p className={`mt-2 ${NOTE}`}>（旧版）のスコアは、現行版と採点の式が違うため、現行版の案と直接は比べられません（旧版の「採光」は常に満点で、同じ案でも現行版より高く出ます）。</p>
+            <p className={`mt-2 ${NOTE}`}>（旧版）の案は、現行版と生成方式が違う版で作られています。同じ条件でも間取りの顔ぶれが違うため、スコアを現行版の案と並べて比べるときは参考程度にしてください（GEN_VERSION 7 より前の版は採点の式も違います）。</p>
           )}
         </div>
       )}

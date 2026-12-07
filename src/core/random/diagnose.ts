@@ -25,6 +25,18 @@ export function fewReason(count: number): string {
   return `条件に合う案が全${count}案しかなく、顔ぶれの違う3案を選べませんでした。`
 }
 
+const SEED_ONLY_REASON = 'この条件は成り立ちますが、この seed では3案そろいませんでした。'
+
+/**
+ * 画面に出す理由文。表示中の seed の生成結果（案の数 shownPlans・有効候補の数 shownCandidates）に合わせる。
+ * 診断（diagnoseEmpty）は固定 seed の結果なので、件数の食い違う文を出さないように理由だけここで作る。
+ */
+export function shownReason(cfg: PlanConfig, d: Diagnosis, shownPlans: number, shownCandidates: number): string {
+  if (d.fixedCount >= 3) return SEED_ONLY_REASON
+  if (shownPlans === 0) return zeroReason(cfg)
+  return shownCandidates > 0 && shownCandidates < 3 ? fewReason(shownCandidates) : `この seed では顔ぶれの違う3案を選べませんでした。`
+}
+
 const DROP_LABEL: Partial<Record<FeatureKey, string>> = {
   shoeCloak: 'シューズクロークを外す',
   livingStair: 'リビング階段を外す',
@@ -89,9 +101,9 @@ export function diagnoseEmpty(cfg: PlanConfig, onAlt?: (alt: Alt) => void): Diag
   const fixedCount = base.plans.length
   const count = base.candidates.length
   const alts: Alt[] = []
-  // 固定 seed で3案が出る条件は、この seed だけが3案未満。代替案は要らない（seed を変えれば3案出る）
+  // 固定 seed で3案が出る条件は、この seed だけが3案未満。確かめた seed（DIAG_SEED）へ飛ぶ案だけを出す（patch は空。App の applyAlt が seed を DIAG_SEED にする）
   if (fixedCount >= 3) {
-    return { reason: 'この条件は成り立ちますが、この seed では3案そろいませんでした。「別の3案を作る」で seed を変えると3案出ます。', alts, fixedCount }
+    return { reason: SEED_ONLY_REASON, alts: [{ label: `3案が出る seed（${DIAG_SEED}）で開く`, patch: {} }], fixedCount }
   }
   const candidates = altCandidates(cfg)
   const take = (list: readonly Alt[]) => {

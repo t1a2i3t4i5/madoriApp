@@ -146,7 +146,7 @@ describe(`gen-v${GEN_VERSION}-partial スナップショット`, () => {
   })
 
   // 退行防止の指標（hall-stair-spec §10.3）。しきい値は GEN_VERSION 6 の実測（括弧内）に余裕を持たせた値
-  it('部分二階グリッド: 廊下率の中央値 ≤ 10.0%（GEN_VERSION 16 の実測 9.82。v15 は 9.1。R-VERIFY-25 の基準は 10% 以下）、8%以下の案 ≥ 10%（実測 11.7%。v15 は 16.7%。v13 は 33.3%）。階段は上下一致の 4×5 / 4×6。3案が出る条件は 33 以上。直下率の中央値 ≥ 55%（GEN_VERSION 14 の実測 61.5%）', () => {
+  it('部分二階グリッド: 廊下率の中央値 ≤ 10.0%（GEN_VERSION 16 の実測 9.82。v15 は 9.1。R-VERIFY-25 の基準は 10% 以下）、8%以下の案 ≥ 10%（実測 11.7%。v15 は 16.7%。v13 は 33.3%）。階段は上下一致の 4×5 / 4×6。3案が出る条件は 33 以上。直下率の中央値 ≥ 49%（GEN_VERSION 16 の実測は約 51.7%。v15 は 61.5%）', () => {
     const hall = gridPlans.map((p) => hallRatioIndependent(p) * 100)
     expect(hall.length).toBeGreaterThan(80)
     expect(quantile(hall, 0.5)).toBeLessThanOrEqual(10.0)

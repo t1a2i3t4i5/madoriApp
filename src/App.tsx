@@ -3,7 +3,7 @@ import type { Alt, PlanConfig, ScoredPlan } from './core/types'
 import { GALLERY_LIMIT, keyOfPlan, planFromKey } from './core/enumerate'
 import { mulberry32 } from './core/rng'
 import { feasibility, type Diagnosis } from './core/program'
-import { DIAG_SEED, zeroReason } from './core/random'
+import { DIAG_SEED, shownReason, zeroReason } from './core/random'
 import { ConditionForm } from './components/ConditionForm'
 import { FavoritesShelf } from './components/FavoritesShelf'
 import { Gallery } from './components/Gallery'
@@ -295,8 +295,8 @@ export default function App() {
         title="検証を通る案が作れませんでした"
         body={
           diagnosis && diagnosis.alts.length === 0
-            ? diagnosis.reason
-            : `${diagnosis?.reason ?? ''}要素を黙って落とす代わりに、実際に3案出ることを確かめた調整案を出します。`
+            ? shownReason(cfg, diagnosis, plans.length, poolCount)
+            : `${diagnosis ? shownReason(cfg, diagnosis, plans.length, poolCount) : ''}${diagnosis && diagnosis.fixedCount >= 3 ? '' : '要素を黙って落とす代わりに、実際に3案出ることを確かめた調整案を出します。'}`
         }
         alts={diagnosis?.alts ?? []}
         onAlt={applyAlt}
@@ -317,7 +317,7 @@ export default function App() {
         )}
         {plans.length < 3 && diagnosis && (
           <div role="status" className={`mb-3.5 ${NOTE}`}>
-            <p>この条件では{plans.length}案です。{diagnosis.reason}</p>
+            <p>この条件では{plans.length}案です。{shownReason(cfg, diagnosis, plans.length, poolCount)}</p>
             {diagnosis.alts.length > 0 && (
               <div className="no-print mt-2 flex flex-wrap gap-2">
                 {diagnosis.alts.map((a) => (
