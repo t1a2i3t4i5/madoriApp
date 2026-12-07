@@ -1,5 +1,5 @@
 import type { PlanConfig, ScoredPlan } from '../core/types'
-import { planKey } from '../core/enumerate'
+import { keyOfPlan } from '../core/enumerate'
 import { PlanCard } from './PlanCard'
 import { BTN_SECONDARY } from './ui'
 
@@ -28,7 +28,7 @@ export function Gallery({ cfg, plans, total, isStarred, onToggleStar, onOpen, on
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-5">
         {plans.map((p, i) => (
           <PlanCard
-            key={planKey(p)}
+            key={keyOfPlan(p, cfg)}
             cfg={cfg}
             plan={p}
             index={i}

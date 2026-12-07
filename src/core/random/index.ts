@@ -6,3 +6,5 @@ export { generateRandom, generateCandidates, cutoffFor, scoredPlan } from './eng
 export type { RandomResult, RandomStats, RandomOptions, Candidate, StopReason } from './engine'
 export { trialRng } from './rng'
 export { floorViolations, isHallFragment, entryShapeOk } from './check'
+export { randomKey, parseRandomKey, randomCfgToken, isRandomKey } from './key'
+export type { RandomPlanKey, RandomKeyParts } from './key'

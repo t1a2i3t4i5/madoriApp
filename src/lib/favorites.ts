@@ -1,5 +1,5 @@
 import { GEN_VERSION } from '../core/generate'
-import { isPlanKey, planKey } from '../core/enumerate'
+import { isPlanKey, keyOfPlan, planKey } from '../core/enumerate'
 import { sharedEdge } from '../core/derive'
 import { ROOM } from '../core/rooms'
 import { SCORE_WEIGHTS } from '../core/score'
@@ -59,6 +59,8 @@ function isPlan(v: unknown): v is ScoredPlan {
   if (!isObj(v) || !isNum(v.W) || !isNum(v.H) || !isNum(v.totalArea) || !(v.arch === 0 || v.arch === 1 || v.arch === 2)) return false
   if (typeof v.sig !== 'string' || typeof v.sigM !== 'string') return false
   if (v.variant !== undefined && !isVariant(v.variant)) return false
+  // 新エンジンの案: 試行（seed・t）を持つ。key はこれと条件から決まる
+  if (v.trial !== undefined && !(isObj(v.trial) && Number.isSafeInteger(v.trial.seed) && Number.isSafeInteger(v.trial.t) && (v.trial.t as number) >= 0)) return false
   const sc = v.score
   if (!isObj(sc) || !isNum(sc.total) || !isObj(sc.parts)) return false
   const parts = sc.parts
@@ -109,7 +111,7 @@ function hasValidOwners(rooms: readonly Record<string, unknown>[]): boolean {
 }
 
 function isFavorite(v: unknown): v is Favorite {
-  return isObj(v) && isPlanKey(v.key) && isCfg(v.cfg) && isNum(v.v) && isNum(v.savedAt) && isPlan(v.plan) && planKey(v.plan) === v.key
+  return isObj(v) && isPlanKey(v.key) && isCfg(v.cfg) && isNum(v.v) && isNum(v.savedAt) && isPlan(v.plan) && keyOfPlan(v.plan, v.cfg) === v.key
 }
 
 /** 保存データを読む。壊れた全体は空、壊れた要素は捨てる。ストレージ例外も空扱い */
@@ -141,11 +143,14 @@ export function cfgId(cfg: PlanConfig): string {
 }
 
 /**
- * 同じ案か。条件が同じで、planKey が同じか、配置（sig）が同一または左右反転の関係にあること。
- * enumeratePlans は反転の重複を除くため、generatePlans の案とは planKey（アーキタイプ）がずれることがある。
+ * 同じ案か。条件が同じで、配置（sig）が同一または左右反転の関係にあること。
+ * 現行エンジンの案どうしは planKey が同じでも同じ案とする（enumeratePlans は反転の重複を除くため、generatePlans の案とは planKey（アーキタイプ）がずれることがある）。
+ * 新エンジンの案（trial あり）は planKey が外形だけで別の案と衝突するので、planKey では比べず sig だけで比べる。
  */
 function samePlan(a: ScoredPlan, b: ScoredPlan): boolean {
-  return planKey(a) === planKey(b) || a.sig === b.sig || a.sig === b.sigM || a.sigM === b.sig
+  // 新エンジンの案は planKey（アーキタイプ・外形）が別の案と衝突するので、key では比べず配置（sig）だけで比べる
+  const byKey = !a.trial && !b.trial && planKey(a) === planKey(b)
+  return byKey || a.sig === b.sig || a.sig === b.sigM || a.sigM === b.sig
 }
 
 const isSame = (f: Favorite, cfg: PlanConfig, plan: ScoredPlan) => cfgId(f.cfg) === cfgId(cfg) && samePlan(f.plan, plan)
@@ -168,7 +173,7 @@ export type AddResult = { ok: true; list: Favorite[] } | { ok: false; reason: 'f
 export function addFavorite(list: readonly Favorite[], cfg: PlanConfig, plan: ScoredPlan, now: number = Date.now()): AddResult {
   if (isFavorited(list, cfg, plan)) return { ok: true, list: [...list] }
   if (list.length >= MAX_FAVORITES) return { ok: false, reason: 'full' }
-  const entry: Favorite = { key: planKey(plan), cfg: { ...cfg, feats: [...cfg.feats] }, v: GEN_VERSION, plan, savedAt: now }
+  const entry: Favorite = { key: keyOfPlan(plan, cfg), cfg: { ...cfg, feats: [...cfg.feats] }, v: GEN_VERSION, plan, savedAt: now }
   return { ok: true, list: [entry, ...list] }
 }
 

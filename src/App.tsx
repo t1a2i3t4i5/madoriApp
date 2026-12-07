@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Alt, PlanConfig, ScoredPlan } from './core/types'
-import { GALLERY_LIMIT, planFromKey, planKey } from './core/enumerate'
+import { GALLERY_LIMIT, keyOfPlan, planFromKey } from './core/enumerate'
 import { mulberry32 } from './core/rng'
 import { feasibility, type Diagnosis } from './core/program'
 import { ConditionForm } from './components/ConditionForm'
@@ -196,7 +196,7 @@ export default function App() {
     }
   }, [modal])
 
-  const openKey = detail && !detail.favCfg ? planKey(detail.plan) : undefined
+  const openKey = detail && !detail.favCfg ? keyOfPlan(detail.plan, cfg) : undefined
   useEffect(() => {
     history.replaceState(null, '', encodeHash(state, openKey))
   }, [state, openKey])
@@ -288,7 +288,7 @@ export default function App() {
   const scale = { maxW: Math.max(0, ...plans.map((p) => p.W)), maxH: Math.max(0, ...plans.map((p) => p.H)) }
   const dlgCfg = detail?.favCfg ?? cfg
   const shareUrl = detail && !detail.favOld
-    ? `${location.origin}${location.pathname}${location.search}${encodeHash({ ...dlgCfg, seed: state.seed }, planKey(detail.plan))}`
+    ? `${location.origin}${location.pathname}${location.search}${encodeHash({ ...dlgCfg, seed: state.seed }, keyOfPlan(detail.plan, dlgCfg))}`
     : undefined
 
   let body
@@ -438,7 +438,7 @@ export default function App() {
       /></div>
       {detail && (
         <PlanDialog
-          key={`${planKey(detail.plan)}-${detail.favCfg ? 'fav' : 'cur'}`}
+          key={`${keyOfPlan(detail.plan, dlgCfg)}-${detail.favCfg ? 'fav' : 'cur'}`}
           cfg={dlgCfg}
           plan={detail.plan}
           initialFloor={detail.floor}

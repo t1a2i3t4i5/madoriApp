@@ -177,7 +177,7 @@ export function runTrial(cfg: PlanConfig, seed: number, t: number, opts: TrialOp
   }
 
   const plan: Plan = {
-    W, H, floors, arch: 0, totalArea,
+    W, H, floors, arch: 0, totalArea, trial: { seed, t },
     ...(living ? { livingStair: true as const } : {}),
     ...(isKaiyuCfg(cfg) ? { kaiyu: true as const } : {}),
     ...(isShoeCloakCfg(cfg) ? { shoeCloak: true as const } : {}),

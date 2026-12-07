@@ -5,6 +5,9 @@ import { footprintList, footprintPairs } from './slicing'
 import { validatePlan } from './validate'
 import { FOOTPRINT_LIMIT, candidatePool, scored } from './generate'
 import { planDistance } from './diversity'
+import { parseRandomKey, randomCfgToken, randomKey } from './random/key'
+import { generateCandidates, scoredPlan } from './random/engine'
+import { runTrial } from './random/trial'
 
 /** 変種の key 部分: stairEnd + rev4桁(0/1) + shift(m=-1 / 0 / 1 / 2)。2階建て（v6）は続けて "-h" + 北帯の高さ */
 function variantSuffix(v: Variant): string {
@@ -56,8 +59,17 @@ export function parsePlanKey(s: unknown): { arch: ArchId; W: number; H: number; 
   return { arch, W, H, variant, fp2: { W2: Number(w2), H2: Number(h2) } }
 }
 
+/** 現行方式・新方式（`r-`）どちらかの key の形式か */
 export function isPlanKey(s: unknown): s is PlanKey {
-  return parsePlanKey(s) !== null
+  return parsePlanKey(s) !== null || parseRandomKey(s) !== null
+}
+
+/**
+ * 案の key（条件つき）。新エンジンの案（Plan.trial あり）は `r-<条件>-<seed>-<t>`、現行エンジンの案は planKey。
+ * 新エンジンの案は planKey（アーキタイプ・外形）だけでは区別できないので、key を作るときはこちらを使う
+ */
+export function keyOfPlan(plan: Pick<Plan, 'arch' | 'W' | 'H' | 'variant' | 'trial'> & { floors?: readonly { fp?: FloorRect }[] }, cfg: PlanConfig): PlanKey {
+  return plan.trial ? randomKey(cfg, plan.trial.seed, plan.trial.t) : planKey(plan)
 }
 
 /** 全候補（候補プールのコピー）。左右反転の重複を除き、スコア降順。generatePlans の3案は必ず含まれる */
@@ -73,7 +85,18 @@ export const GALLERY_LIMIT = 24
  * 結果はスコア降順（同点はプール順）で返す。
  */
 export function galleryPlans(cfg: PlanConfig, limit = GALLERY_LIMIT): ScoredPlan[] {
-  const pool = candidatePool(cfg)
+  return diversePick(candidatePool(cfg), limit)
+}
+
+/**
+ * 新エンジンのギャラリー（R-COMPAT の PR5。本番 UI への接続は切り替え PR）: 1回の生成（cfg + seed）の候補から、galleryPlans と同じ多様性優先の貪欲選択で上位 limit 件。
+ * 各案は Plan.trial を持つので、keyOfPlan で key になる
+ */
+export function randomGalleryPlans(cfg: PlanConfig, seed: number, limit = GALLERY_LIMIT): ScoredPlan[] {
+  return diversePick(generateCandidates(cfg, seed).candidates.map((c) => c.plan), limit)
+}
+
+function diversePick(pool: readonly ScoredPlan[], limit: number): ScoredPlan[] {
   if (pool.length <= limit) return pool.slice()
   const minDist = pool.map(() => Infinity)
   const chosen: number[] = []
@@ -102,7 +125,7 @@ export function galleryPlans(cfg: PlanConfig, limit = GALLERY_LIMIT): ScoredPlan
 }
 
 /**
- * planKey から案を再構築する（URL共有・お気に入り用）。
+ * planKey から案を再構築する（URL共有・お気に入り用）。`r-<条件>-<seed>-<t>` は新エンジンの1試行から組み直す（条件が cfg と違う・その試行が棄却されるときは null）。以下は現行方式の key。
  * 形式不正・変種なしの key（GEN_VERSION 1 の key）・外形が上位10件以外・生成不能・検証不通過は null。
  * 部分二階の key（-p<W2>x<H2>）は cfg が部分二階で、(W,H,W2,H2) の組が footprintPairs にあるときだけ。
  * cfg が部分二階なのに -p のない key、cfg が総二階なのに -p のある key は null。
@@ -111,6 +134,13 @@ export function galleryPlans(cfg: PlanConfig, limit = GALLERY_LIMIT): ScoredPlan
  * -o の key は以前の玄関の規則（R-SPACE-53）で組み直す。条件がフォールバックするかは確かめない（確かめるには候補プールが要る）
  */
 export function planFromKey(cfg: PlanConfig, key: unknown): ScoredPlan | null {
+  // `r-` の key は新エンジンで、それ以外は現行エンジンで解釈する（R-COMPAT-23）
+  const rk = parseRandomKey(key)
+  if (rk) {
+    if (rk.token !== randomCfgToken(cfg)) return null
+    const r = runTrial(cfg, rk.seed, rk.t)
+    return r.plan ? scoredPlan(r.plan) : null
+  }
   const k = parsePlanKey(key)
   if (!k || !k.variant) return null
   if (cfg.floors === 1 && k.arch === 2) return null
