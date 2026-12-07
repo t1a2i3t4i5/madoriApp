@@ -1,4 +1,4 @@
-import type { Cell, Room, RoomDef, RoomType } from './types'
+import type { Room, RoomDef, RoomType } from './types'
 
 /** 部屋タイプ定義: target/minArea/maxArea は単位² */
 export const ROOM: Record<RoomType, RoomDef> = {
@@ -47,23 +47,17 @@ export const MIN_SHORT: Partial<Record<RoomType, number>> = {
 export function findEntry<T extends Room>(rooms: readonly T[]): T | undefined {
   return rooms.find((r) => r.type === 'entry') ?? rooms.find((r) => r.type === 'doma')
 }
-/** 玄関ホール（列の積みで玄関・土間の北に作るホール。GEN_VERSION 10。R-SPACE-46）の表示名 */
+/** 玄関ホール（玄関・土間の北のホール）の表示名 */
 export const ENTRY_HALL = '玄関ホール'
-export const isEntryHall = (r: Room): boolean => r.type === 'hall' && r.name === ENTRY_HALL
 /** 帯のホール（玄関ホールを除く最初のホール）。ホールが1室しかない階ではそのホール */
 export function bandHall<T extends Room>(rooms: readonly T[]): T | undefined {
   return rooms.find((r) => r.type === 'hall' && r.name !== ENTRY_HALL)
 }
 /**
- * 玄関の形（GEN_VERSION 14。R-SPACE-50）: 玄関・土間（結合セル「玄関・土間」を含む）の割り付けの幅の下限と、奥行の上限（セル）。
- * 結合セルは最小面積で決まる奥行が上限より優先する。MIN_SHORT（ハード制約）は変えない。
- * 条件単位のフォールバック（Variant.oldEntry。R-SPACE-53）ではどちらも掛けない
+ * 玄関の形（R-SPACE-50）: 玄関・土間の幅の下限と、奥行の上限（セル）。MIN_SHORT（ハード制約）は変えない
  */
 export const ENTRY_MIN_W = 4
 export const ENTRY_MAX_D = 5
-/** 結合セル（slicing の layoutBand がクラスタを結合したとき）の表示名。stack の最大面積の判定が名前で引く */
-export const NAME_ENTRY_DOMA = '玄関・土間'
-export const NAME_KITCHEN_PANTRY = 'キッチン・パントリー'
 /** 玄関の隣のシューズクローク（リビング階段の変種・こだわり shoeCloak。種別は store）の表示名。carve は付け替えず、納戸にも改名しない */
 export const NAME_SC = 'SC'
 export const isShoeCloak = (r: Room): boolean => r.type === 'store' && r.name === NAME_SC
@@ -91,14 +85,6 @@ export function rewriteOf(rooms: readonly Room[], owner: ReadonlyMap<Room, Room>
   for (const [s, o] of owner) s.of = { dx: o.x - s.x, dy: o.y - s.y }
 }
 export const minShort = (t: RoomType): number => MIN_SHORT[t] ?? 0
-
-export function cell(type: RoomType, opts?: Partial<Cell>): Cell {
-  const d = ROOM[type]
-  return {
-    type, name: d.name, target: d.target, minArea: d.minArea, maxArea: d.maxArea,
-    ...opts,
-  }
-}
 
 /** 面積（セル×セル）を畳数の文字列にする（1畳=8セル²、整数なら小数点なし） */
 export const tatami = (w: number, h: number) => ((w * h) / 8).toFixed(1).replace(/\.0$/, '')

@@ -1,5 +1,11 @@
 import type { FeatureKey, Plan, PlanConfig } from './types'
-import { ARCH_INFO } from './archetypes'
+
+/** アーキタイプ（Plan.arch の添字）ごとの名前の末尾と説明。新エンジンの案は arch 0 だけ。1・2 は旧版（GEN_VERSION 15 以前）のお気に入りの表示用 */
+const ARCH_INFO = [
+  { suffix: '中廊下で仕切る家', desc: 'ホールを真ん中に通し、公私をきれいに分ける' },
+  { suffix: '南に開くLDKの家', desc: 'LDKを南西に大きく取り、個室は静かな側へ' },
+  { suffix: '水回りを固めた家', desc: '配管を北側に集約して、家事動線を短く' },
+] as const
 
 const NAME_PREFIX: [FeatureKey, string][] = [
   ['livingStair', 'リビング階段の'], ['kaiyu', '回遊動線の'], ['shoeCloak', 'シューズクロークのある'], ['doma', '土間広めの'], ['void', '吹抜リビングの'], ['washitsu', '和室のある'],

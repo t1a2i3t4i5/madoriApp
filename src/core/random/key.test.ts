@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PlanConfig } from '../types'
-import { CONDITIONS, PARTIAL_CONDITIONS, defined } from '../testing'
-import { GALLERY_LIMIT, enumeratePlans, isPlanKey, keyOfPlan, planFromKey, planKey, randomGalleryPlans } from '../enumerate'
+import { CONDITIONS, PARTIAL_CONDITIONS, asOldPlan, defined } from '../testing'
+import { GALLERY_LIMIT, isPlanKey, keyOfPlan, planFromKey, planKey, randomGalleryPlans } from '../enumerate'
 import { generateRandom } from './engine'
 import { runTrial } from './trial'
 import { isRandomKey, parseRandomKey, randomCfgToken, randomKey } from './key'
@@ -18,7 +18,7 @@ const CASES: { name: string; cfg: PlanConfig }[] = [
 ]
 
 describe('新 planKey（R-COMPAT-21）', () => {
-  it('形式: r- で始まり、現行方式の key と区別される', () => {
+  it('形式: r- で始まり、旧エンジンの key と区別される', () => {
     const k = randomKey({ ...base, area: 30, floors: 2, rooms: 3, feats: ['wic', 'kitchenFace'] }, 20261121, 57)
     expect(k).toBe('r-30.2.3.kitchenFace+wic-20261121-57')
     expect(parseRandomKey(k)).toEqual({ token: '30.2.3.kitchenFace+wic', seed: 20261121, t: 57 })
@@ -81,14 +81,16 @@ describe('新 planKey（R-COMPAT-21）', () => {
     expect(planFromKey({ ...partial, story: undefined }, key)).toBeNull()
   })
 
-  it('現行方式の key は従来どおり現行エンジンで復元する（r- の導入で変わらない）', () => {
+  it('旧エンジンの key は形式として読めるが、案は復元しない（旧版の URL は入口で捨てられ、旧お気に入りは保存済みの案を表示する）', () => {
     const { cfg } = defined(CONDITIONS[0])
-    for (const p of enumeratePlans(cfg).slice(0, 5)) {
-      expect(p.trial).toBeUndefined()
-      expect(keyOfPlan(p, cfg)).toBe(planKey(p))
-      expect(planFromKey(cfg, planKey(p))).toEqual(p)
+    for (const p of generateRandom(cfg, 1).plans) {
+      const old = asOldPlan(p)
+      expect(old.trial).toBeUndefined()
+      expect(keyOfPlan(old, cfg)).toBe(planKey(old))
+      expect(isPlanKey(planKey(old))).toBe(true)
+      expect(planFromKey(cfg, planKey(old))).toBeNull()
     }
-    // 現行の key を新エンジンの形で解釈しない
+    // 新エンジンの形式でないものは解釈しない
     expect(planFromKey(cfg, 'r-nonsense')).toBeNull()
   })
 })
@@ -100,7 +102,7 @@ describe('新エンジンのギャラリー', () => {
     const cand = generateRandom(cfg, 1).candidates
     expect(g).toHaveLength(Math.min(8, cand.length))
     expect(g.map((p) => p.score.total)).toEqual([...g.map((p) => p.score.total)].sort((a, b) => b - a))
-    // 先頭は候補の最良案（galleryPlans と同じ最良案から始まる貪欲選択）
+    // 先頭は候補の最良案（最良案から始まる貪欲選択）
     const best = defined(cand[0]).plan
     expect(g.some((p) => p === best || p.sig === best.sig)).toBe(true)
     expect(new Set(g.map((p) => p.sig)).size).toBe(g.length)

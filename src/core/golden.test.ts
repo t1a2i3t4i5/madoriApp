@@ -3,21 +3,20 @@ import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { generatePlans } from './generate'
-import { feasibility } from './program'
+import { feasibility } from './random/feasibility'
 import { planName, planTags } from './describe'
 import { CONDITIONS, INFEASIBLE, SEEDS } from './testing'
 import type { PlanConfig, ScoredPlan } from './types'
 
 /**
  * GEN_VERSION 2 で生成方式を変えたため、generatePlans の legacy 比較は外した（v2 の出力は golden-v2.test.ts）。
- * ここに残すのは、生成方式に依存しない planName / planTags / feasibility の比較。
+ * ここに残すのは、生成方式に依存しない planName / planTags の比較。feasibility は GEN_VERSION 16 から新エンジンの面積計算で、legacy とは比べない（下のテストは比較の空振り防止だけ）。
  *
  * legacy/index.html（移植元）の <script> から、DOM 非依存の core 部分（view/ の手前まで）を
  * 取り出して Node の vm で実行し、新実装と出力JSONが一致することを確認するゴールデンテスト。
  */
 interface LegacyCore {
   generatePlans: (cfg: PlanConfig, seed: number) => ScoredPlan[]
-  feasibility: (cfg: PlanConfig) => unknown
   planName: (cfg: PlanConfig, plan: ScoredPlan) => string
   planTags: (cfg: PlanConfig, plan: ScoredPlan) => string[]
 }
@@ -32,7 +31,7 @@ function loadLegacyCore(): LegacyCore {
   // DOM 非依存であることの確認（混入したらここで気づく）
   expect(src).not.toMatch(/\b(document|window|location|localStorage)\b/)
   const ctx = vm.createContext({})
-  const exported = vm.runInContext(`${src}\n;({ generatePlans, feasibility, planName, planTags })`, ctx, { filename: 'legacy-core.js' })
+  const exported = vm.runInContext(`${src}\n;({ generatePlans, planName, planTags })`, ctx, { filename: 'legacy-core.js' })
   return exported as LegacyCore
 }
 
@@ -63,7 +62,7 @@ describe('legacy との比較（planName / planTags）', () => {
     expect(legacy.generatePlans(copy(cfg), 1)).toHaveLength(3)
   })
 
-  // 実現可能性判定（feasibility）は legacy と比べない（R-VERIFY-24・R-INFEAS-17。GEN_VERSION 16 から新エンジンの面積計算）。比べるのは名前・タグだけ
+  // 実現可能性判定（feasibility）は legacy と比べない（R-VERIFY-24・R-INFEAS-17）。比べるのは名前・タグだけ
   it('feasibility: 不可条件が不可で、案が出る条件は可（比較の空振り防止。legacy とは比べない）', () => {
     for (const { name, cfg } of INFEASIBLE) expect(feasibility(cfg).ok, name).toBe(false)
     for (const { name, cfg } of CONDITIONS) expect(feasibility(cfg).ok, name).toBe(true)

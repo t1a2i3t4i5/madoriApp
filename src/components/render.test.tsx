@@ -6,9 +6,10 @@ import { siteLayout } from '../core/site'
 import { explainSite } from '../core/siteText'
 import { computeWindows } from '../core/windows'
 import { computeDoors } from '../core/derive'
-import { washerInWash, washerSpot } from '../core/washer'
+import { dryPipeLine, washerInWash, washerSpot } from '../core/washer'
 import { floorRect } from '../core/types'
-import { enumeratePlans, galleryPlans } from '../core/enumerate'
+import { randomGalleryPlans } from '../core/enumerate'
+import { candidatesOf } from '../core/generate'
 import { CONDITIONS, PARTIAL_CONDITIONS, defined } from '../core/testing'
 import { addFavorite } from '../lib/favorites'
 import { FavoritesShelf } from './FavoritesShelf'
@@ -22,7 +23,7 @@ import { SiteSvg } from './SiteSvg'
 /** 描画で例外が出ないことの煙テスト（SSR）。見た目の確認は別途ブラウザで行う */
 describe('コンポーネントの描画', () => {
   const { cfg } = defined(CONDITIONS[0])
-  const plans = enumeratePlans(cfg)
+  const plans = candidatesOf(cfg, 1)
   const noop = () => {}
 
   it('ConditionForm: こだわりにリビング階段があり、平屋でも他の2階建て前提のこだわり（吹き抜け）と同じく選べる', () => {
@@ -98,7 +99,7 @@ describe('コンポーネントの描画', () => {
 
   it('FloorSvg: 下屋は2Fに fp があるときだけ描かれ、総二階・1Fでは描かれない', () => {
     const pc = defined(PARTIAL_CONDITIONS[0]).cfg
-    const pp = defined(enumeratePlans(pc)[0])
+    const pp = defined(candidatesOf(pc, 1)[0])
     const f2 = renderToStaticMarkup(<FloorSvg plan={pp} floorIdx={1} uid="t" />)
     expect(f2).toContain('下屋</text>')
     expect(f2).toContain('stroke-dasharray="0.6 0.4"') // 1F 外形の破線（クローゼットのハンガーパイプの破線とは別）
@@ -125,7 +126,7 @@ describe('コンポーネントの描画', () => {
   })
 
   it('FloorSvg: 下屋は窓・外壁より先（下層）に描かれる', () => {
-    const pp = defined(enumeratePlans(defined(PARTIAL_CONDITIONS[0]).cfg)[0])
+    const pp = defined(candidatesOf(defined(PARTIAL_CONDITIONS[0]).cfg, 1)[0])
     const html = renderToStaticMarkup(<FloorSvg plan={pp} floorIdx={1} uid="t" />)
     const shimoya = html.indexOf('下屋</text>')
     expect(shimoya).toBeGreaterThanOrEqual(0)
@@ -257,9 +258,21 @@ describe('コンポーネントの描画', () => {
     }))
     const svg = renderToStaticMarkup(<FloorSvg plan={plan} floorIdx={0} uid="t" backDoor={siteLayout(plan, cfg).backDoor} />)
     expect(svg).toContain('rx="0.25"')
-    const lcfg = { ...cfg, feats: ['laundry'] } as typeof cfg
-    const lp = enumeratePlans(lcfg).find((p) => p.floors[0]?.rooms.some((r) => r.type === 'laundry' && r.w * r.h >= 16 && Math.min(r.w, r.h) >= 3))
-    if (lp) expect(renderToStaticMarkup(<FloorSvg plan={lp} floorIdx={0} uid="t" />)).toContain('stroke="#5f9bbd"')
+    // v16 実測（ランドリーを足した条件・seed 1〜6 の全候補）: パイプが描ける（hasDryPipe かつ dryPipeLine が非 null）のは
+    //   30坪/2階/個室3 0/217 案（面積16以上・短辺3以上のランドリー 15 室）・35坪/2階/個室4 14/933・30坪/平屋/個室3 260/1800。
+    // 旧版は 30坪/2階/個室3 の最初の案で描けたが、新エンジンの2階建てではほとんど描けない（ランドリーが小さい・戸口で通路が塞がる）ので、平屋の条件で確かめる
+    const lcfg = { ...defined(CONDITIONS[1]).cfg, feats: ['laundry'] } as typeof cfg
+    // 面積・短辺の条件を満たしても、ドアの弧・開口・勝手口の通路を避けて 2 セル以上が取れないとパイプは描かない（dryPipeLine が null）。
+    // v16 実測は下のコメント。旧版は条件を満たす最初の案を選んでいたが、新エンジンでは最初の案が null になることがあるので、パイプが取れる案を選ぶ
+    const withPipe = (p: (typeof plans)[number]) => {
+      const rooms = p.floors[0]?.rooms ?? []
+      const doors = computeDoors(rooms)
+      const bd = siteLayout(p, lcfg).backDoor
+      return rooms.some((r) => r.type === 'laundry' && r.w * r.h >= 16 && Math.min(r.w, r.h) >= 3 && dryPipeLine(r, doors, bd))
+    }
+    const lp = candidatesOf(lcfg, 1).find(withPipe)
+    expect(lp, 'パイプが描ける案が標本にある').toBeDefined()
+    expect(renderToStaticMarkup(<FloorSvg plan={defined(lp)} floorIdx={0} uid="t" backDoor={siteLayout(defined(lp), lcfg).backDoor} />)).toContain('stroke="#5f9bbd"')
   })
 
   it('SiteSvg: 物干し場（竿の線）と勝手口が、物干し場のある案にだけ出る', () => {
@@ -357,7 +370,7 @@ describe('コンポーネントの描画', () => {
 
   it('クローゼット付きの案: カードに「＋収納 n室」、部屋一覧に「＋CL」', () => {
     const { cfg: c2 } = defined(CONDITIONS[2])
-    const p2 = defined(enumeratePlans(c2).find((q) => q.floors.some((f) => f.rooms.some((r) => r.type === 'closet'))))
+    const p2 = defined(candidatesOf(c2, 1).find((q) => q.floors.some((f) => f.rooms.some((r) => r.type === 'closet'))))
     const card = renderToStaticMarkup(<PlanCard cfg={c2} plan={p2} index={0} scale={{ maxW: p2.W, maxH: p2.H }} onOpen={noop} starred={false} onToggleStar={noop} />)
     expect(card).toMatch(/＋収納 \d+室/)
     const dlg = renderToStaticMarkup(<PlanDialog cfg={c2} plan={p2} initialFloor={0} onClose={noop} starred={false} onToggleStar={noop} />)
@@ -369,7 +382,7 @@ describe('コンポーネントの描画', () => {
     expect(renderToStaticMarkup(<PlanDialog cfg={cfg} plan={plan} initialFloor={0} onClose={noop} starred={false} onToggleStar={noop} shareUrl="http://x/#c=1&p=0-1x1" />)).toContain('家具を表示')
     expect(renderToStaticMarkup(<PlanDialog cfg={cfg} plan={plan} initialFloor={0} onClose={noop} starred={false} onToggleStar={noop} />)).toContain('PNGで保存')
     expect(renderToStaticMarkup(<PlanDialog cfg={cfg} plan={plan} initialFloor={0} onClose={noop} starred={false} onToggleStar={noop} />)).toContain('動線を表示')
-    expect(renderToStaticMarkup(<Gallery cfg={cfg} plans={galleryPlans(cfg)} total={plans.length} isStarred={() => false} onToggleStar={noop} onOpen={noop} onClose={noop} />)).toContain(`候補（上位${galleryPlans(cfg).length}案／全${plans.length}案）`)
+    expect(renderToStaticMarkup(<Gallery cfg={cfg} plans={randomGalleryPlans(cfg, 1)} total={plans.length} isStarred={() => false} onToggleStar={noop} onOpen={noop} onClose={noop} />)).toContain(`候補（上位${randomGalleryPlans(cfg, 1).length}案／全${plans.length}案）`)
     const r = addFavorite([], cfg, plan, 1)
     if (!r.ok) throw new Error('add failed')
     const old = r.list.map((f) => ({ ...f, v: 0 }))

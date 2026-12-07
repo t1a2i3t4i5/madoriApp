@@ -55,7 +55,7 @@ const isOwned = (r: Room) => r.of !== undefined
  * 付属収納（Room.of）は、他のすべての規則より先に「相手が持ち主のときだけ」で判定する。
  * シューズクローク（SC）の扉は、玄関・土間との間だけ（GEN_VERSION 13。R-DOOR-17。ホール・玄関ホール・LDK・洗面には開かない）。
  * ここは2部屋の組ごとの判定で、扉の枚数は制限しない。SC の扉が1枚に収まるのは、SC が玄関ユニットの隣に1ユニットとして置かれ
- * （archetypes.ts の applyVariant）、片側の1室（玄関か土間）としか接しないため。この配置を変えるときは枚数の扱いを見直すこと
+ * （random/program.ts の buildProgram で相手の直後に置かれ）、片側の1室（玄関か土間）としか接しないため。この配置を変えるときは枚数の扱いを見直すこと
  */
 export function doorOK(a: Room, b: Room): boolean {
   if (isOwned(a) || isOwned(b)) {
@@ -249,7 +249,7 @@ function openingSwing(a: Room, e: Edge): DoorSwing {
 }
 
 /**
- * 扉のない開口にする、ホールまわりの組（R-SPACE-46・R-DOOR-19）: ホールどうし（帯のホールと玄関ホール）、
+ * 扉のない開口にする、ホールまわりの組（R-DOOR-19）: ホールどうし（帯のホールと玄関ホール）、
  * 玄関・土間（結合セル「玄関・土間」を含む）とホール（帯のホール・玄関ホール）。上がり框でホールへ上がる場所なので扉を付けない
  */
 function isEntryOpening(a: Room, b: Room): boolean {

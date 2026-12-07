@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { randomGalleryPlans } from '../core/enumerate'
 import { handleRequest } from './handler'
 import { generatePlans, generateWithStats } from '../core/generate'
-import { diagnoseEmpty } from '../core/program'
+import { diagnoseEmpty } from '../core/random/diagnose'
 import type { PlanConfig } from '../core/types'
 
 const cfg = { area: 30, floors: 2, rooms: 3, parking: 1, garden: 1, feats: [] } as PlanConfig

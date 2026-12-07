@@ -1,5 +1,5 @@
 import { generatePlans } from '../core/generate'
-import { feasibility } from '../core/program'
+import { feasibility } from '../core/random/feasibility'
 import type { Rng } from '../core/rng'
 import type { PlanConfig } from '../core/types'
 import { RANDOM_FEATURE_KEYS } from './features'

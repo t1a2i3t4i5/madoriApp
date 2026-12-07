@@ -53,7 +53,7 @@ export const ABSORB_ITER = 60
 export const FIX_BUDGET = 6
 export const BATCH = 3
 
-/** 個室のクローゼットの厚さと、切り出せる辺の長さの範囲（slicing.ts と同じ見た目: 厚さ 2、長さ 4〜8） */
+/** 個室のクローゼットの厚さと、切り出せる辺の長さの範囲（旧エンジンと同じ見た目: 厚さ 2、長さ 4〜8） */
 export const CLOSET_DEPTH = 2
 export const CLOSET_LEN: readonly [number, number] = [4, 8]
 

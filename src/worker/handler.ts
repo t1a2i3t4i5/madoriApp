@@ -1,6 +1,6 @@
 import { generateWithStats } from '../core/generate'
 import { randomGalleryPlans } from '../core/enumerate'
-import { diagnoseEmpty } from '../core/program'
+import { diagnoseEmpty } from '../core/random/diagnose'
 import type { GenerationRequest, GenerationResponse } from './protocol'
 
 /** 要求を処理して応答にする。Worker の殻から切り離してあるので、Worker なしでテストできる */

@@ -3,28 +3,15 @@ import { computeDoors } from './derive'
 import { hallCoversMouth, ldkCoversMouth, opensToLdkOnly } from './stair'
 
 /**
- * 廊下・階段まわりの規則（GEN_VERSION 6）の固定値。読み取り専用（Readonly + Object.freeze）で、書き換えない。
+ * 廊下・階段まわりの規則の固定値。読み取り専用（Readonly + Object.freeze）で、書き換えない。
  * 値を変えると生成結果が変わるので、変えたら GEN_VERSION と fixture を更新する。
- * 階段の口の辺の条件は常に「ホール1室が全幅を覆う」（`mouthRuleOk`）、主寝室・洋室はホール・玄関・土間からだけ入れる（G3）、
- * ホール帯の端の吸収は常に行う（`trimHall`）。
+ * 階段の口の辺の条件は常に「ホール1室が全幅を覆う」（`mouthRuleOk`）、主寝室・洋室はホール・玄関・土間からだけ入れる（G3）。
  */
 export const HALL_RULES: Readonly<{
-  /** 吸収・行き止まりの収納化の後に残すホールの長さ（セル）の下限 */
+  /** ホール（`validateRooms` の帯のホール）の長さ（セル）の下限 */
   minHallLen: number
-  /**
-   * 吸収で個室収納（個室にドアでつながる 2×4 以上のクローゼット・WIC・持ち主のある収納）が減るなら、その吸収は採らない
-   * （吸収が、ホール帯の端の収納化（carve）より先に端を取って個室のクローゼットを奪うのを防ぐ）
-   */
-  keepStorage: boolean
-  /** 玄関・土間はホール帯の端を吸収しない（玄関の奥行の上限を守る。R-SPACE-52。GEN_VERSION 14） */
-  entryNoAbsorb: boolean
-  /** フォールバックの規則（FloorRules.oldEntry。R-SPACE-53）での玄関・土間の吸収は、最大面積を超えないときだけ */
-  entryMaxOnly: boolean
 }> = Object.freeze({
   minHallLen: 4,
-  keepStorage: true,
-  entryNoAbsorb: true,
-  entryMaxOnly: true,
 })
 
 const CIRC: ReadonlySet<string> = new Set(['hall', 'entry', 'doma'])

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mulberry32 } from '../core/rng'
 import { generatePlans } from '../core/generate'
-import { feasibility } from '../core/program'
+import { feasibility } from '../core/random/feasibility'
 import { RANDOM_FEATURE_KEYS } from './features'
 import { randomConfig } from './randomCondition'
 

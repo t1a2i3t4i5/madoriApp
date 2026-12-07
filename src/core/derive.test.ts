@@ -202,3 +202,47 @@ describe('扉の種別: 玄関まわりの開口（R-DOOR-19）と引き戸（R-
     }
   })
 })
+
+describe('階段の開口（R-DOOR-04・R-DOOR-13・R-DOOR-14）', () => {
+  const R = (type: RoomType, x: number, y: number, w: number, h: number): Room => ({ type, name: type, x, y, w, h, area: w * h, target: w * h, minArea: 8 })
+  /** 16×14 の2階: 北帯6（主寝室・トイレ・階段）、ホール帯2、南帯6（LDK・キッチン） */
+  const floor16 = (): Room[] => [
+    R('master', 0, 0, 8, 6), R('wc', 8, 0, 4, 6), R('stair', 12, 0, 4, 6),
+    R('hall', 0, 6, 16, 2),
+    R('ldk', 0, 8, 12, 6), R('kitchen', 12, 8, 4, 6),
+  ]
+
+  it('階段の相手がホール・玄関・土間・LDK のときだけ doorOK（両順序）。それ以外は不可', () => {
+    const stair = R('stair', 0, 0, 4, 5)
+    for (const t of ['hall', 'entry', 'doma', 'ldk'] as RoomType[]) {
+      expect(doorOK(stair, R(t, 4, 0, 4, 5)), t).toBe(true)
+      expect(doorOK(R(t, 4, 0, 4, 5), stair), t).toBe(true)
+    }
+    for (const t of ['master', 'bed', 'study', 'washitsu', 'wash', 'wc', 'bath', 'laundry', 'store', 'wic', 'pantry', 'kitchen', 'void'] as RoomType[]) {
+      expect(doorOK(stair, R(t, 4, 0, 4, 5)), t).toBe(false)
+      expect(doorOK(R(t, 4, 0, 4, 5), stair), t).toBe(false)
+    }
+  })
+  it('computeDoors: 階段に付くのは kind open だけ。弧も葉もなく、通行点は共有区間の中点', () => {
+    const st = computeDoors(floor16()).filter((d) => d.a.type === 'stair' || d.b.type === 'stair')
+    expect(st).toHaveLength(1) // ホールだけ（トイレとは壁）
+    const d = st[0]
+    expect(d?.kind).toBe('open')
+    expect(d?.swing.rect).toEqual({ x: 14, y: 6, w: 0, h: 0 })
+    expect(d?.swing.center).toEqual({ x: 14, y: 6 })
+    expect(d?.swing.r).toBe(0)
+  })
+  it('開口の前の通路（2×2）は階段と反対側の部屋の中に取る。開き戸には無い', () => {
+    const doors = computeDoors(floor16())
+    const open = doors.find((d) => d.kind === 'open')
+    expect(open && openingPassage(open)).toEqual({ x: 13, y: 6, w: 2, h: 2 })
+    const swing = doors.find((d) => d.kind === undefined)
+    expect(swing).toBeDefined()
+    expect(swing && openingPassage(swing)).toBeNull()
+  })
+  it('階段の隣に個室・収納・水回りがあっても扉は付かない', () => {
+    const rooms = [R('stair', 0, 0, 4, 5), R('bed', 4, 0, 6, 5), R('wash', 10, 0, 4, 5), R('hall', 0, 5, 14, 2)]
+    const adj = computeDoors(rooms).filter((d) => d.a.type === 'stair' || d.b.type === 'stair')
+    expect(adj.map((d) => (d.a.type === 'stair' ? d.b.type : d.a.type))).toEqual(['hall'])
+  })
+})

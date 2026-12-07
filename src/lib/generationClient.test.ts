@@ -3,7 +3,6 @@ import { createGenerationClient, type WorkerLike } from './generationClient'
 import type { GenerationRequest, GenerationResponse } from '../worker/protocol'
 import type { PlanConfig } from '../core/types'
 import { mulberry32 } from '../core/rng'
-import { nextDistinctSeed, nextDistinctSeedAsync } from './seedNav'
 import { randomConfig, randomConfigAsync } from './randomCondition'
 
 const cfg = { area: 30, floors: 2, rooms: 3, parking: 1, garden: 1, feats: [] } as PlanConfig
@@ -80,18 +79,6 @@ describe('条件が変わる generate は前の条件の未完了要求を捨て
 })
 
 describe('非同期版は同期版と同じ結果になる', () => {
-  it('nextDistinctSeedAsync', async () => {
-    const sigsOf = (s: number) => (s < 14 ? ['a'] : [`s${s}`])
-    expect(await nextDistinctSeedAsync(10, async (s) => sigsOf(s), ['a'])).toEqual(nextDistinctSeed(10, sigsOf, 30, ['a']))
-    expect(await nextDistinctSeedAsync(10, async () => ['a'], ['a'], undefined, 3)).toEqual({ seed: 11, found: false })
-  })
-  it('nextDistinctSeedAsync は cancelled で打ち切って null', async () => {
-    let calls = 0
-    let stop = false
-    const r = await nextDistinctSeedAsync(1, async () => { calls++; stop = true; return ['a'] }, ['a'], () => stop)
-    expect(r).toBeNull()
-    expect(calls).toBe(1)
-  })
   it('randomConfigAsync は cancelled なら null', async () => {
     expect(await randomConfigAsync(mulberry32(1), async () => true, 200, 1, () => true)).toBeNull()
   })

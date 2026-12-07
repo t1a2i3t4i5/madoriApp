@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { enumeratePlans, planFromKey, planKey } from '../core/enumerate'
-import { GEN_VERSION } from '../core/generate'
-import type { ScoredPlan } from '../core/types'
-import { CONDITIONS, PARTIAL_CONDITIONS, defined, privateStorageIndependent, storageRatioIndependent } from '../core/testing'
+import { keyOfPlan, planFromKey, planKey } from '../core/enumerate'
+import { GEN_VERSION, candidatesOf } from '../core/generate'
+import type { PlanConfig, ScoredPlan } from '../core/types'
+import { CONDITIONS, PARTIAL_CONDITIONS, asOldPlan, defined, privateStorageIndependent, storageRatioIndependent } from '../core/testing'
 import {
   FAVORITES_STORAGE_KEY, MAX_FAVORITES, addFavorite, isFavorited, isOldVersion, loadFavorites, removeFavorite, saveFavorites,
   type Favorite, type KeyValueStorage,
@@ -18,9 +18,18 @@ function memory(initial?: string): KeyValueStorage & { data: Map<string, string>
 }
 
 const { cfg } = defined(CONDITIONS[0])
-const plans = enumeratePlans(cfg)
+const plans = candidatesOf(cfg, 1)
 const p0 = defined(plans[0])
 const p1 = defined(plans[1])
+
+/** seed 1〜6 の候補から、条件に合う最初の案（新エンジンの案。seed が違えば候補も違うので複数試す） */
+function firstWith(c: PlanConfig, pred: (p: ScoredPlan) => boolean): ScoredPlan {
+  for (let seed = 1; seed <= 6; seed++) {
+    const found = candidatesOf(c, seed).find(pred)
+    if (found) return found
+  }
+  throw new Error('条件に合う案が候補にない')
+}
 
 function must(r: ReturnType<typeof addFavorite>): Favorite[] {
   if (!r.ok) throw new Error('add failed')
@@ -31,8 +40,8 @@ describe('お気に入り', () => {
   it('追加すると key / cfg / v / plan / savedAt が入り、先頭に積まれる', () => {
     const a = must(addFavorite([], cfg, p0, 100))
     const b = must(addFavorite(a, cfg, p1, 200))
-    expect(b.map((f) => f.key)).toEqual([planKey(p1), planKey(p0)])
-    expect(b[1]).toMatchObject({ key: planKey(p0), cfg, v: GEN_VERSION, savedAt: 100 })
+    expect(b.map((f) => f.key)).toEqual([keyOfPlan(p1, cfg), keyOfPlan(p0, cfg)])
+    expect(b[1]).toMatchObject({ key: keyOfPlan(p0, cfg), cfg, v: GEN_VERSION, savedAt: 100 })
     expect(b[1]?.plan).toEqual(p0)
     expect(isFavorited(b, cfg, p0)).toBe(true)
   })
@@ -45,7 +54,7 @@ describe('お気に入り', () => {
 
   it('削除できる。存在しないものの削除は何も起きない', () => {
     const a = must(addFavorite(must(addFavorite([], cfg, p0, 1)), cfg, p1, 2))
-    expect(removeFavorite(a, cfg, p0).map((f) => f.key)).toEqual([planKey(p1)])
+    expect(removeFavorite(a, cfg, p0).map((f) => f.key)).toEqual([keyOfPlan(p1, cfg)])
     expect(removeFavorite(a, { ...cfg, rooms: cfg.rooms + 1 }, p0)).toHaveLength(2) // 条件違いは別物なので何も消えない
     expect(removeFavorite([], cfg, p0)).toHaveLength(0)
   })
@@ -68,45 +77,43 @@ describe('お気に入り', () => {
     expect(loadFavorites(st)).toEqual(list)
   })
 
-  it('リビング階段の案（SC 変種を含む）は保存→読込で往復し、planKey から同じ案を作れる', () => {
+  it('リビング階段の案は保存→読込で往復し、key から同じ案を作れる', () => {
     const lc = { ...cfg, feats: [...cfg.feats, 'livingStair' as const] }
-    const lp = defined(enumeratePlans(lc).find((p) => planKey(p).endsWith('-s')))
+    const lp = firstWith(lc, (p) => p.livingStair === true)
     expect(lp.livingStair).toBe(true)
     const st = memory()
     const list = must(addFavorite([], lc, lp, 1))
     expect(saveFavorites(st, list)).toBe(true)
     expect(loadFavorites(st)).toEqual(list)
-    expect(planFromKey(lc, planKey(lp))?.sig).toBe(lp.sig)
+    expect(planFromKey(lc, keyOfPlan(lp, lc))?.sig).toBe(lp.sig)
     expect(isFavorited(list, cfg, lp)).toBe(false)
   })
 
-  it('回遊動線の案（端寄せ変種を含む）は保存→読込で往復し、planKey から同じ案を作れる', () => {
+  it('回遊動線の案は保存→読込で往復し、key から同じ案を作れる', () => {
     const flat = defined(CONDITIONS[1]).cfg
     const kc = { ...flat, feats: [...flat.feats, 'kaiyu' as const] }
-    const kp = defined(enumeratePlans(kc).find((p) => planKey(p).endsWith('-e')))
+    const kp = firstWith(kc, (p) => p.kaiyu === true)
     expect(kp.kaiyu).toBe(true)
     const st = memory()
     const list = must(addFavorite([], kc, kp, 1))
     expect(saveFavorites(st, list)).toBe(true)
     expect(loadFavorites(st)).toEqual(list)
-    expect(planFromKey(kc, planKey(kp))?.sig).toBe(kp.sig)
+    expect(planFromKey(kc, keyOfPlan(kp, kc))?.sig).toBe(kp.sig)
     expect(isFavorited(list, flat, kp)).toBe(false)
   })
 
-  it('シューズクロークの案（-s。平屋、回遊動線と両方の -s-e を含む）は保存→読込で往復し、planKey から同じ案を作れる', () => {
+  it('シューズクロークの案（平屋・2階建て、回遊動線と両方を含む）は保存→読込で往復し、key から同じ案を作れる', () => {
     const flat = defined(CONDITIONS[1]).cfg
     expect(flat.floors).toBe(1)
-    for (const [extra, suffix] of [[['shoeCloak'], /-s$/], [['shoeCloak', 'kaiyu'], /-s-e$/]] as const) {
+    for (const extra of [['shoeCloak'], ['shoeCloak', 'kaiyu']] as const) {
       for (const base of [cfg, flat]) {
         const sc = { ...base, feats: [...base.feats, ...extra] }
-        const found = enumeratePlans(sc).find((p) => suffix.test(planKey(p)))
-        const sp = defined(found)
-        expect(sp.shoeCloak).toBe(true)
+        const sp = firstWith(sc, (p) => p.shoeCloak === true)
         const st = memory()
         const list = must(addFavorite([], sc, sp, 1))
         expect(saveFavorites(st, list)).toBe(true)
         expect(loadFavorites(st)).toEqual(list)
-        expect(planFromKey(sc, planKey(sp))?.sig).toBe(sp.sig)
+        expect(planFromKey(sc, keyOfPlan(sp, sc))?.sig).toBe(sp.sig)
         expect(isFavorited(list, base, sp)).toBe(false)
       }
     }
@@ -123,7 +130,7 @@ describe('お気に入り', () => {
     const good = defined(must(addFavorite([], cfg, p0, 1))[0])
     const brokenPlan = { ...good, plan: { ...good.plan, floors: [{ label: '1F', rooms: [{ type: 'ldk' }] }] } }
     const badKey = { ...good, key: 'zzz' }
-    const mismatch = { ...good, key: planKey(p1) }
+    const mismatch = { ...good, key: keyOfPlan(p1, cfg) }
     const badCfg = { ...good, cfg: { ...good.cfg, feats: ['nope'] } }
     const st = memory(JSON.stringify([brokenPlan, good, badKey, mismatch, badCfg, null]))
     expect(loadFavorites(st)).toEqual([good])
@@ -131,7 +138,7 @@ describe('お気に入り', () => {
 
   it('部分二階の案（story と 2F の fp）は保存・読込で残り、story や fp の形が壊れたものは捨てる', () => {
     const pc = defined(PARTIAL_CONDITIONS[0]).cfg
-    const pp = defined(enumeratePlans(pc)[0])
+    const pp = defined(candidatesOf(pc, 1)[0])
     const good = defined(must(addFavorite([], pc, pp, 1))[0])
     expect(good.plan.floors[1]?.fp).toBeDefined()
     expect(loadFavorites(memory(JSON.stringify([good])))).toEqual([good])
@@ -153,12 +160,12 @@ describe('お気に入り', () => {
     expect(loadFavorites(memory(JSON.stringify([good, good, good])))).toHaveLength(1)
   })
 
-  it('planKey が違っても、左右反転の関係（sig / sigM）にある案は同じ案として☆状態が一致する（v1 の key で保存した案など）', () => {
+  it('planKey が違っても、左右反転の関係（sig / sigM）にある案は同じ案として☆状態が一致する（v1 の key で保存した旧版の案など）', () => {
     let shifted = 0
-    // プールを構築する条件は2件に絞る（条件ごとの候補プールの構築が重い。key がずれる実例は先頭の条件だけで足りる）
     for (const c of CONDITIONS.slice(0, 2)) {
-      for (const a of enumeratePlans(c.cfg).slice(0, 5)) {
-        // 反転した配置（sig と sigM が入れ替わる）で、v1 形式の key（variant なし）の案
+      for (const [i, p] of candidatesOf(c.cfg, 1).slice(0, 5).entries()) {
+        // 旧エンジンの案の形（key は planKey）。これを反転した配置（sig と sigM が入れ替わる）で、v1 形式の key（variant なし）の案と比べる
+        const a = asOldPlan(p, i)
         const g: ScoredPlan = { ...a, variant: undefined, sig: a.sigM, sigM: a.sig }
         if (planKey(a) === planKey(g)) continue
         shifted++
@@ -172,8 +179,8 @@ describe('お気に入り', () => {
   })
 
   it('v1 の旧データ（variant なし・接尾辞なしの key）は有効なまま読め、旧バージョン扱いになる。壊れた variant は捨てる', () => {
-    const { variant: _v, ...p0NoVariant } = p0
-    void _v
+    const { variant: _v, trial: _t, ...p0NoVariant } = p0
+    void _v; void _t
     // 本物の旧データ: スコアの内訳に GEN_VERSION 5 で足した「個室収納」がない（現行の案から作ると含んでしまい、検出できない）
     // 二面採光も GEN_VERSION 7 で「採光」から改名したので旧データにはなく、旧キー「採光」（常に1）が残る
     const { 個室収納: _c, 二面採光: _f, ...oldParts0 } = p0.score.parts
@@ -275,7 +282,7 @@ describe('planMetrics', () => {
   })
 
   it('収納率は独立実装（storageRatioIndependent）と一致し、付属収納のある個室を数える', () => {
-    const withCl = defined(enumeratePlans(defined(CONDITIONS[2]).cfg).find((q) => q.floors.some((f) => f.rooms.some((r) => r.type === 'closet'))))
+    const withCl = firstWith(defined(CONDITIONS[2]).cfg, (q) => q.floors.some((f) => f.rooms.some((r) => r.type === 'closet')))
     expect(planMetrics(withCl).storageRatio).toBeCloseTo(storageRatioIndependent(withCl), 12)
     expect(planMetrics(withCl).storageRatio).toBeGreaterThan(0)
     const c = privateStorageCount(withCl)

@@ -1,9 +1,5 @@
-import { isPartial } from './types'
 import type { ArchId, FloorRect, PlanConfig, PlanKey, Plan, ScoredPlan, Variant } from './types'
-import { buildPlan } from './archetypes'
-import { footprintList, footprintPairs } from './slicing'
-import { validatePlan } from './validate'
-import { FOOTPRINT_LIMIT, candidatePool, generateWithStats, scored } from './generate'
+import { generateWithStats } from './generate'
 import { planDistance } from './diversity'
 import { parseRandomKey, randomCfgToken, randomKey } from './random/key'
 import { scoredPlan } from './random/engine'
@@ -59,37 +55,24 @@ export function parsePlanKey(s: unknown): { arch: ArchId; W: number; H: number; 
   return { arch, W, H, variant, fp2: { W2: Number(w2), H2: Number(h2) } }
 }
 
-/** 現行方式・新方式（`r-`）どちらかの key の形式か */
+/** 新方式（`r-`）か旧エンジンの key の形式か。旧形式はお気に入り（保存済みの旧版の案）の検証のために残している */
 export function isPlanKey(s: unknown): s is PlanKey {
   return parsePlanKey(s) !== null || parseRandomKey(s) !== null
 }
 
 /**
- * 案の key（条件つき）。新エンジンの案（Plan.trial あり）は `r-<条件>-<seed>-<t>`、現行エンジンの案は planKey。
+ * 案の key（条件つき）。新エンジンの案（Plan.trial あり）は `r-<条件>-<seed>-<t>`、旧エンジンの案（お気に入りに残る旧版）は planKey。
  * 新エンジンの案は planKey（アーキタイプ・外形）だけでは区別できないので、key を作るときはこちらを使う
  */
 export function keyOfPlan(plan: Pick<Plan, 'arch' | 'W' | 'H' | 'variant' | 'trial'> & { floors?: readonly { fp?: FloorRect }[] }, cfg: PlanConfig): PlanKey {
   return plan.trial ? randomKey(cfg, plan.trial.seed, plan.trial.t) : planKey(plan)
 }
 
-/** 全候補（候補プールのコピー）。左右反転の重複を除き、スコア降順。generatePlans の3案は必ず含まれる */
-export function enumeratePlans(cfg: PlanConfig): ScoredPlan[] {
-  return candidatePool(cfg).slice()
-}
-
 /** ギャラリーの表示上限 */
 export const GALLERY_LIMIT = 24
 
 /**
- * ギャラリー用: 多様性を優先した貪欲選択（最良案から始め、選択済みとの最小距離が最大の案を足していく）。
- * 結果はスコア降順（同点はプール順）で返す。
- */
-export function galleryPlans(cfg: PlanConfig, limit = GALLERY_LIMIT): ScoredPlan[] {
-  return diversePick(candidatePool(cfg), limit)
-}
-
-/**
- * 本番のギャラリー（GEN_VERSION 16 から。新エンジン）: 1回の生成（cfg + seed）の候補から、galleryPlans と同じ多様性優先の貪欲選択で上位 limit 件。
+ * 本番のギャラリー（GEN_VERSION 16 から。新エンジン）: 1回の生成（cfg + seed）の候補から、多様性優先の貪欲選択（最良案から始め、選択済みとの最小距離が最大の案を足していく）で上位 limit 件。
  * 各案は Plan.trial を持つので、keyOfPlan で key になる
  */
 export function randomGalleryPlans(cfg: PlanConfig, seed: number, limit = GALLERY_LIMIT): ScoredPlan[] {
@@ -125,38 +108,13 @@ function diversePick(pool: readonly ScoredPlan[], limit: number): ScoredPlan[] {
 }
 
 /**
- * planKey から案を再構築する（URL共有・お気に入り用）。`r-<条件>-<seed>-<t>` は新エンジンの1試行から組み直す（条件が cfg と違う・その試行が棄却されるときは null）。以下は現行方式の key。
- * 形式不正・変種なしの key（GEN_VERSION 1 の key）・外形が上位10件以外・生成不能・検証不通過は null。
- * 部分二階の key（-p<W2>x<H2>）は cfg が部分二階で、(W,H,W2,H2) の組が footprintPairs にあるときだけ。
- * cfg が部分二階なのに -p のない key、cfg が総二階なのに -p のある key は null。
- * SC あり（-s）の key は、cfg がリビング階段かシューズクロークを選んでいるときだけ（そうでなければ buildPlan が組まない）。シューズクロークを選んだ条件の -s のない key も null。
- * 端寄せ（-e）の key は、cfg が回遊動線を選び、リビング階段を選んでいないときだけ（同上）。
- * -o の key は以前の玄関の規則（R-SPACE-53）で組み直す。条件がフォールバックするかは確かめない（確かめるには候補プールが要る）
+ * key から案を再構築する（URL 共有用）。`r-<条件>-<seed>-<t>` は新エンジンの1試行から組み直す（条件が cfg と違う・その試行が棄却されるときは null）。
+ * 旧エンジン（GEN_VERSION 15 以前）の key は再構築しない（null）。旧版の共有 URL は版違いで入口（hash.ts）が捨て、
+ * 旧お気に入りは保存済みの案そのものを表示するので、この経路に旧 key は来ない
  */
 export function planFromKey(cfg: PlanConfig, key: unknown): ScoredPlan | null {
-  // `r-` の key は新エンジンで、それ以外は現行エンジンで解釈する（R-COMPAT-23）
   const rk = parseRandomKey(key)
-  if (rk) {
-    if (rk.token !== randomCfgToken(cfg)) return null
-    const r = runTrial(cfg, rk.seed, rk.t)
-    return r.plan ? scoredPlan(r.plan) : null
-  }
-  const k = parsePlanKey(key)
-  if (!k || !k.variant) return null
-  if (cfg.floors === 1 && k.arch === 2) return null
-  // v6: 2階建ての key は北帯の高さ（-h5 / -h6）を持つ。v5 の key（-h なし）は再構築しない（R-COMPAT-17）。平屋は -h を持たない
-  if ((cfg.floors === 2) !== (k.variant.hN !== undefined)) return null
-  if (isPartial(cfg) !== (k.fp2 !== undefined)) return null
-  let fp: { W: number; H: number; W2?: number; H2?: number }
-  if (k.fp2) {
-    const { W2, H2 } = k.fp2
-    if (!footprintPairs(cfg.area * 16).some((f) => f.W === k.W && f.H === k.H && f.W2 === W2 && f.H2 === H2)) return null
-    fp = { W: k.W, H: k.H, W2, H2 }
-  } else {
-    if (!footprintList((cfg.area * 16) / cfg.floors, FOOTPRINT_LIMIT).some((f) => f.W === k.W && f.H === k.H)) return null
-    fp = { W: k.W, H: k.H }
-  }
-  const plan = buildPlan(cfg, k.arch, fp, k.variant)
-  if (!plan || !validatePlan(plan)) return null
-  return scored(plan)
+  if (!rk || rk.token !== randomCfgToken(cfg)) return null
+  const r = runTrial(cfg, rk.seed, rk.t)
+  return r.plan ? scoredPlan(r.plan) : null
 }

@@ -1,5 +1,5 @@
 import type { Plan, Room } from './types'
-import { ROOM, minShort, isOwnerOf, ownerOf } from './rooms'
+import { ROOM, minShort, isOwnerOf } from './rooms'
 import { sharedEdge } from './derive'
 
 /** クローゼットの対象になる個室（主寝室・洋室。書斎・和室は対象外: R-VERIFY-13） */
@@ -7,16 +7,6 @@ export const isPrivateRoom = (r: Room): boolean => r.type === 'master' || r.type
 
 /** 2×4 セル以上か（R-VERIFY-13 の収納の大きさ） */
 const bigEnough = (r: Room): boolean => Math.min(r.w, r.h) >= 2 && Math.max(r.w, r.h) >= 4
-
-/** 付属収納の持ち主（Room.of が指す位置の部屋）が、いずれも辺を共有しているか（ホール帯の吸収・列の積みの採用条件） */
-export function ownersShare(rooms: readonly Room[]): boolean {
-  for (const r of rooms) {
-    if (!r.of) continue
-    const o = ownerOf(rooms, r)
-    if (!o || !sharedEdge(o, r)) return false
-  }
-  return true
-}
 
 /**
  * 個室 p にドアでつながる、2×4 以上の収納（その階の rooms から探す）。

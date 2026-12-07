@@ -15,7 +15,7 @@ export type FeatureKey =
   | 'livingStair'
   /** 回遊動線（GEN_VERSION 12。R-FLOW-09）。部屋を足すのではなく、1F に家事回遊（R-FLOW-08）ができる配置の規則 */
   | 'kaiyu'
-  /** シューズクローク（GEN_VERSION 13。R-STAIR-13・R-PROG-02）。1F の玄関の隣に収納（種別 store、表示名 SC）を必ず足す */
+  /** シューズクローク（GEN_VERSION 13。R-PROG-16・R-PROG-02）。1F の玄関の隣に収納（種別 store、表示名 SC）を必ず足す */
   | 'shoeCloak'
 
 export type Floors = 1 | 2
@@ -38,26 +38,6 @@ export interface RoomDef {
   target: number
   minArea: number
   maxArea: number
-}
-
-/** 帯（バンド）内の1セル。配置前の部屋プログラム */
-export interface Cell {
-  type: RoomType
-  name: string
-  label?: string
-  target: number
-  minArea: number
-  maxArea: number
-  fixedW?: number
-  /** 個室セルのクローゼット切り出し対象（bandsFor が付ける。生成のモード次第で切り出す） */
-  closet?: boolean
-}
-
-export interface Band {
-  cells: Cell[]
-  minH?: number
-  maxH?: number
-  fixedH?: number
 }
 
 /** 配置済みの部屋 */
@@ -112,13 +92,12 @@ export interface Variant {
    * 2階建ての北帯（階段のある帯）の高さ（GEN_VERSION 6）。両階共通で、階段は 4×hN の折り返しになる。平屋・v5 までの案は省略
    */
   hN?: 5 | 6
-  /** 1F 南帯の玄関の隣にシューズクローク（SC）を足す（GEN_VERSION 11。リビング階段・シューズクロークを選んだときだけ。R-STAIR-13）。省略 = なし */
+  /** 旧エンジン（GEN_VERSION 15 以前）の変種: 1F 南帯の玄関の隣にシューズクローク（SC）を足す。planKey の末尾 -s。省略 = なし */
   sc?: true
-  /** 1F の水回りユニット（北帯）と LDK ユニット（南帯）を階段と反対の端に寄せる（GEN_VERSION 12。回遊動線を選び、リビング階段を選ばないときだけ振る。R-SPACE-49）。省略 = 寄せない */
+  /** 旧エンジンの変種: 1F の水回りユニット（北帯）と LDK ユニット（南帯）を階段と反対の端に寄せる。planKey の末尾 -e。省略 = 寄せない */
   endAlign?: true
   /**
-   * 玄関の形の規則（R-SPACE-50〜52）を掛けず、以前の玄関の規則で組んだ案（GEN_VERSION 14。R-SPACE-53）。
-   * 列挙の軸ではなく、候補プールが3案に満たない条件のプール全体に付く。planKey の末尾 -o
+   * 旧エンジンの変種: 以前の玄関の規則で組んだ案（GEN_VERSION 14 のフォールバック）。planKey の末尾 -o
    */
   oldEntry?: true
 }
@@ -152,10 +131,6 @@ export function isKaiyuCfg(cfg: Pick<PlanConfig, 'feats'>): boolean {
 export interface FloorRules {
   /** リビング階段の階（2階建ての 1F）: 口の全幅は LDK 1室でも可（R-STAIR-07）、G4 を置き換える（R-STAIR-10） */
   livingStair?: boolean
-  /** 回遊動線を選んだ条件の 1F: ホール帯の端の吸収が、家事回遊のできる切り取りを先に探す（R-SPACE-48）。検証には効かない */
-  kaiyu?: boolean
-  /** 玄関の形の規則（R-SPACE-50〜52）を掛けない条件単位のフォールバック（R-SPACE-53。GEN_VERSION 14）。検証には効かない */
-  oldEntry?: boolean
 }
 
 /** 生成結果が依存する条件の識別子。総二階のキーは従来のまま（実効 story が partial のときだけ '|p' を足す） */
@@ -248,12 +223,6 @@ export interface Door {
    * 'open' = 扉のない開口（GEN_VERSION 6。階段とホール・玄関・土間・LDK の間、ホールどうし、玄関・土間とホールの間、キッチンと LDK の間。葉も弧もなく、swing.rect は幅0、swing.center が通行点）。省略 = 開き戸
    */
   kind?: 'swing' | 'fold' | 'slide' | 'open'
-}
-
-export interface Footprint {
-  W: number
-  H: number
-  diff: number
 }
 
 /** 部分二階の外形の組。1F の板 W×H と 2F の板 W2×H2（一辺共有: east-west は H2=H、south は W2=W） */

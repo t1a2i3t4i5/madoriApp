@@ -2,7 +2,7 @@ import type { PlanConfig } from '../types'
 import { isPartial } from '../types'
 
 /**
- * 新エンジンの planKey（R-COMPAT-21）: `r-<条件>-<seed>-<t>`。先頭の `r-` で現行方式の key（数字で始まる）と区別する（R-COMPAT-23）。
+ * 新エンジンの planKey（R-COMPAT-21）: `r-<条件>-<seed>-<t>`。先頭の `r-` で旧エンジンの key（数字で始まる。R-COMPAT-06）と区別する。
  * 条件は試行の結果に効くものだけ（面積・階数・個室数・こだわり・部分二階。駐車・庭は効かない）:
  * `<area>.<floors>.<rooms>.<こだわりをソートして + で連結。なければ _>[.p]`。文字列の細部は［暫定］。
  */
