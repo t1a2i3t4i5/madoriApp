@@ -5,8 +5,8 @@ import { FOOTPRINT_LIMIT, candidatePool, generatePlansUncached, poolSizeWithoutS
 import { footprintList, footprintPairs, PARTIAL_RATIO } from './slicing'
 import { validatePlan } from './validate'
 
-/** 実現可能性: 最低限必要な延床を見積もり、無理なら理由と代替案を返す */
-export function feasibility(cfg: PlanConfig): Feasibility {
+/** 旧エンジン（帯・アーキタイプ。PR7 で削除）の実現可能性: 最低限必要な延床を見積もり、無理なら理由と代替案を返す */
+export function feasibilityLegacy(cfg: PlanConfig): Feasibility {
   const has = (k: PlanConfig['feats'][number]) => cfg.feats.includes(k)
   if (cfg.floors === 1 && has('void')) {
     return {
@@ -76,8 +76,8 @@ export function feasibility(cfg: PlanConfig): Feasibility {
   }
 }
 
-/** 生成が0案だったときの理由と、実際に3案出ることを確かめた代替案（最大3件） */
-export interface Diagnosis {
+/** 旧エンジンの診断。生成が0案だったときの理由と、実際に3案出ることを確かめた代替案（最大3件） */
+export interface DiagnosisLegacy {
   reason: string
   alts: Alt[]
 }
@@ -172,12 +172,12 @@ function emptyReason(cfg: PlanConfig): string {
 }
 
 /** 1〜2案だけのときの理由（0案前提の「収まりませんでした」系の文言は出さない） */
-export function fewReason(count: number): string {
+export function fewReasonLegacy(count: number): string {
   return `条件に合う案が全${count}案しかなく、顔ぶれの違う3案を選べませんでした。`
 }
 
 /** 3案に満たないときの診断（0案なら崩れた理由、1〜2案なら少ない旨）: 理由と、適用すると generatePlans が3案を返すことを確かめた代替案（最大3件） */
-export function diagnoseEmpty(cfg: PlanConfig): Diagnosis {
+export function diagnoseEmptyLegacy(cfg: PlanConfig): DiagnosisLegacy {
   const has = (k: PlanConfig['feats'][number]) => cfg.feats.includes(k)
   const without = (k: PlanConfig['feats'][number]) => cfg.feats.filter((f) => f !== k)
   const candidates: Alt[] = []
@@ -201,7 +201,7 @@ export function diagnoseEmpty(cfg: PlanConfig): Diagnosis {
   const alts: Alt[] = []
   const works = (patch: Partial<PlanConfig>) => {
     const patched: PlanConfig = { ...cfg, feats: [...cfg.feats], ...patch }
-    return feasibility(patched).ok && generatePlansUncached(patched, 1).length === 3
+    return feasibilityLegacy(patched).ok && generatePlansUncached(patched, 1).length === 3
   }
   for (const a of candidates) {
     if (alts.length >= 3) break
@@ -226,5 +226,10 @@ export function diagnoseEmpty(cfg: PlanConfig): Diagnosis {
     }
   }
   const count = candidatePool(cfg).length
-  return { reason: count > 0 ? fewReason(count) : emptyReason(cfg), alts }
+  return { reason: count > 0 ? fewReasonLegacy(count) : emptyReason(cfg), alts }
 }
+
+// 本番の実現可能性判定・診断は新エンジン（GEN_VERSION 16 から）。旧エンジンの上の *Legacy は PR7 で削除する
+export { feasibility } from './random/feasibility'
+export { diagnoseEmpty, fewReason } from './random/diagnose'
+export type { Diagnosis } from './random/diagnose'

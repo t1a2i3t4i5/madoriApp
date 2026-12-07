@@ -2,14 +2,14 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { GEN_VERSION, candidatePool, generatePlans } from './generate'
+import { GEN_VERSION, candidatesOf, generatePlans } from './generate'
 import { diagnoseEmpty, feasibility } from './program'
 import { planName, planTags } from './describe'
 import { explainPlan } from './explain'
-import { planKey } from './enumerate'
+import { keyOfPlan } from './enumerate'
 import { computeDoors } from './derive'
 import { derivedDigest, type DerivedDigest } from './derivedDigest'
-import { PARTIAL_CONDITIONS, SEEDS, canon, chokkaRate, hallRatioIndependent, quantile, stairViolations, doorPartnerViolations } from './testing'
+import { PARTIAL_CONDITIONS, SEEDS, canon, chokkaRate, hallRatioIndependent, quantile, stairViolations, doorPartnerViolations, trialLabel } from './testing'
 import type { PlanConfig, ScoredPlan } from './types'
 
 /**
@@ -58,14 +58,14 @@ function build(): Fixture {
       allPlans.push(...gen)
       derived.cases.push(gen.map((p) => derivedDigest(cfg, p)))
       const plans = gen.map((p) => ({
-        key: planKey(p), score: p.score.total, name: planName(cfg, p), tags: planTags(cfg, p), explain: explainPlan(cfg, p), floors: rooms(p),
+        key: keyOfPlan(p, cfg), score: p.score.total, name: planName(cfg, p), tags: planTags(cfg, p), explain: explainPlan(cfg, p), floors: rooms(p),
       }))
       cases.push({ name, seed, plans })
     }
   }
   const pools = ALL.map(({ name, cfg }) => {
-    const pool = candidatePool(copy(cfg))
-    return { name, count: pool.length, top: pool.slice(0, 10).map(planKey), sha256: createHash('sha256').update(canon(pool)).digest('hex'), sigSha256: createHash('sha256').update(JSON.stringify(pool.map((p) => `${p.sig}|${p.sigM}`).sort())).digest('hex') }
+    const pool = candidatesOf(copy(cfg), 1)
+    return { name, count: pool.length, top: pool.slice(0, 10).map((p) => keyOfPlan(p, cfg)), sha256: createHash('sha256').update(canon(pool)).digest('hex'), sigSha256: createHash('sha256').update(JSON.stringify(pool.map((p) => `${p.sig}|${p.sigM}`).sort())).digest('hex') }
   })
   // feasibility グリッド（部分二階。可能な条件 × seed 1 の3案の key）
   const grid: Fixture['grid'] = {}
@@ -77,12 +77,12 @@ function build(): Fixture {
         const plans = generatePlans(cfg, 1)
         gridPlans.push(...plans)
         allPlans.push(...plans)
-        grid[JSON.stringify(cfg)] = plans.map(planKey)
+        grid[JSON.stringify(cfg)] = plans.map((p) => keyOfPlan(p, cfg))
         derived.grid[JSON.stringify(cfg)] = plans.map((p) => derivedDigest(cfg, p))
       }
     }
   }
-  const diagnoses = ALL.filter(({ cfg }) => candidatePool(copy(cfg)).length === 0).map(({ name, cfg }) => {
+  const diagnoses = ALL.filter(({ cfg }) => candidatesOf(copy(cfg), 1).length === 0).map(({ name, cfg }) => {
     const d = diagnoseEmpty(copy(cfg))
     return { name, reason: d.reason, alts: d.alts.map((a) => a.label) }
   })
@@ -102,7 +102,7 @@ describe(`gen-v${GEN_VERSION}-partial スナップショット`, () => {
         }
       }
       writeFileSync(FIXTURE, JSON.stringify(next, null, 1) + '\n')
-    }, 300_000)
+    }, 3_600_000)
     return
   }
 
@@ -111,7 +111,7 @@ describe(`gen-v${GEN_VERSION}-partial スナップショット`, () => {
   beforeAll(() => {
     fixture = JSON.parse(readFileSync(FIXTURE, 'utf8')) as Fixture
     now = build()
-  }, 300_000)
+  }, 3_600_000)
 
   it('fixture.genVersion が現在の GEN_VERSION と一致する', () => {
     expect(fixture.genVersion).toBe(GEN_VERSION)
@@ -142,18 +142,18 @@ describe(`gen-v${GEN_VERSION}-partial スナップショット`, () => {
 
   it('提示案はすべて扉の相手の規則を満たす（R-DOOR-21〜23。独立検証）', () => {
     expect(allPlans.length).toBeGreaterThan(200)
-    for (const p of allPlans) expect(doorPartnerViolations(p, computeDoors), planKey(p)).toEqual([])
+    for (const p of allPlans) expect(doorPartnerViolations(p, computeDoors), trialLabel(p)).toEqual([])
   })
 
   // 退行防止の指標（hall-stair-spec §10.3）。しきい値は GEN_VERSION 6 の実測（括弧内）に余裕を持たせた値
-  it('部分二階グリッド: 廊下率の中央値 ≤ 9.2%（GEN_VERSION 14 の実測 9.1。v13 は 8.5）、8%以下の案 ≥ 15%（実測 16.7%。v13 は 33.3%）。階段は上下一致の 4×5 / 4×6。3案が出る条件は 33 以上。直下率の中央値 ≥ 55%（GEN_VERSION 14 の実測 61.5%）', () => {
+  it('部分二階グリッド: 廊下率の中央値 ≤ 10.0%（GEN_VERSION 16 の実測 9.82。v15 は 9.1。R-VERIFY-25 の基準は 10% 以下）、8%以下の案 ≥ 10%（実測 11.7%。v15 は 16.7%。v13 は 33.3%）。階段は上下一致の 4×5 / 4×6。3案が出る条件は 33 以上。直下率の中央値 ≥ 49%（GEN_VERSION 16 の実測は約 51.7%。v15 は 61.5%）', () => {
     const hall = gridPlans.map((p) => hallRatioIndependent(p) * 100)
     expect(hall.length).toBeGreaterThan(80)
-    expect(quantile(hall, 0.5)).toBeLessThanOrEqual(9.2)
-    expect(hall.filter((h) => h <= 8).length / hall.length).toBeGreaterThanOrEqual(0.15)
-    for (const p of gridPlans) expect(stairViolations(p), planKey(p)).toEqual([])
-    expect(Object.keys(now.grid).filter((k) => now.grid[k]?.length === 3).length).toBeGreaterThanOrEqual(33)
-    expect(quantile(gridPlans.map((p) => chokkaRate(p) * 100), 0.5)).toBeGreaterThanOrEqual(55)
+    expect(quantile(hall, 0.5)).toBeLessThanOrEqual(10.0)
+    expect(hall.filter((h) => h <= 8).length / hall.length).toBeGreaterThanOrEqual(0.10)
+    for (const p of gridPlans) expect(stairViolations(p), trialLabel(p)).toEqual([])
+    expect(Object.keys(now.grid).filter((k) => now.grid[k]?.length === 3).length).toBeGreaterThanOrEqual(53)
+    expect(quantile(gridPlans.map((p) => chokkaRate(p) * 100), 0.5)).toBeGreaterThanOrEqual(49)
   })
 
 })

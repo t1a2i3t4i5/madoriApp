@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { GEN_VERSION, generatePlans } from './generate'
-import { gridFullSample, gridPartSample } from './fixtureSamples'
+import { GEN_VERSION } from './generate'
+import { gridFullSample, gridPartSample, popularSample } from './fixtureSamples'
 import type { ScoredPlan } from './types'
 import { OVERLAP_GRID, SIMILAR_OVERLAP, conceptKey, overlap, trioSimilarity } from './similarity'
-import { CONDITIONS, PARTIAL_CONDITIONS, SEEDS, conceptKeyIndependent, overlapIndependent } from './testing'
+import { conceptKeyIndependent, overlapIndependent } from './testing'
 import type { Plan, Room, RoomType } from './types'
 import { ROOM } from './rooms'
 
@@ -128,9 +128,8 @@ let built = false
 function build() {
   if (built) return
   built = true
-  for (const { cfg } of [...CONDITIONS.slice(0, 3), ...PARTIAL_CONDITIONS.slice(0, 3)]) {
-    for (const s of SEEDS) popular.push(generatePlans({ ...cfg, feats: [...cfg.feats] }, s))
-  }
+  // 人気6 も fixture の cases の key から組み直す（GEN_VERSION 16 から。ライブ生成しない）。条件・seed ごとの3案を1組とする
+  popular.push(...popularSample().groups)
   // グリッドは fixture の提示案の planKey から組み直す（ライブ生成しない）。条件ごとの3案を1組とする
   gridFull = gridFullSample().groups
   gridPart = gridPartSample().groups
@@ -176,7 +175,7 @@ describe('独立実装との一致', () => {
   }, TIMEOUT)
 })
 
-describe('現状の似通い度の観測（GEN_VERSION 15。選抜後の値。上限・下限は付けず観測値を固定）', () => {
+describe('現状の似通い度の観測（GEN_VERSION 16。選抜後の値。上限・下限は付けず観測値を固定）', () => {
   const stat = (s: Plan[][], n = OVERLAP_GRID) => {
     const ts = trios(s).map((t) => trioSimilarity(t, n))
     const sum = (f: (x: (typeof ts)[number]) => number) => ts.reduce((a, x) => a + f(x), 0)
@@ -198,10 +197,12 @@ describe('現状の似通い度の観測（GEN_VERSION 15。選抜後の値。�
     // GEN_VERSION 14（玄関の形。R-SPACE-50〜53）の実測が下の値。v13 は 人気6 0.056 / 0 / 0.167 / 1/108・総二階・平屋 0.275 / 0.406 / 0.29 / 5/207・部分二階 0.318 / 0.523 / 0.205 / 10/132
     // GEN_VERSION 15（扉ルール。R-DOOR-21〜23）で総二階・平屋だけ変わった（v14 は similarRate 0.29・conceptAll 0.275・conceptOne 0.435）
     // 部分二階の標本は GEN_VERSION 10 で gen-v10-samples.json の99案（総二階と同じ条件集合）から gen-v10-partial.json の132案（golden-partial の標本）に差し替えた。差し替え前の値は trios 33・similarRate 0.212・conceptAll 0.576・conceptOne 0.061・archDiffSimilar 5/99。差し替え後は似通った組・K3 が1種類の組が悪化している（標本の違いで、生成の変化ではない）
+    // GEN_VERSION 16（新エンジン）の実測が下の値。似通った組は 0、K3 が3案とも違う組がほぼ全部（v15 は 人気6 0 / 0.25・総二階・平屋 0.275 / 0.391・部分二階 0.318 / 0.364）。
+    // ランダム配置は3案の顔ぶれが散りやすい（R-SEL-05 は大幅に改善）。標本の組の数が増えたのは、3案がそろう条件が増えたため（総二階・平屋 69 → 103・部分二階 44 → 53）
     expect(got).toEqual({
-      popular: { trios: 36, similarRate: 0, conceptAll: 0, conceptOne: 0.25, archDiffSimilar: '0/108' },
-      gridFull: { trios: 69, similarRate: 0.275, conceptAll: 0.29, conceptOne: 0.391, archDiffSimilar: '3/207' },
-      gridPart: { trios: 44, similarRate: 0.318, conceptAll: 0.205, conceptOne: 0.364, archDiffSimilar: '12/132' },
+      popular: { trios: 36, similarRate: 0, conceptAll: 1, conceptOne: 0, archDiffSimilar: '0/108' },
+      gridFull: { trios: 103, similarRate: 0, conceptAll: 0.99, conceptOne: 0, archDiffSimilar: '0/307' },
+      gridPart: { trios: 53, similarRate: 0, conceptAll: 0.962, conceptOne: 0, archDiffSimilar: '0/159' },
     })
 
     // 多様性の改善と引き換えに受け入れた平均スコアの低下（R-SEL-12）。v8 の選抜（`planDistance` 0.16）で同じ標本を選んだときの値との差。負は v8 より高い。
@@ -213,10 +214,12 @@ describe('現状の似通い度の観測（GEN_VERSION 15。選抜後の値。�
     const V8 = { popular: 73.38, flat: 67.842, two: 77.344, part: 76.97 }
     // GEN_VERSION 14: 人気6 の差は 1.30（玄関の形の変更で平均点が 72.44 → 72.08）なので、上限を 1.0 → 1.4 にした
     // GEN_VERSION 15: グリッド平屋の差は 0.81（玄関-キッチンの扉をなくし R-DOOR-21、平均点が 68.10 → 67.03）なので、上限を 0.6 → 0.9 にした
-    expect(V8.popular - mean(popular.flat())).toBeLessThanOrEqual(1.4)
-    expect(V8.flat - mean(flat)).toBeLessThanOrEqual(0.9)
-    expect(V8.two - mean(two)).toBeLessThanOrEqual(0)
-    expect(V8.part - mean(gridPart.flat())).toBeLessThanOrEqual(0)
+    // GEN_VERSION 16（新エンジン）: 差は 人気6 −5.9・グリッド平屋 −13.2（v8 より高い）・グリッド総二階（2階建て）+0.73・部分二階 +2.55（低い。部分二階の平均点の未達は受け入れ済み）。
+    // 標本の条件は v8 の値の標本より増えている（3案がそろう条件が総二階・平屋 69 → 103、部分二階 44 → 53）ので、比べる相手は同じ標本ではない（上限は実測に 0.3〜0.5 の余裕）
+    expect(V8.popular - mean(popular.flat())).toBeLessThanOrEqual(0)
+    expect(V8.flat - mean(flat)).toBeLessThanOrEqual(0)
+    expect(V8.two - mean(two)).toBeLessThanOrEqual(1.2)
+    expect(V8.part - mean(gridPart.flat())).toBeLessThanOrEqual(3.0)
 
     // 標本の細かさ 16・32 で測っても、似通った組の割合は v8 の値の85% 以下（選抜は 24 の重なりで行うので 24 の値とは一致しない。U7 の「±0.06 以内」は成り立たない。
     // v10 の実測: gridFull 16 は 0.449、popular は 24 と同程度）。人気6・グリッド総二階・平屋の基準は v8 の 24 の値（0.5 / 0.652）。

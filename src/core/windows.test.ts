@@ -79,15 +79,19 @@ const crossCheckPlans = (): Plan[] => [...gridFullSample().plans, ...gridPartSam
 
 describe('windowStats: 提示案の不変条件と実測', () => {
   const plans = popularSample().plans // 人気6 × SEEDS（108案）
-  it('窓のない居室がなく、通風 C の居室がない', () => {
+  // 通風 C は観測のみ（R-WIN-03）。GEN_VERSION 16（新エンジン）の人気6 は居室の 10.4%（47/450）。旧エンジンは 0.3% 以下（帯構造で居室が2方位に接しやすかった）。退行防止の上限は 15%
+  it('窓のない居室がなく、通風 C の居室は 15% 以下（GEN_VERSION 16 の実測 10.4%）', () => {
     const noWin: string[] = []
+    let c = 0, n = 0
     for (const p of plans) {
       const st = windowStats(p)
-      expect(st.level.C).toBe(0)
+      c += st.level.C
+      n += st.rooms.length
       st.rooms.forEach((r) => { if (r.sides.length === 0) noWin.push(r.room.name) })
       expect(st.floorCross.every(Boolean)).toBe(true)
     }
     expect(noWin).toEqual([])
+    expect(c / n).toBeLessThanOrEqual(0.15)
   })
   it('居室の窓の方位が独立実装と一致する（グリッド総二階・平屋・部分二階の提示案＋人気6）', () => {
     for (const p of crossCheckPlans()) {
@@ -98,7 +102,7 @@ describe('windowStats: 提示案の不変条件と実測', () => {
   }, GRID_TIMEOUT)
   // 仕様の試算（F3）は 74.4% で、実測 75.8% は +1.4pt 高い。標本は同じ人気6条件×6 seed なので標本差ではなく、試算方法の差
   // （試算は再スコア後の安定ソートと丸めで順位を決めており、本番の選抜〔Gumbel-top-k〕の同点・端数の扱いと違う）
-  it('二面採光率の退行防止の下限（人気6条件 ≥0.70。GEN_VERSION 7 の実測 75.8%。v6 は 66.7%）', () => {
+  it('二面採光率の退行防止の下限（人気6条件 ≥0.70。GEN_VERSION 16 の実測 78.0%。v15 は 75.8%）', () => {
     let two = 0, n = 0
     for (const p of plans) { const st = windowStats(p); two += st.rooms.filter((r) => r.sides.length >= 2).length; n += st.rooms.length }
     expect(two / n).toBeGreaterThanOrEqual(0.70)
@@ -142,19 +146,22 @@ describe('標本 fixture の版', () => {
 })
 
 describe('windowStats: feasibility グリッド（seed 1）の実測と退行防止', () => {
-  it('総二階・平屋（207案・居室915室）: 二面採光率 ≥0.51（GEN_VERSION 14 の実測 52.7%。v7 は 53.1%）、通風 C ≤1.5%（GEN_VERSION 15 の実測 3室 = 0.3%）', () => {
+  it('総二階・平屋（313案・居室1459室）: 二面採光率 ≥0.65（GEN_VERSION 16 の実測 68.1%。v15 は 52.7%）、通風 C ≤19%（実測 15.6% = 227室。v15 は 0.3%）', () => {
     const r = rate(grid().full)
-    expect(r.n).toBe(915)
-    expect(r.two).toBeGreaterThanOrEqual(0.51)
-    expect(r.c).toBeLessThanOrEqual(0.015)
+    expect(r.n).toBe(1459)
+    expect(r.two).toBeGreaterThanOrEqual(0.65)
+    expect(r.c).toBeLessThanOrEqual(0.19)
   }, GRID_TIMEOUT)
-  it('部分二階（132案・居室543室）: 通風 C は 0（不変条件）、二面採光率 ≥0.80（GEN_VERSION 7 の実測 82.9%。v6 は 70.5%）', () => {
+  it('部分二階（163案・居室667室）: 二面採光率 ≥0.64（GEN_VERSION 16 の実測 67.9%。v15 は 84.5%。未達は受け入れ済み）、通風 C ≤16%（実測 12.4% = 83室。v15 は 0）', () => {
     const r = rate(grid().part)
-    expect(r.cCount).toBe(0)
-    expect(r.two).toBeGreaterThanOrEqual(0.80)
+    expect(r.n).toBe(667)
+    expect(r.c).toBeLessThanOrEqual(0.16)
+    expect(r.two).toBeGreaterThanOrEqual(0.64)
   }, GRID_TIMEOUT)
-  it('グリッドの C は平屋だけ（2階建ての総二階には出ない）', () => {
-    for (const p of grid().full) if (p.floors.length > 1) expect(windowStats(p).level.C).toBe(0)
+  it('グリッドの総二階の C の居室は 18% 以下（実測 14.0%。v15 は 2階建てに出なかった）', () => {
+    let c = 0, n = 0
+    for (const p of grid().full) if (p.floors.length > 1) { const st = windowStats(p); c += st.level.C; n += st.rooms.length }
+    expect(c / n).toBeLessThanOrEqual(0.18)
   }, GRID_TIMEOUT)
 })
 

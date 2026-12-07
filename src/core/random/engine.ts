@@ -1,7 +1,8 @@
 import type { Plan, PlanConfig, ScoredPlan } from '../types'
 import { planSignature } from '../diversity'
 import { scorePlan } from '../score'
-import { selectPlans } from '../generate'
+import { selectPlans } from '../select'
+import { cfgId } from '../types'
 import { CUTOFF, type Cutoff } from './constants'
 import { runTrial, type TrialFail } from './trial'
 import { withCarveMemo } from '../carve'
@@ -113,11 +114,30 @@ export function generateCandidates(cfg: PlanConfig, seed: number, opts: RandomOp
 
 /**
  * 新エンジンの生成: 候補を seed ごとに作り（R-GEN-16）、3案を選ぶ（R-SEL-14。選抜は現行方式と同じ規則の selectPlans）。
- * 本番の経路にはつながない（PR3 の並置）。入力 + seed から決定的
+ * 本番の生成（GEN_VERSION 16 から。generate.ts の generatePlans が呼ぶ）。入力 + seed から決定的
  */
 export function generateRandom(cfg: PlanConfig, seed: number, opts: RandomOptions = {}): RandomResult {
   const { candidates, stats } = generateCandidates(cfg, seed, opts)
   const plans = selectPlans(candidates.map((c) => c.plan), seed)
   const byPlan = new Map(candidates.map((c) => [c.plan, c.trial]))
   return { plans, trials: plans.map((p) => byPlan.get(p) ?? -1), candidates, stats }
+}
+
+/**
+ * generateRandom の結果の小さなメモ（同じ条件・seed の再要求用: 生成の後のギャラリー・診断・テストの繰り返し）。入力 + seed から決定的なので
+ * 結果は同じ。返った案は共有するので書き換えない。打ち切りの上書き（テスト・実測用）を渡したときは使わない
+ */
+const RESULT_CACHE_MAX = 8
+const resultCache = new Map<string, RandomResult>()
+export function generateRandomCached(cfg: PlanConfig, seed: number): RandomResult {
+  const key = `${cfgId(cfg)}#${seed}`
+  const hit = resultCache.get(key)
+  if (hit) return hit
+  const r = generateRandom(cfg, seed)
+  if (resultCache.size >= RESULT_CACHE_MAX) {
+    const oldest = resultCache.keys().next().value
+    if (oldest !== undefined) resultCache.delete(oldest)
+  }
+  resultCache.set(key, r)
+  return r
 }

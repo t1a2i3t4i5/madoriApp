@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { enumeratePlans, planKey } from './enumerate'
-import { generatePlans } from './generate'
+import { generatePlansLegacy as generatePlans } from './generate'
 import { EXPLAIN_TH, explainPlan } from './explain'
 import { storageRatio } from './closets'
 import { CONDITIONS, PARTIAL_CONDITIONS, SEEDS, defined, sharesEdge } from './testing'

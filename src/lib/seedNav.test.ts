@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generatePlans } from '../core/generate'
+import { generatePlansLegacy as generatePlans } from '../core/generate'
 import { CONDITIONS, defined } from '../core/testing'
 import { nextDistinctSeed, plansKey } from './seedNav'
 

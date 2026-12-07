@@ -55,7 +55,7 @@ export function createGenerationClient(factory: () => WorkerLike): GenerationCli
     request(body) {
       const cfgKey = JSON.stringify(body.cfg)
       // 条件が変わる generate は、前の条件の未完了要求を Worker ごと捨てる（キューに残った重い要求が走り切るのを待たない）。
-      // 同じ条件の seed 違いでは作り直さない（プールのメモは Worker の中にあり、条件単位）
+      // 同じ条件の seed 違いでは作り直さない（生成結果のメモは Worker の中にあり、条件・seed 単位）
       if (body.type === 'generate') {
         for (const p of pending.values()) {
           if (p.cfgKey !== cfgKey) { fail(SUPERSEDED); break }
@@ -86,4 +86,4 @@ function client(): GenerationClient {
 
 export const generatePlansAsync = (cfg: PlanConfig, seed: number) => client().request({ type: 'generate', cfg, seed })
 export const diagnoseEmptyAsync = (cfg: PlanConfig) => client().request({ type: 'diagnose', cfg })
-export const galleryPlansAsync = (cfg: PlanConfig) => client().request({ type: 'gallery', cfg })
+export const galleryPlansAsync = (cfg: PlanConfig, seed: number) => client().request({ type: 'gallery', cfg, seed })
