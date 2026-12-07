@@ -1,10 +1,10 @@
-import type { Door, FloorRect, FloorRules, Room } from '../types'
+import type { Door, FloorRect, FloorRules, Plan, Room } from '../types'
 import { HABITABLE, ENTRY_MAX_D, ENTRY_MIN_W, findEntry, isShoeCloak, ownerOf } from '../rooms'
 import { doorOK, sharedEdge } from '../derive'
 import { guardViolations } from '../circulation'
 import { stairMouthCovered } from '../stair'
 import { shortSideViolations, touchesOuterWall, wetViolations } from '../validate'
-import { ENTRY_MAX_RATIO } from './constants'
+import { ENTRY_MAX_RATIO, SC_LONG, SC_SHORT } from './constants'
 
 /** ホール片: ホールの矩形1つの面積が 2 セル以下（R-SPACE-57。連なるホールをまとめた領域では数えない） */
 export const HALL_FRAGMENT_MAX = 2
@@ -19,7 +19,7 @@ export function entryShapeOk(r: Room): boolean {
 
 /**
  * ドア・開口でつながる部屋の組（computeDoors と同じ「辺を共有し、doorOK」の組）。葉・弧の幾何は作らない（検証に要らず、重いので）。
- * 返す要素は guardViolations が読む a・b だけを持つ（Door として渡すための型の読み替え。check.test.ts が computeDoors と同じ結果になることを確かめる）
+ * 返す要素は guardViolations が読む a・b だけを持つ（Door として渡すための型の読み替え。random.test.ts が computeDoors と同じ結果になることを確かめる）
  */
 export function doorPairs(rooms: readonly Room[]): Door[] {
   const out: { a: Room; b: Room }[] = []
@@ -41,7 +41,7 @@ const touchesAny = (r: Room, rooms: readonly Room[], types: readonly string[]) =
  * 方式を問わない制約（到達可能性・外壁接触・最低面積・水回りの隣接・最小の短辺・階段の口の全幅・動線ガード G1〜G4）に、
  * 新方式で足す制約（ホール片なし・キッチンと LDK の隣接・玄関の形・WIC と主寝室・玄関まわりのこだわりの相手）を足す。
  * 使わない制約: 帯のホール1個・帯のホールの長さ（R-SPACE-57）。
- * こだわりの「ある」の必須（V）はプラン全体の検査（plan.ts の planViolations）が持つ。ここは「ある部屋の相手との関係」だけ
+ * こだわりの「ある」の必須（V）はプラン全体の検査（trial.ts の planViolations）が持つ。ここは「ある部屋の相手との関係」だけ
  */
 export function floorViolations(rooms: readonly Room[], rect: FloorRect, rules: FloorRules = {}, entryShape = true, doors: readonly Door[] = doorPairs(rooms)): string[] {
   const out: string[] = []
@@ -66,6 +66,14 @@ export function floorViolations(rooms: readonly Room[], rect: FloorRect, rules: 
     if (HABITABLE[r.type] && !touchesOuterWall(r, rect)) out.push(`${r.name} が外壁に接していない`)
     if (r.type !== 'hall' && r.type !== 'void' && r.area < (r.minArea || 0) - 1) out.push(`${r.name} が最低面積未満`)
     if (isHallFragment(r)) out.push('ホール片が残っている')
+    // 玄関は 1F の南辺に接する（修復で動かさない。設計書 R-EVAL-25）
+    if (r.type === 'entry' && r.y + r.h !== rect.y + rect.H) out.push('玄関が 1F の南辺に接していない')
+    // SC の寸法（R-PROG-17: 短辺 2〜3・長辺 3〜5）
+    if (isShoeCloak(r)) {
+      const s = Math.min(r.w, r.h)
+      const l = Math.max(r.w, r.h)
+      if (s < SC_SHORT[0] || s > SC_SHORT[1] || l < SC_LONG[0] || l > SC_LONG[1]) out.push(`SC の寸法（${r.w}x${r.h}）が範囲外`)
+    }
     if (entryShape && !entryShapeOk(r)) out.push(`${r.name} が玄関の形（R-SPACE-59）を外れている`)
   }
   const ldk = rooms.find((r) => r.type === 'ldk')
@@ -86,9 +94,25 @@ export function floorViolations(rooms: readonly Room[], rect: FloorRect, rules: 
   for (const r of rooms) {
     if (r.type === 'doma' && !touchesAny(r, rooms, ['entry'])) out.push('土間が玄関と辺を共有していない')
     if (isShoeCloak(r) && !touchesAny(r, rooms, ['entry', 'doma'])) out.push('SC が玄関・土間と辺を共有していない')
-    if (r.type === 'pantry' && !touchesAny(r, rooms, ['kitchen', 'ldk'])) out.push('パントリーがキッチン・LDK と辺を共有していない')
+    // パントリーの相手: キッチンが独立にある階はキッチンだけ。対面キッチン（キッチンの部屋がない）のときだけ LDK
+    if (r.type === 'pantry' && !touchesAny(r, rooms, kitchen ? ['kitchen'] : ['ldk'])) out.push('パントリーがキッチン（対面なら LDK）と辺を共有していない')
   }
   return out
 }
 
-/** 違反がないか */
+/**
+ * 部分二階の階段の位置（R-SPACE-19・R-SPACE-60）: 2F の階段は 2F の板の東端か西端にある。東西下屋は、さらにその端が建物の外壁
+ * （板を寄せた側）と一致する。総二階（fp なし）は何も言わない。現行の footprintViolations（testing.ts）は variant.stairEnd 前提で新エンジンの案では効かないので、その代わり
+ */
+export function stairEndViolations(plan: Plan): string[] {
+  const fp = plan.floors[1]?.fp
+  const stair = plan.floors[1]?.rooms.find((r) => r.type === 'stair')
+  if (!fp || !stair) return []
+  const atWest = stair.x === fp.x
+  const atEast = stair.x + stair.w === fp.x + fp.W
+  if (!atWest && !atEast) return ['階段が 2F の板の東西どちらの端にもない']
+  if (fp.H === plan.H && fp.W < plan.W) {
+    if (!((atWest && fp.x === 0) || (atEast && fp.x + fp.W === plan.W))) return ['階段の端が 2F の板を寄せた側（建物の外壁）でない']
+  }
+  return []
+}

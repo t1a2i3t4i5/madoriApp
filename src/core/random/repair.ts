@@ -1,6 +1,6 @@
 import type { FloorRect, FloorRules, Room, RoomType } from '../types'
 import type { Rng } from '../rng'
-import { ROOM, minShort } from '../rooms'
+import { ROOM, isShoeCloak, minShort } from '../rooms'
 import { carveFloor } from '../carve'
 import { isPrivateRoom, storageOf } from '../closets'
 import { ABSORB_ITER, BATCH, CLOSET_DEPTH, CLOSET_LEN, FIX_BUDGET } from './constants'
@@ -82,7 +82,10 @@ export function repairFloor(rng: Rng, solid0: readonly Room[], ctx: RepairCtx, s
     const free = (x: number, y: number) => g.isFree(x, y) && !inMouth(x, y)
     const cands: Cand[] = []
     solid.forEach((r, i) => {
-      if (NO_ABSORB.has(r.type)) return
+      // SC は吸収で育てない（寸法 2〜3 × 3〜5。R-PROG-17）
+      if (NO_ABSORB.has(r.type) || isShoeCloak(r)) return
+      // 玄関・土間は slide で動かさない（玄関が南辺から離れるため）
+      const noSlide = r.type === 'entry' || r.type === 'doma'
       const max = ROOM[r.type].maxArea
       for (const side of SIDES) {
         const len = side === 'N' || side === 'S' ? r.w : r.h
@@ -104,7 +107,7 @@ export function repairFloor(rng: Rng, solid0: readonly Room[], ctx: RepairCtx, s
           if (nw * nh > max) break
           if (Math.max(nw, nh) / Math.min(nw, nh) <= 3 && (!entryShape || entryShapeOk({ ...r, w: nw, h: nh }))) cands.push({ i, kind: 'ext', side, t, gain })
         }
-        if (fragRects > 0) {
+        if (fragRects > 0 && !noSlide) {
           for (let t = 1; t <= 2; t++) {
             let ok = true
             let sg = 0

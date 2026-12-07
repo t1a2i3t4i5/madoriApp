@@ -5,7 +5,7 @@ import { computeDoors } from '../derive'
 import { canon, CONDITIONS, PARTIAL_CONDITIONS } from '../testing'
 import { ldkCoversMouth, opensToLdkOnly } from '../stair'
 import { CUTOFF } from './constants'
-import { doorPairs, floorViolations } from './check'
+import { doorPairs, floorViolations, stairEndViolations } from './check'
 import { generateCandidates, generateRandom, type RandomResult } from './engine'
 import { randomIndependentViolations } from './independent'
 import { trialRng } from './rng'
@@ -54,6 +54,16 @@ describe('試行の独立性・再現性', () => {
     for (let t = 0; t < 31; t++) runTrial(cfg2, 5, t)
     expect(canon(runTrial(cfg2, 5, 31))).toBe(canon(a2))
   })
+  it('部分二階・こだわりありの条件でも、試行 t の結果はほかの試行に依らない', () => {
+    const partial = PARTIAL_CONDITIONS[0]!.cfg
+    const feat: PlanConfig = { ...base, area: 38, floors: 2, rooms: 3, feats: ['shoeCloak', 'pantry', 'kaiyu'] }
+    const living: PlanConfig = { ...base, area: 38, floors: 2, rooms: 3, feats: ['livingStair'] }
+    for (const c of [partial, feat, living]) {
+      const alone = runTrial(c, 3, 40)
+      for (let t = 0; t < 40; t++) runTrial(c, 3, t)
+      expect(canon(runTrial(c, 3, 40))).toBe(canon(alone))
+    }
+  })
   it('打ち切り件数を変えても、先頭の試行の結果は変わらない', () => {
     for (const c of [cfg, CONDITIONS[0]!.cfg]) {
       const small = generateCandidates(c, 1, { cutoff: { maxValid: 12 } })
@@ -66,7 +76,8 @@ describe('試行の独立性・再現性', () => {
     }
   })
   it('提示案は、planKey に相当する (cfg, seed, t) の1試行分だけで組み直せる', () => {
-    for (const { cfg: c } of POPULAR.slice(0, 3)) {
+    const feat: PlanConfig = { ...base, area: 38, floors: 2, rooms: 3, feats: ['shoeCloak', 'pantry'] }
+    for (const c of [...POPULAR.map((x) => x.cfg), feat]) {
       const r = gen(c, 1)
       expect(r.plans.length).toBe(3)
       r.trials.forEach((t, i) => {
@@ -75,7 +86,7 @@ describe('試行の独立性・再現性', () => {
         expect(canon(rebuilt)).toBe(canon(stripScore(r.plans[i] as ScoredPlan)))
       })
     }
-  })
+  }, 90_000)
 })
 
 function stripScore(p: ScoredPlan): Plan {
@@ -146,10 +157,50 @@ describe('部分二階（R-SPACE-60）', () => {
           expect(p.floors[0]?.fp).toBeUndefined()
           expect(p.totalArea).toBe(p.W * p.H + (fp?.W ?? 0) * (fp?.H ?? 0))
           expect(randomIndependentViolations(p, cfg)).toEqual([])
+          // 階段は 2F の板の端にあり、東西下屋は板を寄せた側の外壁と一致する（R-SPACE-19）
+          expect(stairEndViolations(p)).toEqual([])
         }
       }
     }
   }, 90_000)
+  it('候補の全件で階段が 2F の板の端にある。端にない板は検証が検出する', () => {
+    const cfg = PARTIAL_CONDITIONS[0]!.cfg
+    const cs = gen(cfg, 1).candidates
+    expect(cs.length).toBeGreaterThan(0)
+    for (const c of cs) expect(stairEndViolations(c.plan)).toEqual([])
+    const p = (cs[0] as { plan: ScoredPlan }).plan
+    const moved: Plan = { ...p, floors: p.floors.map((f, i) => (i === 1 ? { ...f, rooms: f.rooms.map((r) => (r.type === 'stair' ? { ...r, x: r.x + 1 } : r)) } : f)) }
+    expect(stairEndViolations(moved).length).toBeGreaterThan(0)
+    expect(randomIndependentViolations(moved, cfg).length).toBeGreaterThan(0)
+  })
+})
+
+describe('玄関は南辺・SC は寸法内・パントリーの相手（R-EVAL-25）', () => {
+  const sc: PlanConfig = { ...base, area: 38, floors: 2, rooms: 3, feats: ['shoeCloak', 'pantry', 'doma'] }
+  it('候補の全件で、玄関が 1F の南辺に接し、SC が 2〜3 × 3〜5 で、パントリーはキッチンに接する', () => {
+    const cs = generateCandidates(sc, 1, { cutoff: { maxValid: 60 } }).candidates
+    expect(cs.length).toBeGreaterThan(0)
+    for (const { plan } of cs) {
+      const f1 = plan.floors[0]?.rooms ?? []
+      for (const e of f1.filter((r) => r.type === 'entry')) expect(e.y + e.h).toBe(plan.H)
+      for (const r of f1.filter((q) => q.type === 'store' && q.name === 'SC')) {
+        expect(Math.min(r.w, r.h)).toBeGreaterThanOrEqual(2)
+        expect(Math.min(r.w, r.h)).toBeLessThanOrEqual(3)
+        expect(Math.max(r.w, r.h)).toBeGreaterThanOrEqual(3)
+        expect(Math.max(r.w, r.h)).toBeLessThanOrEqual(5)
+      }
+    }
+  })
+  it('検証は、南辺から離れた玄関・寸法外の SC を違反にする', () => {
+    const plan = (generateCandidates(sc, 1, { cutoff: { maxValid: 5 } }).candidates[0] as { plan: ScoredPlan }).plan
+    const f1 = plan.floors[0] as Plan['floors'][number]
+    const rect = { x: 0, y: 0, W: plan.W, H: plan.H }
+    const edit = (f: (r: Plan['floors'][number]['rooms'][number]) => Plan['floors'][number]['rooms'][number]) => f1.rooms.map(f)
+    expect(floorViolations(edit((r) => (r.type === 'entry' ? { ...r, y: r.y - 1 } : r)), rect).join()).toContain('南辺')
+    expect(floorViolations(edit((r) => (r.name === 'SC' ? { ...r, w: r.w + 4, area: (r.w + 4) * r.h } : r)), rect).join()).toContain('SC')
+    const moved: Plan = { ...plan, floors: [{ ...f1, rooms: edit((r) => (r.type === 'entry' ? { ...r, y: r.y - 1 } : r)) }, ...plan.floors.slice(1)] }
+    expect(randomIndependentViolations(moved, sc).join()).toContain('南辺')
+  })
 })
 
 describe('こだわり11種（R-PROG-17・18）: 選んだ条件の案は必須の条件を満たし、独立検証の違反が 0', () => {

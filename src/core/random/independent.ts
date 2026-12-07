@@ -7,6 +7,7 @@
 import type { Plan, PlanConfig, Room } from '../types'
 import { isKaiyuCfg, isLivingStairCfg, isShoeCloakCfg } from '../types'
 import { computeDoors } from '../derive'
+import { ROOM } from '../rooms'
 import {
   defined, doorPartnerViolations, guardViolationsIndependent, houseworkLoopIndependent, independentViolations, livingStairViolations,
   scDoorViolations, sharesEdge, shoeCloakViolations, stairDoorViolations,
@@ -57,8 +58,16 @@ export function randomIndependentViolations(plan: Plan, cfg: PlanConfig): string
     if (r.type === 'entry' || r.type === 'doma') {
       if (r.w < 4 || r.h > 5 || Math.max(r.w, r.h) > 1.5 * Math.min(r.w, r.h)) out.push(`${f.label} ${r.name} が玄関の形を外れている (${r.w}x${r.h})`)
     }
-    // 最低面積（ホール・吹抜を除く）
-    if (r.type !== 'hall' && r.type !== 'void' && r.w * r.h < r.minArea - 1) out.push(`${f.label} ${r.name} が最低面積未満`)
+    // 玄関は 1F の南辺に接する
+    if (r.type === 'entry' && f === plan.floors[0] && r.y + r.h !== plan.H) out.push(`${f.label} 玄関が南辺に接していない`)
+    // SC の寸法（R-PROG-17: 短辺 2〜3・長辺 3〜5）
+    if (r.type === 'store' && r.name === 'SC') {
+      const s = Math.min(r.w, r.h)
+      const l = Math.max(r.w, r.h)
+      if (s < 2 || s > 3 || l < 3 || l > 5) out.push(`${f.label} SC の寸法が範囲外 (${r.w}x${r.h})`)
+    }
+    // 最低面積（ホール・吹抜を除く。生成側が付けた r.minArea でなく rooms.ts の定義から）
+    if (r.type !== 'hall' && r.type !== 'void' && r.w * r.h < ROOM[r.type].minArea - 1) out.push(`${f.label} ${r.name} が最低面積未満`)
   }
   // キッチンと LDK の隣接（R-SPACE-58）
   for (const f of plan.floors) {
@@ -75,8 +84,10 @@ export function randomIndependentViolations(plan: Plan, cfg: PlanConfig): string
   ]
   for (const [on, t, label] of need) if (count(t) !== (on ? 1 : 0)) out.push(`${label}が ${count(t)} 個（選択は ${on ? 'あり' : 'なし'}）`)
   if (count('kitchen') !== (has('kitchenFace') ? 0 : 1)) out.push('キッチンの数が対面キッチンの選択と合わない')
+  // パントリーの相手: 独立のキッチンがある条件はキッチンだけ。対面キッチンの条件だけ LDK
   const pantry = all.find(({ r }) => r.type === 'pantry')
-  if (pantry && !all.some(({ f, r }) => f === pantry.f && (r.type === 'kitchen' || r.type === 'ldk') && sharesEdge(pantry.r, r))) out.push('パントリーがキッチン（対面ならLDK）と辺を共有していない')
+  const pantryPartner: Room['type'] = has('kitchenFace') ? 'ldk' : 'kitchen'
+  if (pantry && !all.some(({ f, r }) => f === pantry.f && r.type === pantryPartner && sharesEdge(pantry.r, r))) out.push('パントリーがキッチン（対面ならLDK）と辺を共有していない')
   const doma = f1.find((r) => r.type === 'doma')
   const entry = f1.find((r) => r.type === 'entry')
   if (doma && (!entry || !sharesEdge(doma, entry))) out.push('土間が玄関と辺を共有していない')
@@ -93,6 +104,15 @@ export function randomIndependentViolations(plan: Plan, cfg: PlanConfig): string
   else if (plan.livingStair) out.push('選ばないのにリビング階段の印がある')
   if (isKaiyuCfg(cfg) && !houseworkLoopIndependent(plan, doorsOf)) out.push('家事回遊がない')
   if (!isKaiyuCfg(cfg) && plan.kaiyu) out.push('選ばないのに回遊動線の印がある')
+  // 部分二階: 階段は 2F の板の端（東西下屋はさらに板を寄せた側。R-SPACE-19）。testing.ts の footprintViolations は variant 前提で新エンジンの案では素通りするので、ここで独立に検査する
+  const fp = plan.floors[1]?.fp
+  const stair2 = plan.floors[1]?.rooms.find((r) => r.type === 'stair')
+  if (fp && stair2) {
+    const west = stair2.x === fp.x
+    const east = stair2.x + stair2.w === fp.x + fp.W
+    if (!west && !east) out.push('階段が 2F の板の端にない')
+    else if (fp.H === plan.H && fp.W < plan.W && !((west && fp.x === 0) || (east && fp.x + fp.W === plan.W))) out.push('階段の端が 2F の板を寄せた側でない')
+  }
   defined(plan.floors[0], '1F')
   return out
 }

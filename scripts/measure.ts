@@ -1,17 +1,17 @@
 /**
  * 新エンジンの実測スクリプト（PR3。打ち切り定数の確定・玄関の形の影響の測定用。テストではない）。
- * 実行: npx vite-node src/core/random/measure.ts <出力 jsonl のパス> [scope]
+ * 実行: npx vite-node scripts/measure.ts <出力 jsonl のパス> [scope]
  *   scope: grid（feasibility グリッド 48 条件 × seed 1。玄関の形あり・なし）／pop（人気6 × seed 1〜3）／partial（部分二階 80 条件 × seed 1）／feat（こだわり）
  * 1条件ごとに試行を順に回し、チェックポイント（試行数・検証通過数）での累計時間・候補数・3案の平均点を1行の JSON で出す。
- * 時間はこのマシンの Node の値（結果には影響しない統計）。
+ * アプリの型検査（tsconfig.app.json は src だけ）の対象外。時間はこのマシンの Node の値（結果には影響しない統計）。
  */
 import { appendFileSync, writeFileSync } from 'node:fs'
-import type { PlanConfig, ScoredPlan } from '../types'
-import { withCarveMemo } from '../carve'
-import { selectPlans } from '../generate'
-import { CONDITIONS, PARTIAL_CONDITIONS } from '../testing'
-import { scoredPlan } from './engine'
-import { runTrial } from './trial'
+import type { PlanConfig, ScoredPlan } from '../src/core/types'
+import { withCarveMemo } from '../src/core/carve'
+import { selectPlans } from '../src/core/generate'
+import { CONDITIONS, PARTIAL_CONDITIONS } from '../src/core/testing'
+import { scoredPlan } from '../src/core/random/engine'
+import { runTrial } from '../src/core/random/trial'
 
 const base = { parking: 2, garden: 1 }
 const AREAS = [20, 23, 26, 30, 36, 40]

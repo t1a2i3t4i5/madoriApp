@@ -4,7 +4,7 @@ import { hasHouseworkLoopIn } from '../loop'
 import { ldkCoversMouth, opensToLdkOnly } from '../stair'
 import { isShoeCloak } from '../rooms'
 import { STAIR_HS, STAIR_W } from './constants'
-import { floorViolations } from './check'
+import { floorViolations, stairEndViolations } from './check'
 import { drawFootprint } from './footprint'
 import { mk } from './grid'
 import { placeFloor, stairRect } from './place'
@@ -57,6 +57,7 @@ export function planViolations(plan: Plan, cfg: PlanConfig): string[] {
   if (has('kitchenFace') ? count('kitchen') !== 0 : count('kitchen') !== 1) out.push('キッチンの有無が対面キッチンの選択と合わない')
   if (isShoeCloakCfg(cfg) && f1.filter(isShoeCloak).length !== 1) out.push('SC がない')
   if (!isShoeCloakCfg(cfg) && all.some(isShoeCloak)) out.push('選ばないのに SC がある')
+  out.push(...stairEndViolations(plan))
   if (cfg.floors === 2) {
     const s1 = f1.find((r) => r.type === 'stair')
     const s2 = f2.find((r) => r.type === 'stair')
@@ -74,12 +75,14 @@ export function planViolations(plan: Plan, cfg: PlanConfig): string[] {
 }
 
 /** 階段と階の板の決め方（試行の乱数から）。2階建てだけ */
-function drawStair(rng: () => number, plate2: FloorRect): { stair: { x: number; y: number; w: number; h: number }; mouth: { x: number; y: number; w: number; h: number } } | null {
+function drawStair(rng: () => number, plate2: FloorRect, end?: 'E' | 'W'): { stair: { x: number; y: number; w: number; h: number }; mouth: { x: number; y: number; w: number; h: number } } | null {
   const h = pick(rng, STAIR_HS) ?? 5
   const maxX = plate2.x + plate2.W - STAIR_W
   const maxY = plate2.y + plate2.H - h - 2
   if (maxX < plate2.x || maxY < plate2.y) return null
-  return stairRect(rint(rng, plate2.x, maxX), rint(rng, plate2.y, maxY), h)
+  // 部分二階は階段を板の東端か西端に置く（R-SPACE-19。板の寄せる側と同じ側）。総二階は板の中の任意の位置
+  const x = end === 'E' ? maxX : end === 'W' ? plate2.x : rint(rng, plate2.x, maxX)
+  return stairRect(x, rint(rng, plate2.y, maxY), h)
 }
 
 /**
@@ -104,10 +107,10 @@ export function runTrial(cfg: PlanConfig, seed: number, t: number, opts: TrialOp
   const stairEastWest = rng() < 0.5
   let plate2: FloorRect = plate1
   if (partial && fp.W2 !== undefined && fp.H2 !== undefined) {
-    // 2F の板は北寄せ（y=0）。東西下屋は階段側の端へ寄せる（R-SPACE-19）。南下屋は西寄せ（x=0）
+    // 2F の板は北寄せ（y=0）。東西下屋は階段側の端へ寄せ、階段はその端（建物の外壁側）に置く（R-SPACE-19・R-SPACE-60）。南下屋は西寄せ（x=0）で、階段は乱数の側の端
     plate2 = { x: fp.shape === 'ew' && stairEastWest ? W - fp.W2 : 0, y: 0, W: fp.W2, H: fp.H2 }
   }
-  const st = two ? drawStair(rng, plate2) : null
+  const st = two ? drawStair(rng, plate2, partial ? (stairEastWest ? 'E' : 'W') : undefined) : null
   if (two && !st) return fail('place1')
   const prog = buildProgram(cfg, studyOn2F)
   const stairRoom = st ? mk('stair', st.stair.x, st.stair.y, st.stair.w, st.stair.h) : null
