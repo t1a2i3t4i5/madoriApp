@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { enumeratePlans } from '../core/enumerate'
+import { candidatesOf } from '../core/generate'
 import { CONDITIONS, defined } from '../core/testing'
 import type { Plan, Room } from '../core/types'
 import { VIA } from '../core/rooms'
@@ -62,7 +62,7 @@ describe('computeFlows', () => {
   it('全条件・全階: 座標は外形内、点は2つ以上、階段マーカーは階段室の中心', () => {
     let drawn = 0
     for (const { cfg } of CONDITIONS) {
-      for (const plan of enumeratePlans(cfg).slice(0, 20)) {
+      for (const plan of candidatesOf(cfg, 1).slice(0, 20)) {
         for (const [fi, fl] of plan.floors.entries()) {
           const lines = computeFlows(plan, fi)
           expect(new Set(lines.map((l) => l.kind)).size).toBe(lines.length)
@@ -90,7 +90,7 @@ describe('computeFlows', () => {
 
   it('1Fは来客・生活の2系統。LDK・洗面が1Fなら2Fには動線がなく階段マーカーも出ない', () => {
     const { cfg } = defined(CONDITIONS[0])
-    const plan = defined(enumeratePlans(cfg)[0])
+    const plan = defined(candidatesOf(cfg, 1)[0])
     const f1 = computeFlows(plan, 0)
     expect(f1.map((l) => l.kind).sort()).toEqual(['guest', 'life'])
     const wetOn1F = defined(plan.floors[0]).rooms.some((r) => r.type === 'wash' || r.type === 'bath')
@@ -149,7 +149,7 @@ describe('computeFlows', () => {
   it('全条件の全候補・全階: VIA のみの経路があるのに VIA 以外を経由した動線はない', () => {
     let lines = 0, viaThrough = 0
     for (const { cfg } of CONDITIONS) {
-      for (const plan of enumeratePlans(cfg)) {
+      for (const plan of candidatesOf(cfg, 1)) {
         for (const [fi, fl] of plan.floors.entries()) {
           const at = (x: number, y: number) => fl.rooms.find((r) => r.x + r.w / 2 === x && r.y + r.h / 2 === y)
           const doors = computeDoors(fl.rooms)

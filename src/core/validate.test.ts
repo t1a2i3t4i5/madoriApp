@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { ArchId, Plan, Room, RoomType, Variant } from './types'
+import type { Plan, Room, RoomType } from './types'
 import { wetViolations, validatePlan, shortSideViolations } from './validate'
-import { candidatePool } from './generate'
+import { candidatesOf } from './generate'
 import { MIN_SHORT, ROOM } from './rooms'
-import { buildPlan } from './archetypes'
-import { footprintList } from './slicing'
 import { CONDITIONS, LIVING, defined } from './testing'
 
 function room(type: RoomType, x: number, y: number, w = 4, h = 4): Room {
@@ -33,40 +31,16 @@ describe('wetViolations（水回りの隣接）', () => {
   })
 })
 
-/** generate.ts の variantsFor と同じ列挙（非公開のためテスト側で再現し、全変種を網羅する） */
-function allVariants(floors: number): Variant[] {
-  const out: Variant[] = []
-  const ends: Variant['stairEnd'][] = floors === 1 ? ['E'] : ['E', 'W']
-  const shifts: Variant['bedShift'][] = floors === 1 ? [0] : [0, 1, 2, -1]
-  const revCount = floors === 1 ? 4 : 16
-  for (const stairEnd of ends) {
-    for (let m = 0; m < revCount; m++) {
-      const rev: Variant['rev'] =
-        floors === 1
-          ? [(m & 2) !== 0, (m & 1) !== 0, false, false]
-          : [(m & 8) !== 0, (m & 4) !== 0, (m & 2) !== 0, (m & 1) !== 0]
-      for (const bedShift of shifts) for (const hN of floors === 1 ? [undefined] : ([5, 6] as const)) out.push({ stairEnd, rev, bedShift, ...(hN ? { hN } : {}) })
-    }
-  }
-  return out
-}
-
-describe('制約C: 水回りの隣接は buildPlan の出力で棄却0件', () => {
+describe('制約C: 水回りの隣接は新エンジンの候補（検証後）で違反0件', () => {
   const NAMES = ['30坪/2階/個室3', '40坪/2階/全部のせ', '34坪/平屋/ランドリー+書斎']
   for (const name of NAMES) {
-    it(`${name}: buildPlan の全出力で wetViolations が空`, () => {
+    it(`${name}: seed 1・2 の全候補で wetViolations が空`, () => {
       const cfg = defined(CONDITIONS.find((c) => c.name === name)).cfg
-      const archs: ArchId[] = cfg.floors === 1 ? [0, 1] : [0, 1, 2]
-      const variants = allVariants(cfg.floors)
       let built = 0
-      for (const arch of archs) {
-        for (const fp of footprintList((cfg.area * 16) / cfg.floors, 10)) {
-          for (const variant of variants) {
-            const plan = buildPlan(cfg, arch, fp, variant)
-            if (!plan) continue
-            built++
-            for (const fl of plan.floors) expect(wetViolations(fl.rooms)).toEqual([])
-          }
+      for (const seed of [1, 2]) {
+        for (const plan of candidatesOf(cfg, seed)) {
+          built++
+          for (const fl of plan.floors) expect(wetViolations(fl.rooms)).toEqual([])
         }
       }
       expect(built).toBeGreaterThan(0)
@@ -75,7 +49,7 @@ describe('制約C: 水回りの隣接は buildPlan の出力で棄却0件', () =
 
   it('違反のある Plan は validatePlan が false を返す', () => {
     const cfg = defined(CONDITIONS.find((c) => c.name === '34坪/平屋/ランドリー+書斎')).cfg
-    const plan: Plan | undefined = candidatePool(cfg)[0] // GEN_VERSION 4: 外形・変種の総当たりではなく、検証を通ったプールの先頭を使う
+    const plan: Plan | undefined = candidatesOf(cfg, 1)[0] // 検証を通った候補の先頭を使う
     const ok = defined(plan, '検証を通る案')
     expect(validatePlan(ok)).toBe(true)
     // 洗面を取り除く → 浴室・ランドリーが洗面に接していない違反になる

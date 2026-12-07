@@ -37,7 +37,7 @@ export const INFEASIBLE: { name: string; cfg: PlanConfig }[] = [
 export const ZERO_PLAN: PlanConfig = { ...base, area: 26, floors: 2, rooms: 2, feats: ['doma'] }
 
 /**
- * 旧エンジン（GEN_VERSION 15 まで。PR7 で削除）の0案の境界条件（旧エンジンのテストが使う。件数が変わったら気づくために件数を固定する）（GEN_VERSION 6 の実測。すべて0案）。
+ * 旧エンジン（GEN_VERSION 15 まで）の0案の境界条件。いまは `STRESS`（golden-fixture の負荷条件）の元としてだけ使う（GEN_VERSION 6 の実測では旧エンジンで すべて0案）。
  * 新エンジンでは 26坪/個室2/土間 が2〜3案、ほかの5件は3案が出る（STRESS）。
  * 「0案: 階段」の3件（36坪/吹抜+個室4+WIC、36坪/吹抜+WIC+書斎、38坪/全部のせ）は、階段を上下で同じ 4×5/4×6 にする制約（GEN_VERSION 6）で
  * 0案になる条件。v5 では 1F の階段が 4×4（どの階段形式も成立しない寸法）か、上下で高さが食い違う案だけを出していた（golden-fixture.test.ts の移行検証で確かめる）。
@@ -867,3 +867,14 @@ export function houseworkLoopIndependent(plan: Plan, doorsOf: (rooms: Room[]) =>
 
 /** 新エンジンの案の表示用の目印（失敗メッセージ用。条件を持たない場所で key の代わりに使う） */
 export const trialLabel = (p: Plan): string => (p.trial ? `seed${p.trial.seed}-t${p.trial.t}` : '?')
+
+/**
+ * 旧エンジン（GEN_VERSION 15 以前）が作った案の形（Plan.trial なし・Plan.variant あり）にした複製。
+ * 旧エンジンは削除済みなので、旧版のお気に入り・旧 key の扱いのテストは、新エンジンの案をこの形にして使う（幾何は旧エンジンのものではない）
+ */
+export function asOldPlan<T extends Plan>(plan: T, n = 0): T {
+  const { trial: _trial, ...rest } = plan
+  // n は key を変えるための番号（rev の4ビット）。同じ外形の案どうしが同じ planKey にならないようにする
+  const rev: [boolean, boolean, boolean, boolean] = [(n & 8) !== 0, (n & 4) !== 0, (n & 2) !== 0, (n & 1) !== 0]
+  return { ...rest, variant: { stairEnd: 'E', rev, bedShift: 0, hN: 5 } } as T
+}

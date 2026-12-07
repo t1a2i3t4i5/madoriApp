@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { candidatePool } from './generate'
+import { candidatesOf } from './generate'
 import { computeDoors, doorSwing, entryDoor, sharedEdge } from './derive'
 import { VIA, findEntry } from './rooms'
 import { CONDITIONS } from './testing'
 import type { Room } from './types'
 
 const EPS = 1e-9
-// 同じ階の computeDoors は複数のテストで使うので、階（rooms 配列）ごとに1回だけ計算する（候補プールはキャッシュされ、同じ配列を返す）
+// 同じ階の computeDoors は複数のテストで使うので、階（rooms 配列）ごとに1回だけ計算する（同じ条件・seed の候補はキャッシュされ、同じ配列を返す）
 const doorsMemo = new WeakMap<Room[], ReturnType<typeof computeDoors>>()
 const doorsOf = (rooms: Room[]) => {
   let d = doorsMemo.get(rooms)
@@ -22,7 +22,7 @@ describe('ドアの開き形状（全条件・全候補・全階）', () => {
       let doors = 0
       let flipped = 0
       let entries = 0
-      for (const p of candidatePool(cfg)) {
+      for (const p of candidatesOf(cfg, 1)) {
         for (const fl of p.floors) {
           for (const d of doorsOf(fl.rooms)) {
             doors++
@@ -77,7 +77,7 @@ describe('ドアの開き形状（全条件・全候補・全階）', () => {
       let pairs = 0
       let floors = 0
       let overlapped = 0
-      for (const p of candidatePool(cfg)) {
+      for (const p of candidatesOf(cfg, 1)) {
         for (const fl of p.floors) {
           floors++
           const ds = doorsOf(fl.rooms)
@@ -126,7 +126,7 @@ describe('ドアの開き形状（全条件・全候補・全階）', () => {
   for (const { name, cfg } of CONDITIONS) it(`${name}: 外接矩形 = {hinge, closed, open} の外接矩形、|hinge−closed| = |hinge−open| = r`, () => {
     let n = 0
     {
-      for (const p of candidatePool(cfg)) {
+      for (const p of candidatesOf(cfg, 1)) {
         for (const fl of p.floors) {
           for (const d of doorsOf(fl.rooms)) {
             n++

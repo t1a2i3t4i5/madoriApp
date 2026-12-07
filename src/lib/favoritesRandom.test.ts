@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { enumeratePlans, keyOfPlan, planFromKey, planKey } from '../core/enumerate'
+import { keyOfPlan, planFromKey, planKey } from '../core/enumerate'
 import { GEN_VERSION } from '../core/generate'
 import { generateRandom } from '../core/random'
-import { CONDITIONS, defined } from '../core/testing'
+import { CONDITIONS, asOldPlan, defined } from '../core/testing'
 import {
   FAVORITES_STORAGE_KEY, addFavorite, isFavorited, isOldVersion, loadFavorites, removeFavorite, saveFavorites,
   type Favorite, type KeyValueStorage,
@@ -19,11 +19,12 @@ const must = (r: ReturnType<typeof addFavorite>): Favorite[] => {
 }
 
 const { cfg } = defined(CONDITIONS[0])
-const oldPlan = defined(enumeratePlans(cfg)[0])
 const rr = generateRandom(cfg, 7)
 const newA = defined(rr.plans[0])
 // newB は newA と planKey が同じ（外形・アーキタイプが同じ）別の新案。候補（重複除去の後）から探す
 const newB = defined(rr.candidates.map((c) => c.plan).find((p) => p !== newA && planKey(p) === planKey(newA) && p.sig !== newA.sig && p.sig !== newA.sigM))
+// 旧エンジンの案の形にする案は、newA・newB と配置が別（同じ配置だとお気に入りの重複判定で同一扱いになる）ものにする
+const oldPlan = asOldPlan(defined(rr.candidates.map((c) => c.plan).find((p) => ![newA, newB].some((q) => q.sig === p.sig || q.sigM === p.sig))))
 
 describe('お気に入り: 新旧の key の混在', () => {
   it('新 key のお気に入りは key が r-…、保存・復元・重複判定・削除ができる', () => {

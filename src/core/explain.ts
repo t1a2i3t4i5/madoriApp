@@ -175,7 +175,7 @@ export function explainPlan(cfg: PlanConfig, plan: ScoredPlan): string {
   if (parts.縦横比 < EXPLAIN_TH.weak) weak.push('細長い部屋があること')
   if (parts.面積適合 < EXPLAIN_TH.weak) weak.push('目標の広さから外れた部屋があること')
   if (priv.with < priv.total) weak.push('クローゼットのない個室があること')
-  // リビング階段は、1F の階段の前の壁がなくなる配置そのものの弱点（直下率の値は参照しない。R-SPACE-35）
+  // リビング階段は、1F の階段の前の壁がなくなる配置そのものの弱点（直下率の値は参照しない）
   if (plan.livingStair) weak.push('階段の前までLDKを広げたぶん、2階の壁の下に1階の壁が少なくなりやすいこと')
   // 回遊動線を選んだ案は目標値の集計の外（R-IDX-14）なので、配置を寄せた代わりに落ちやすい点を、当てはまるときだけ書く
   if (plan.kaiyu) {

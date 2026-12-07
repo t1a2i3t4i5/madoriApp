@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generatePlans } from './generate'
-import { enumeratePlans } from './enumerate'
+import { candidatesOf, generatePlans } from './generate'
 import { computeDoors, doorSwingRect, openingPassage } from './derive'
 import { PROGRAM, furnish, isVerticalLabel, kitchenCounter, labelRects, labelSpot, labelSpots, overlaps } from './furnish'
 import { CONDITIONS, SEEDS } from './testing'
@@ -8,11 +7,11 @@ import { minShort } from './rooms'
 import type { PlanConfig, Room, ScoredPlan } from './types'
 
 
-/** 標本: 条件ごとに候補プールのスコア上位24案 + seed 2つの3案（ギャラリーの多様性優先は極端な形が増えるので使わない） */
+/** 標本: 条件ごとにseed 1 の候補のスコア上位24案 + seed 2つの3案（ギャラリーの多様性優先は極端な形が増えるので使わない） */
 function allPlans(): { cfg: PlanConfig; plan: ScoredPlan }[] {
   const out: { cfg: PlanConfig; plan: ScoredPlan }[] = []
   for (const { cfg } of CONDITIONS) {
-    for (const plan of enumeratePlans(cfg).slice(0, 24)) out.push({ cfg, plan })
+    for (const plan of candidatesOf(cfg, 1).slice(0, 24)) out.push({ cfg, plan })
     for (const seed of SEEDS.slice(0, 2)) for (const plan of generatePlans(cfg, seed)) out.push({ cfg, plan })
   }
   return out

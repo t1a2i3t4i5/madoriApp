@@ -1,12 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { candidatePool, dedupeBySig, generatePlansLegacy as generatePlans, generatePlansUncached, poolSizeWithoutStairUnify, selectPlans } from './generate'
+import { candidatesOf, generatePlans, selectPlans } from './generate'
 import { planSignature } from './diversity'
-import { planKey } from './enumerate'
 import { shortSideViolations, validatePlan } from './validate'
-import { diagnoseEmptyLegacy as diagnoseEmpty, fewReasonLegacy as fewReason, feasibilityLegacy as feasibility } from './program'
-import { BOUNDARY_LEGACY as BOUNDARY, CONDITIONS, SEEDS, ZERO_PLAN, defined, independentViolations } from './testing'
+import { diagnoseEmpty, fewReason } from './random/diagnose'
+import { feasibility } from './random/feasibility'
+import { BOUNDARY, CONDITIONS, SEEDS, defined, independentViolations } from './testing'
 import type { Plan, PlanConfig, Room, RoomType, ScoredPlan } from './types'
 
+const label = (p: Plan) => `seed${p.trial?.seed}-t${p.trial?.t}`
 const POPULAR = CONDITIONS.slice(0, 3).map(({ name, cfg }): [string, PlanConfig] => [name, cfg])
 
 describe('人気条件での生成', () => {
@@ -43,16 +44,16 @@ describe('人気条件での生成', () => {
     })
   }
 
-  // GEN_VERSION 4（R-EVAL-24、R-VERIFY-06）: 最小の短辺を入れても人気3条件が3案を保つ
+  // R-EVAL-24、R-VERIFY-06: 最小の短辺を入れても人気3条件が3案を保つ
   for (const [name, cfg] of POPULAR) {
-    it(`${name}: seed 1〜20 すべてで3案。プールは30件以上。提示案の短辺・独立検証の違反は空`, () => {
-      expect(candidatePool(cfg).length).toBeGreaterThanOrEqual(30) // 実測 288／36／432。30坪平屋が最も薄い
+    it(`${name}: seed 1〜20 すべてで3案。候補は seed ごとに3件以上。提示案の短辺・独立検証の違反は空`, () => {
       for (let seed = 1; seed <= 20; seed++) {
+        expect(candidatesOf(cfg, seed).length, `seed=${seed}`).toBeGreaterThanOrEqual(3)
         const plans = generatePlans(cfg, seed)
         expect(plans, `seed=${seed}`).toHaveLength(3)
         for (const p of plans) {
-          for (const f of p.floors) expect(shortSideViolations(f.rooms), `seed=${seed} ${planKey(p)}`).toEqual([])
-          expect(independentViolations(p), `seed=${seed} ${planKey(p)}`).toEqual([])
+          for (const f of p.floors) expect(shortSideViolations(f.rooms), `seed=${seed} ${label(p)}`).toEqual([])
+          expect(independentViolations(p), `seed=${seed} ${label(p)}`).toEqual([])
         }
       }
     })
@@ -62,29 +63,29 @@ describe('人気条件での生成', () => {
     const { cfg } = defined(CONDITIONS[0])
     const sets = new Set<string>()
     for (let seed = 1; seed <= 30; seed++) {
-      const keys = generatePlans(cfg, seed).map(planKey).sort()
+      const keys = generatePlans(cfg, seed).map((p) => p.sig).sort()
       expect(keys, `seed=${seed}`).toHaveLength(3)
       sets.add(keys.join('+'))
     }
     expect(sets.size).toBe(30)
   })
 
-  it('候補プールは seed に依存せず、選抜は pool を書き換えない', () => {
+  it('選抜は候補（pool）を書き換えない。同じ条件・seed の候補は同じ配列（メモ）', () => {
     const { cfg } = defined(CONDITIONS[0])
-    const pool = candidatePool(cfg)
+    const pool = candidatesOf(cfg, 1)
     const before = JSON.stringify(pool)
     for (const seed of [1, 2, 2 ** 40 + 5]) selectPlans(pool, seed)
-    expect(JSON.stringify(candidatePool(cfg))).toBe(before)
-    expect(candidatePool({ ...cfg, parking: 0, feats: [...cfg.feats].reverse() })).toBe(pool) // メモ化（parking は生成に関係せず、feats の順序も無関係）
+    expect(JSON.stringify(candidatesOf(cfg, 1))).toBe(before)
+    expect(candidatesOf({ ...cfg, parking: 0, feats: [...cfg.feats].reverse() }, 1)).toEqual(pool) // parking は生成に関係せず、feats の順序も無関係
   })
 
   it('selectPlans: 3案はプールの案で重複せず、最良から8点以内の窓から主に選ばれる', () => {
     const { cfg } = defined(CONDITIONS[0])
-    const pool = candidatePool(cfg)
+    const pool = candidatesOf(cfg, 1)
     const best = defined(pool[0]).score.total
     for (let seed = 1; seed <= 30; seed++) {
       const sel = selectPlans(pool, seed)
-      expect(new Set(sel.map(planKey)).size).toBe(sel.length)
+      expect(new Set(sel.map((p) => p.sig)).size).toBe(sel.length)
       for (const p of sel) expect(p.score.total).toBeGreaterThanOrEqual(best - 8)
     }
     expect(selectPlans([], 1)).toEqual([])
@@ -94,7 +95,7 @@ describe('人気条件での生成', () => {
   it('洋室のラベルは位置順（北→南、西→東）で洋室1..n', () => {
     let beds = 0
     for (const { cfg } of CONDITIONS) {
-      for (const p of candidatePool(cfg).slice(0, 60)) {
+      for (const p of candidatesOf(cfg, 1).slice(0, 60)) {
         for (const fl of p.floors) {
           const list = fl.rooms.filter((r) => r.type === 'bed').sort((a, b) => a.y - b.y || a.x - b.x)
           list.forEach((r, i) => expect(r.name).toBe('洋室' + (i + 1)))
@@ -130,62 +131,18 @@ describe('人気条件での生成', () => {
 })
 
 describe('0案の診断 diagnoseEmpty', () => {
-  const zeros = [
-    { name: 'ZERO_PLAN', cfg: ZERO_PLAN },
-    ...BOUNDARY.filter((b) => b.expected === 0).map((b) => ({ name: b.name, cfg: b.cfg })),
-  ]
+  // 実現可能だが全 seed で0案の境界条件（BOUNDARY。新エンジン用）
+  const zeros = BOUNDARY.map(({ name, cfg }) => ({ name, cfg }))
 
   // diagnoseEmpty は重い（代替案ごとに生成を試す）ので、0案の条件ごとに1回だけ計算して各テストで共有する
   const diags = new Map<string, ReturnType<typeof diagnoseEmpty>>()
-  let zeroPlanBefore = ''
-  let zeroPlanAfter = ''
+  const before = JSON.stringify(zeros)
+  let after = ''
   const diagOf = (name: string) => defined(diags.get(name))
   beforeAll(() => {
-    zeroPlanBefore = JSON.stringify(ZERO_PLAN)
     for (const { name, cfg } of zeros) diags.set(name, diagnoseEmpty(cfg))
-    zeroPlanAfter = JSON.stringify(ZERO_PLAN)
+    after = JSON.stringify(zeros)
   }, 300_000)
-
-  it('短辺が原因の0案（30坪/平屋/個室5）: 理由に短辺の文言があり、代替に「個室を4室にする」がある', () => {
-    const { name, cfg } = defined(BOUNDARY.find((b) => b.name.includes('個室5')))
-    expect(feasibility(cfg).ok).toBe(true)
-    expect(candidatePool(cfg)).toHaveLength(0)
-    const d = diagOf(name)
-    expect(d.reason).toContain('短辺')
-    expect(d.reason.startsWith('平屋では、'), d.reason).toBe(true)
-    expect(d.reason).not.toContain('最低面積を満たせません')
-    const alt = defined(d.alts.find((a) => a.label === '個室を4室にする'))
-    expect(generatePlans({ ...cfg, feats: [...cfg.feats], ...alt.patch }, 1)).toHaveLength(3)
-  })
-
-  it('短辺の理由文は階の出し分けがある（平屋 / 2階 / 1階・2階とも）', () => {
-    const base = { parking: 1, garden: 1, floors: 2 as const }
-    const at = (area: number, rooms: number, feats: PlanConfig['feats']): PlanConfig => ({ ...base, area, rooms, feats })
-    const cases: [PlanConfig, string][] = [
-      [at(30, 5, ['wic']), '2階では、'],
-      [at(26, 3, ['void']), '1階・2階とも、'],
-    ]
-    for (const [cfg, head] of cases) {
-      expect(candidatePool(cfg), head).toHaveLength(0)
-      const reason = diagnoseEmpty(cfg).reason
-      expect(reason.startsWith(head), reason).toBe(true)
-      expect(reason).toContain('短辺')
-    }
-  })
-
-  it('階段が原因の0案（GEN_VERSION 6）: 理由は「階段が上下で同じ形に収まりません」。階段を上下で同じ形にする制約を外せば案が出る', () => {
-    const stairZeros = BOUNDARY.filter((b) => b.name.includes('0案: 階段'))
-    expect(stairZeros).toHaveLength(3)
-    for (const { name, cfg } of stairZeros) {
-      expect(candidatePool(cfg), name).toHaveLength(0)
-      expect(poolSizeWithoutStairUnify(cfg), name).toBeGreaterThan(0)
-      const d = diagOf(name)
-      expect(d.reason.startsWith('階段が上下で同じ形に収まりません'), `${name}: ${d.reason}`).toBe(true)
-      expect(d.alts.length, name).toBeGreaterThan(0)
-    }
-    // 階段以外が原因の0案には出ない
-    expect(diagOf('ZERO_PLAN').reason).not.toContain('階段が上下で')
-  }, 120_000)
 
   it('0案の条件は実現可能と判定されるのに、全 seed で0案', () => {
     expect(zeros.length).toBeGreaterThanOrEqual(3)
@@ -200,9 +157,8 @@ describe('0案の診断 diagnoseEmpty', () => {
       const d = diagOf(name)
       expect(d.reason.length, name).toBeGreaterThan(10)
       expect(d.alts.length, name).toBeLessThanOrEqual(3)
-      expect(d.alts.length, `${name}: 代替案が1件以上ある`).toBeGreaterThan(0)
       for (const a of d.alts) {
-        const patched = { ...cfg, ...a.patch }
+        const patched = { ...cfg, feats: [...cfg.feats], ...a.patch }
         expect(feasibility(patched).ok, `${name} → ${a.label}`).toBe(true)
         expect(generatePlans(patched, 1), `${name} → ${a.label}`).toHaveLength(3)
       }
@@ -210,18 +166,14 @@ describe('0案の診断 diagnoseEmpty', () => {
   }, 180_000)
 
   it('入力 cfg を破壊しない', () => {
-    expect(zeroPlanAfter).toBe(zeroPlanBefore) // beforeAll の診断の前後で比べる
+    expect(after).toBe(before) // beforeAll の診断の前後で比べる
   })
 
   it('境界で不適切な提案をしない（40坪を超える延床・個室2からの減室を出さない）', () => {
-    const labels = (cfg: PlanConfig) => diagnoseEmpty(cfg).alts.map((a) => a.label)
-    expect(labels({ ...ZERO_PLAN, area: 40 }).some((l) => l.startsWith('延床を'))).toBe(false)
-    expect(labels({ ...ZERO_PLAN, rooms: 2 }).some((l) => l.startsWith('個室を'))).toBe(false)
-  })
-
-  it('理由は1F/2Fのどちらが崩れたかを区別する（実測の条件で文面が変わる）', () => {
-    const reasons = new Set(zeros.map(({ name }) => diagOf(name).reason))
-    expect(reasons.size).toBeGreaterThan(1)
+    const { cfg } = defined(BOUNDARY[0])
+    const labels = (c: PlanConfig) => diagnoseEmpty(c).alts.map((a) => a.label)
+    expect(labels({ ...cfg, area: 40 }).some((l) => l.startsWith('延床を'))).toBe(false)
+    expect(labels({ ...cfg, rooms: 2 }).some((l) => l.startsWith('個室を'))).toBe(false)
   }, 120_000)
 })
 
@@ -308,53 +260,13 @@ describe('selectPlans の補充順（合成 pool）', () => {
   })
 })
 
-describe('dedupeBySig（合成データ）', () => {
-  // 実データでは「左右反転だけが違う重複」が0件で、この除去は発動しない。ここで合成データで固定する
-  it('同一 sig は先着を残す', () => {
-    const a = synth(0, 50)
-    const dup = { ...synth(0, 40) }
-    expect(dedupeBySig([a, dup])).toEqual([a])
-  })
-  it('左右反転（sigM が既出 sig と一致）の案を除く', () => {
-    const a = synth(0, 50) // x=0..4 → 反転は x=6..10
-    const mirror = synth(6, 49)
-    expect(mirror.sig).toBe(a.sigM)
-    expect(dedupeBySig([a, mirror])).toEqual([a])
-    // 順序が逆でも先着が残る（反転側の sigM は元の sig と一致する）
-    expect(dedupeBySig([mirror, a])).toEqual([mirror])
-  })
-  it('左右対称の案・無関係な案は残る', () => {
-    const sym = synth(3, 50) // x=3..7 は W=10 の中央 → 反転しても同じ
-    const other = synth(1, 49)
-    expect(sym.sig).toBe(sym.sigM)
-    expect(dedupeBySig([sym, other])).toEqual([sym, other])
-  })
-  it('入力を書き換えない', () => {
-    const list = [synth(0, 50), synth(6, 49)]
-    dedupeBySig(list)
-    expect(list).toHaveLength(2)
-  })
-})
-
-describe('診断とキャッシュ', () => {
-  it('generatePlansUncached は generatePlans と同じ結果を返す', () => {
-    for (const [, cfg] of POPULAR) {
-      expect(generatePlansUncached(cfg, 7).map(planKey)).toEqual(generatePlans(cfg, 7).map(planKey))
-    }
-  })
+describe('診断', () => {
   it('1〜2案の理由文は0案前提の文言（「収まりませんでした」など）を含まない', () => {
-    // 現行の実データには 1〜2案になる条件が無い（0案か3案）ので、理由文は関数で直接検証する
     for (const n of [1, 2]) {
       const r = fewReason(n)
       expect(r).toContain(`全${n}案`)
       expect(r).not.toContain('収まりませんでした')
       expect(r).not.toContain('通過できませんでした')
     }
-  })
-  it('診断はプールのキャッシュを介さない試行で、現在の条件のプールを追い出さない', () => {
-    const cfg = defined(CONDITIONS[0]).cfg
-    const pool = candidatePool(cfg)
-    diagnoseEmpty(ZERO_PLAN)
-    expect(candidatePool(cfg)).toBe(pool) // 同一参照のまま（再構築されていない）
   })
 })

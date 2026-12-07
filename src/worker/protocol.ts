@@ -1,5 +1,5 @@
 import type { PlanConfig, ScoredPlan } from '../core/types'
-import type { Diagnosis } from '../core/program'
+import type { Diagnosis } from '../core/random/diagnose'
 
 /** 生成 Worker への要求。id は応答との対応づけ用 */
 export type GenerationRequest =

@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { carveFloor } from './carve'
 import { privateStorageCount, storageOf, storageRatio } from './closets'
 import { computeDoors, sharedEdge } from './derive'
-import { planFromKey, planKey } from './enumerate'
-import { GEN_VERSION, candidatePool, generatePlansLegacy as generatePlans } from './generate'
+import { GEN_VERSION, candidatesOf, generatePlans } from './generate'
 import { gridFullSample } from './fixtureSamples'
 import { ROOM } from './rooms'
 import { SCORE_WEIGHTS, scorePlan } from './score'
@@ -11,12 +10,11 @@ import {
   CONDITIONS, PARTIAL_CONDITIONS, SEEDS, defined, independentViolations, ownerViolations,
   privateStorageIndependent, storageRatioIndependent,
 } from './testing'
-import { layoutBand } from './slicing'
-import { cell } from './rooms'
 import type { Plan, Room, RoomType } from './types'
 
 const ALL = [...CONDITIONS, ...PARTIAL_CONDITIONS]
 const POPULAR = [...CONDITIONS.slice(0, 3), ...PARTIAL_CONDITIONS.slice(0, 3)]
+const label = (p: Plan) => `seed${p.trial?.seed}-t${p.trial?.t}`
 const median = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] ?? 0
 
 function room(type: RoomType, x: number, y: number, w: number, h: number, extra: Partial<Room> = {}): Room {
@@ -24,14 +22,14 @@ function room(type: RoomType, x: number, y: number, w: number, h: number, extra:
 }
 
 describe('GEN_VERSION 5: 付属収納の不変条件（全候補）', () => {
-  it('全プールの案で、独立検証（持ち主の関係を含む）の違反が0', () => {
+  it('全候補（seed 1）の案で、独立検証（持ち主の関係を含む）の違反が0', () => {
     let n = 0
     const bad: string[] = []
     for (const { name, cfg } of ALL) {
-      for (const p of candidatePool(cfg)) {
+      for (const p of candidatesOf(cfg, 1)) {
         n++
         const v = independentViolations(p)
-        if (v.length && bad.length < 10) bad.push(`${name} ${planKey(p)}: ${v[0]}`)
+        if (v.length && bad.length < 10) bad.push(`${name} ${label(p)}: ${v[0]}`)
       }
     }
     expect(n).toBeGreaterThan(1000)
@@ -42,7 +40,7 @@ describe('GEN_VERSION 5: 付属収納の不変条件（全候補）', () => {
     let owned = 0
     const bad: string[] = []
     for (const { name, cfg } of ALL) {
-      for (const p of candidatePool(cfg)) {
+      for (const p of candidatesOf(cfg, 1)) {
         for (const fl of p.floors) {
           const doors = computeDoors(fl.rooms)
           for (const r of fl.rooms) {
@@ -51,14 +49,14 @@ describe('GEN_VERSION 5: 付属収納の不変条件（全候補）', () => {
             const mine = doors.filter((d) => d.a === r || d.b === r)
             const partner = mine[0] && (mine[0].a === r ? mine[0].b : mine[0].a)
             const ok = mine.length === 1 && mine[0]?.kind === 'fold' && !!partner && partner.x === r.x + r.of.dx && partner.y === r.y + r.of.dy
-            if (!ok && bad.length < 10) bad.push(`${name} ${planKey(p)} ${r.name}: ドア ${mine.length} 枚`)
+            if (!ok && bad.length < 10) bad.push(`${name} ${label(p)} ${r.name}: ドア ${mine.length} 枚`)
             // クローゼットを持つ個室には、ホール（GEN_VERSION 6 から玄関・土間・LDK も。動線のガード G3）へのドアがある（切り出しで個室の接続を失っていない）
             const circ = new Set(['hall', 'entry', 'doma', 'ldk'])
             if (r.type === 'closet' && partner && fl.rooms.some((q) => q.type === 'hall') && !doors.some((d) => (d.a === partner && circ.has(d.b.type)) || (d.b === partner && circ.has(d.a.type))) && bad.length < 10) {
-              bad.push(`${name} ${planKey(p)} 持ち主 ${partner.name} にホール・玄関・土間・LDK へのドアがない`)
+              bad.push(`${name} ${label(p)} 持ち主 ${partner.name} にホール・玄関・土間・LDK へのドアがない`)
             }
             if (r.type === 'closet' && partner) {
-              if ((Math.min(partner.w, partner.h) < (partner.type === 'master' ? 6 : 5) || partner.area < partner.minArea - 1) && bad.length < 10) bad.push(`${name} ${planKey(p)} 持ち主 ${partner.name} が小さい`)
+              if ((Math.min(partner.w, partner.h) < (partner.type === 'master' ? 6 : 5) || partner.area < partner.minArea - 1) && bad.length < 10) bad.push(`${name} ${label(p)} 持ち主 ${partner.name} が小さい`)
             }
           }
         }
@@ -67,28 +65,6 @@ describe('GEN_VERSION 5: 付属収納の不変条件（全候補）', () => {
     expect(owned).toBeGreaterThan(1000)
     expect(bad).toEqual([])
   }, 120_000)
-
-  it('強モード（planKey が -k）の案は、全個室にクローゼットか WIC がある。-k の案は存在し、planFromKey で同じ案に戻る', () => {
-    let hard = 0
-    for (const { cfg } of POPULAR) {
-      const pool = candidatePool(cfg)
-      for (const p of pool) {
-        const key = planKey(p)
-        if (!key.endsWith('-k')) continue
-        hard++
-        const s = privateStorageIndependent(p)
-        expect(s.with, key).toBe(s.total)
-        if (hard <= 5) expect(JSON.stringify(planFromKey(cfg, key)), key).toBe(JSON.stringify(p))
-      }
-    }
-    expect(hard).toBeGreaterThan(5)
-  })
-
-  it('弱モード（-k なし）の案には variant.closet がなく、強モードの案は variant.closet = hard', () => {
-    for (const { cfg } of POPULAR) {
-      for (const p of candidatePool(cfg)) expect(p.variant?.closet === 'hard', planKey(p)).toBe(planKey(p).endsWith('-k'))
-    }
-  })
 
   it('closets.ts（本体）と testing.ts（独立実装）の収納率・個室付属が一致する', () => {
     for (const { cfg } of POPULAR) {
@@ -164,35 +140,6 @@ describe('スコア: 個室収納', () => {
   })
 })
 
-describe('割り付け: クローゼットの切り出し（layoutBand）', () => {
-  const band = { cells: [cell('bed', { closet: true }), cell('bed', { closet: true })] }
-  it('モード省略は切り出さない（v4 と同じ）。弱・強は個室の東西端側に幅2のクローゼットを切り出す', () => {
-    const none = defined(layoutBand(band, 20, 0, 8))
-    expect(none.every((r) => r.type === 'bed')).toBe(true)
-    for (const mode of ['soft', 'hard'] as const) {
-      const rs = defined(layoutBand(band, 20, 0, 8, false, mode))
-      const cls = rs.filter((r) => r.type === 'closet')
-      expect(cls.length, mode).toBeGreaterThan(0)
-      for (const c of cls) {
-        expect(c.w).toBe(2)
-        expect(c.h).toBe(8)
-        const owner = defined(rs.find((r) => r.x === c.x + defined(c.of).dx && r.y === c.y + defined(c.of).dy))
-        expect(owner.type).toBe('bed')
-      }
-      // 面積は保存される
-      expect(rs.reduce((s, r) => s + r.area, 0)).toBe(20 * 8)
-    }
-    // 強モードは全個室に必ず付く
-    const hard = defined(layoutBand(band, 20, 0, 8, false, 'hard'))
-    expect(hard.filter((r) => r.type === 'closet')).toHaveLength(2)
-  })
-
-  it('診断（ignoreMinShort）ではクローゼットを切り出さない', () => {
-    const rs = defined(layoutBand(band, 20, 0, 8, true, 'hard'))
-    expect(rs.some((r) => r.type === 'closet')).toBe(false)
-  })
-})
-
 describe('carveFloor（割り付け後の収納化）', () => {
   /** 北帯（個室2・階段）/ ホール帯 / 南帯（玄関・LDK）の20×18 */
   const floor = (extra: Room[] = []): Room[] => [
@@ -252,16 +199,16 @@ describe('carveFloor（割り付け後の収納化）', () => {
     expect(thin.some((r) => r.name === '納戸')).toBe(false)
   })
 
-  it('全プールで、持ち主のない奥行3以上の store だけが「納戸」と表示される', () => {
+  it('全候補（seed 1）で、持ち主のない奥行3以上の store だけが「納戸」と表示される', () => {
     let nando = 0
     for (const { cfg } of ALL) {
-      for (const p of candidatePool(cfg)) {
+      for (const p of candidatesOf(cfg, 1)) {
         for (const fl of p.floors) {
           for (const r of fl.rooms) {
             if (r.type !== 'store') continue
             const fat = !r.of && Math.min(r.w, r.h) > 2
             if (fat) nando++
-            expect(r.name, `${planKey(p)} ${r.x},${r.y},${r.w},${r.h}`).toBe(fat ? '納戸' : '収納')
+            expect(r.name, `${label(p)} ${r.x},${r.y},${r.w},${r.h}`).toBe(fat ? '納戸' : '収納')
           }
         }
       }
@@ -304,7 +251,7 @@ describe('解説文との整合（収納）', () => {
     let all = 0
     let some = 0
     for (const { cfg } of POPULAR) {
-      for (const p of candidatePool(cfg).slice(0, 80)) {
+      for (const p of candidatesOf(cfg, 1).slice(0, 80)) {
         const s = privateStorageCount(p)
         const text = explainPlan(cfg, p)
         if (s.with === s.total) {

@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { applyVariant, bandsFor, buildPlan, canonicalFor } from './archetypes'
 import { carveFloor } from './carve'
 import { computeDoors, doorOK } from './derive'
-import { planFromKey, planKey } from './enumerate'
-import { candidatePool, generatePlansLegacy as generatePlans } from './generate'
+import { candidatesOf, generatePlans } from './generate'
 import { explainPlan } from './explain'
 import { planName, planTags } from './describe'
-import { diagnoseEmptyLegacy as diagnoseEmpty, feasibilityLegacy as feasibility } from './program'
 import { NAME_SC } from './rooms'
 import { CONDITIONS, defined, scDoorViolations, shoeCloakViolations } from './testing'
-import { CANONICAL, type Cell, type PlanConfig, type Room, type RoomType, type Variant } from './types'
+import type { PlanConfig, Room, RoomType } from './types'
 
 const base = defined(CONDITIONS[0]).cfg // 30坪/2階/個室3（対面キッチン）
 const cfg: PlanConfig = { ...base, feats: [...base.feats, 'shoeCloak'] }
@@ -40,66 +37,28 @@ describe('carve（シューズクローク）', () => {
   })
 })
 
-describe('applyVariant（シューズクローク）', () => {
-  it('平屋の 1F 南帯でも、玄関の隣に SC を足す', () => {
-    for (const arch of [0, 1] as const) {
-      const bands = defined(applyVariant(defined(bandsFor(flat, arch, 1, 12)), 1, { ...CANONICAL, sc: true }, false))
-      const south: Cell[] = bands[2]?.cells ?? []
-      const names = south.map((c) => c.name)
-      expect(Math.abs(names.indexOf(NAME_SC) - south.findIndex((c) => c.type === 'entry'))).toBe(1)
-    }
-  })
-})
-
 describe('シューズクロークの生成', () => {
-  it('選んだ条件のプールは全部 SC ありで、扉は玄関・土間の1か所。選ばない条件には SC がない', () => {
+  it('選んだ条件の候補は全部 SC ありで、扉は玄関・土間の1か所。選ばない条件には SC がない', () => {
     for (const c of [cfg, flat]) {
-      const pool = candidatePool(c)
+      const pool = candidatesOf(c, 1)
       expect(pool.length).toBeGreaterThan(0)
-      expect(pool.filter((p) => !p.variant?.sc || shoeCloakViolations(p).length > 0 || scDoorViolations(p, computeDoors).length > 0)).toEqual([])
+      expect(pool.filter((p) => !p.shoeCloak || !p.floors.some((f) => hasSc(f.rooms)) || shoeCloakViolations(p).length > 0 || scDoorViolations(p, computeDoors).length > 0)).toEqual([])
       const plain: PlanConfig = { ...c, feats: c.feats.filter((f) => f !== 'shoeCloak') }
-      expect(candidatePool(plain).filter((p) => p.shoeCloak || p.variant?.sc || p.floors.some((f) => hasSc(f.rooms)))).toEqual([])
+      expect(candidatesOf(plain, 1).filter((p) => p.shoeCloak || p.floors.some((f) => hasSc(f.rooms)))).toEqual([])
     }
   })
-  it('planKey は -s を含み、往復する。選んでいない条件・-s のない key は組まない', () => {
-    const p = defined(candidatePool(cfg)[0])
-    const key = planKey(p)
-    expect(key.endsWith('-s')).toBe(true)
-    expect(planFromKey(cfg, key)).toEqual(p)
-    expect(planFromKey(base, key)).toBeNull()
-    expect(planFromKey(cfg, key.replace(/-s$/, ''))).toBeNull()
-  })
-  it('SC なしの変種は組まない', () => {
-    const v: Variant = { ...CANONICAL, hN: 5 }
-    expect(buildPlan(cfg, 0, { W: 18, H: 14 }, v)).toBeNull()
-    expect(canonicalFor(cfg).sc).toBe(true)
-    // 診断の正規形は、0案の条件の候補プールと同じ以前の玄関の規則で組む（R-SPACE-53）
-    expect(canonicalFor(base)).toEqual({ ...CANONICAL, oldEntry: true })
-  })
-  it('名前・タグ・解説文に反映する。リビング階段の SC の案には付けない', () => {
+  it('名前・タグ・解説文に反映する。シューズクロークを選んでいない条件（リビング階段）の案には付けない', () => {
     const p = defined(generatePlans(cfg, 1)[0])
     expect(planName(cfg, p).startsWith('シューズクロークのある')).toBe(true)
     expect(planTags(cfg, p)).toContain('シューズクローク')
     expect(explainPlan(cfg, p)).toContain('玄関から入るシューズクロークがあり')
     const living: PlanConfig = { ...base, feats: [...base.feats, 'livingStair'] }
-    const q = defined(candidatePool(living).find((x) => x.variant?.sc))
-    expect(planTags(living, q)).not.toContain('シューズクローク')
-    expect(explainPlan(living, q)).not.toContain('シューズクローク')
-    expect(scDoorViolations(q, computeDoors)).toEqual([])
-  })
-  it('平屋の0案の条件も、シューズクロークを原因に挙げ、「シューズクロークを外す」を代替に出す', () => {
-    const zero: PlanConfig = { area: 36, floors: 1, rooms: 4, parking: 1, garden: 1, feats: ['washitsu', 'laundry', 'pantry', 'wic', 'shoeCloak'] }
-    expect(feasibility(zero).ok).toBe(true)
-    expect(candidatePool(zero)).toHaveLength(0)
-    const d = diagnoseEmpty(zero)
-    expect(d.reason).toContain('シューズクローク')
-    expect(d.alts[0]?.label).toBe('シューズクロークを外す')
-  }, 60_000)
-  it('0案の条件は、シューズクロークを原因に挙げ、「シューズクロークを外す」を代替に出す', () => {
-    const zero: PlanConfig = { area: 30, floors: 2, rooms: 3, parking: 1, garden: 1, feats: ['shoeCloak'] }
-    expect(candidatePool(zero)).toEqual([])
-    const d = diagnoseEmpty(zero)
-    expect(d.reason).toContain('シューズクローク')
-    expect(d.alts.map((a) => a.label)).toContain('シューズクロークを外す')
+    const qs = candidatesOf(living, 1)
+    expect(qs.length).toBeGreaterThan(0)
+    for (const q of qs) {
+      expect(planTags(living, q)).not.toContain('シューズクローク')
+      expect(explainPlan(living, q)).not.toContain('シューズクローク')
+      expect(scDoorViolations(q, computeDoors)).toEqual([])
+    }
   })
 })

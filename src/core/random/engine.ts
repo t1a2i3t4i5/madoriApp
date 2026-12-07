@@ -113,7 +113,7 @@ export function generateCandidates(cfg: PlanConfig, seed: number, opts: RandomOp
 }
 
 /**
- * 新エンジンの生成: 候補を seed ごとに作り（R-GEN-16）、3案を選ぶ（R-SEL-14。選抜は現行方式と同じ規則の selectPlans）。
+ * 新エンジンの生成: 候補を seed ごとに作り（R-GEN-16）、3案を選ぶ（R-SEL-14。選抜は selectPlans）。
  * 本番の生成（GEN_VERSION 16 から。generate.ts の generatePlans が呼ぶ）。入力 + seed から決定的
  */
 export function generateRandom(cfg: PlanConfig, seed: number, opts: RandomOptions = {}): RandomResult {

@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { enumeratePlans, planKey } from './enumerate'
-import { generatePlansLegacy as generatePlans } from './generate'
+import { candidatesOf, generatePlans } from './generate'
 import { EXPLAIN_TH, explainPlan } from './explain'
 import { storageRatio } from './closets'
 import { CONDITIONS, PARTIAL_CONDITIONS, SEEDS, defined, sharesEdge } from './testing'
@@ -30,8 +29,8 @@ describe('explainPlan: 二面採光の節（GEN_VERSION 7。1文目の節。双�
       const t = explainPlan(cfg, p)
       expect(t).not.toContain('採光は確保')
       const first = t.split('。')[p.floors[1]?.fp ? 1 : 0] ?? ''
-      expect(first.includes('二面に窓があ'), planKey(p)).toBe(subject(p))
-      expect(t.split('二面に窓があ').length - 1, planKey(p)).toBe(subject(p) ? 1 : 0)
+      expect(first.includes('二面に窓があ'), `seed${p.trial?.seed}-t${p.trial?.t}`).toBe(subject(p))
+      expect(t.split('二面に窓があ').length - 1, `seed${p.trial?.seed}-t${p.trial?.t}`).toBe(subject(p) ? 1 : 0)
       if (subject(p) && p.floors.length > 1) expect(first).toContain('主寝室は二面に窓があ')
     }
   })
@@ -54,7 +53,7 @@ describe('explainPlan: 二面採光の節（GEN_VERSION 7。1文目の節。双�
 describe('explainPlan', () => {
   it('全条件の全候補で2〜3文・日本語・決定的', () => {
     for (const { cfg } of CONDITIONS) {
-      for (const p of enumeratePlans(cfg).slice(0, 12)) {
+      for (const p of candidatesOf(cfg, 1).slice(0, 12)) {
         const t = explainPlan(cfg, p)
         const n = sentenceCount(t)
         expect(n).toBeGreaterThanOrEqual(2)
@@ -67,7 +66,7 @@ describe('explainPlan', () => {
 
   it('平屋: 南LDK・ワンフロア・水回り集約に触れ、2階建て用の語を含まない', () => {
     const { cfg } = cond('30坪/平屋/個室3')
-    const p = defined(enumeratePlans(cfg)[0])
+    const p = defined(candidatesOf(cfg, 1)[0])
     const t = explainPlan(cfg, p)
     expect(t).toContain('LDKは南側')
     expect(t).toContain('ワンフロア')
@@ -79,7 +78,7 @@ describe('explainPlan', () => {
 
   it('吹抜あり: 吹抜と階段位置に触れる', () => {
     const { cfg } = cond('32坪/2階/吹抜')
-    const t = explainPlan(cfg, defined(enumeratePlans(cfg)[0]))
+    const t = explainPlan(cfg, defined(candidatesOf(cfg, 1)[0]))
     expect(t).toContain('吹抜')
     expect(t).toMatch(/階段は[東西]端/)
     expect(t).toContain('1FのLDK')
@@ -87,12 +86,12 @@ describe('explainPlan', () => {
 
   it('吹抜なし条件の案には吹抜と書かない', () => {
     const { cfg } = cond('30坪/2階/個室3')
-    for (const p of enumeratePlans(cfg).slice(0, 10)) expect(explainPlan(cfg, p)).not.toContain('吹抜')
+    for (const p of candidatesOf(cfg, 1).slice(0, 10)) expect(explainPlan(cfg, p)).not.toContain('吹抜')
   })
 
   it('収納率（R-IDX-02 の数え方）が10%以上の案だけ「収納が延床の約x%あります」と書く', () => {
     const { cfg } = cond('33坪/2階/土間+パントリー')
-    const plans = enumeratePlans(cfg)
+    const plans = candidatesOf(cfg, 1)
     const hi = plans.find((p) => storageRatio(p) >= EXPLAIN_TH.storeHigh)
     expect(hi).toBeDefined()
     expect(explainPlan(cfg, defined(hi))).toContain('クローゼットなどの収納が延床の約')
@@ -104,14 +103,14 @@ describe('explainPlan', () => {
   it('廊下: 短い案は「廊下」を短いと書き、長い案は弱点として挙げる', () => {
     const { cfg } = cond('30坪/2階/個室3')
     const ratio = (p: ScoredPlan) => p.floors.flatMap((f) => f.rooms).filter((r) => r.type === 'hall').reduce((s, r) => s + r.area, 0) / p.totalArea
-    const long = enumeratePlans(cfg).find((p) => ratio(p) >= 0.11)
+    const long = candidatesOf(cfg, 1).find((p) => ratio(p) >= 0.11)
     expect(long).toBeDefined()
     expect(explainPlan(cfg, defined(long))).toContain('廊下がやや長い')
   })
 
   it('階段が個室に面していない案と面している案で文言が分かれる', () => {
     const { cfg } = cond('30坪/2階/個室3')
-    const texts = new Set(enumeratePlans(cfg).map((p) => /階段は[東西]端(にあり|に寄せ)/.exec(explainPlan(cfg, p))?.[1]))
+    const texts = new Set(candidatesOf(cfg, 1).map((p) => /階段は[東西]端(にあり|に寄せ)/.exec(explainPlan(cfg, p))?.[1]))
     expect(texts.has('にあり')).toBe(true)
     expect(texts.has('に寄せ')).toBe(true)
   })
@@ -119,7 +118,7 @@ describe('explainPlan', () => {
     const BED = new Set(['master', 'bed', 'study', 'washitsu']) // rooms.ts の cat='bed' とは別に独立して列挙
     let claimed = 0, studyOrWashitsuFacing = 0, total = 0
     for (const { cfg } of CONDITIONS) {
-      for (const p of enumeratePlans(cfg)) {
+      for (const p of candidatesOf(cfg, 1)) {
         total++
         const text = explainPlan(cfg, p)
         const facing = p.floors.some((f) => {
@@ -143,7 +142,7 @@ describe('explainPlan', () => {
   it('全候補: 弱点（廊下が長い・縦横比・面積適合）が配置・スコアにある案は、必ずそれに触れる。文は3文まで', () => {
     let weakPlans = 0
     for (const { cfg } of CONDITIONS) {
-      for (const p of enumeratePlans(cfg)) {
+      for (const p of candidatesOf(cfg, 1)) {
         const text = explainPlan(cfg, p)
         const rooms = p.floors.flatMap((f) => f.rooms)
         const hall = rooms.filter((r) => r.type === 'hall').reduce((s, r) => s + r.w * r.h, 0) / p.totalArea
@@ -163,7 +162,7 @@ describe('explainPlan', () => {
   it('キッチン独立案: LDK の帖数はキッチンを含む。割合はしきい値と食い違わない（小数1桁・切り捨て）', () => {
     let kitchenPlans = 0
     for (const { cfg } of CONDITIONS) {
-      for (const p of enumeratePlans(cfg)) {
+      for (const p of candidatesOf(cfg, 1)) {
         const text = explainPlan(cfg, p)
         for (const f of p.floors) {
           const ldk = f.rooms.find((r) => r.type === 'ldk')
