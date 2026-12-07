@@ -82,10 +82,12 @@ describe('家事回遊の観測（GEN_VERSION 16 の提示案）', () => {
   const doma: PlanConfig = { area: 40, floors: 2, rooms: 2, parking: 1, garden: 1, feats: ['doma'] }
   const washitsu: PlanConfig = { area: 40, floors: 2, rooms: 2, parking: 1, garden: 1, feats: ['washitsu', 'laundry', 'pantry', 'wic'] }
   const partial: PlanConfig = { area: 32, floors: 2, rooms: 2, parking: 1, garden: 1, feats: ['laundry', 'pantry', 'wic'], story: 'partial' }
+  // 旧エンジンの planKey は復元できないので、新エンジンの案（seed 1 の候補で家事回遊のある最上位）の r- 形式の key に差し替えた。
+  // 同じ条件の seed 1 の候補中の陽性数: doma 62/300・washitsu 23/77・partial 87/202（v16 実測）
   it.each([
-    [doma, '0-20x16-E01110-h6'],
-    [washitsu, '1-22x15-E00100-h5'],
-    [partial, '0-18x16-E01100-h6-p14x16'],
+    [doma, 'r-40.2.2.doma-1-544'],
+    [washitsu, 'r-40.2.2.laundry+pantry+washitsu+wic-1-4670'],
+    [partial, 'r-32.2.2.laundry+pantry+wic.p-1-289'],
   ])('陽性の案: %o %s', (cfg, key) => {
     const p = planFromKey(cfg, key)
     if (!p) throw new Error(`planFromKey が再構築できません: ${key}`)

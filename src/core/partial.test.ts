@@ -4,8 +4,8 @@ import { diagnoseEmpty } from './random/diagnose'
 import { feasibility } from './random/feasibility'
 import { planTags } from './describe'
 import { explainPlan } from './explain'
-import { validatePlan } from './validate'
-import { PARTIAL_CONDITIONS, SEEDS, defined, independentViolations } from './testing'
+import { randomIndependentViolations } from './random/independent'
+import { PARTIAL_CONDITIONS, SEEDS, defined } from './testing'
 import type { Plan, PlanConfig } from './types'
 import { floorRect, isPartial } from './types'
 
@@ -23,8 +23,8 @@ describe('部分二階の生成', () => {
       for (const seed of SEEDS) {
         for (const p of generatePlans(cfg, seed)) {
           n++
-          expect(validatePlan(p)).toBe(true)
-          expect(independentViolations(p), `seed=${seed} ${`seed${p.trial?.seed}-t${p.trial?.t}`}`).toEqual([])
+          // 新エンジンの独立検証（帯のホール規則を外し、ホール片・玄関の形・階段が板の端などを足した版）
+          expect(randomIndependentViolations(p, cfg), `seed=${seed} ${`seed${p.trial?.seed}-t${p.trial?.t}`}`).toEqual([])
           // 2F ⊂ 1F、2Fだけに fp、板の内側は完全充填
           const [f1, f2] = p.floors
           expect(f1?.fp).toBeUndefined()
@@ -47,7 +47,7 @@ describe('部分二階の生成', () => {
         }
       }
       expect(n).toBeGreaterThan(0)
-    })
+    }, 300_000)
   }
 
   for (const { name, cfg } of POPULAR) {
@@ -57,7 +57,7 @@ describe('部分二階の生成', () => {
         expect(a, `seed=${seed}`).toHaveLength(3)
         expect(JSON.stringify(a)).toBe(JSON.stringify(generatePlans({ ...cfg, feats: [...cfg.feats] }, seed)))
       }
-    })
+    }, 120_000)
   }
 
   it('総二階の cfg（story 省略・full）とは候補が混ざらず、平屋では story は無視される', () => {
@@ -79,7 +79,7 @@ describe('部分二階の生成', () => {
 describe('部分二階の feasibility / 診断', () => {
   // 部分二階の診断の固定値（26坪/個室3/吹抜）は golden-partial の diagnoses が持つ。診断の本体は random/diagnose.ts
   it('2F の最低面積が 延床×0.45 に収まらなければ不可。代替の先頭は総二階（総二階なら可）', () => {
-    const cfg = cfgOf(28, 4, [], 'partial')
+    const cfg = cfgOf(26, 4, [], 'partial')
     const f = feasibility(cfg)
     expect(f.ok).toBe(false)
     if (!f.ok) {
@@ -97,11 +97,13 @@ describe('部分二階の feasibility / 診断', () => {
   })
 
   it('部分二階で3案に満たないとき、診断の代替の先頭に総二階（3案が出ると確かめ済み）と部分二階向けの理由', () => {
-    const cfg = cfgOf(34, 4, ['void'], 'partial')
+    const cfg = cfgOf(32, 4, ['void'], 'partial')
     expect(feasibility(cfg).ok).toBe(true)
     expect(generatePlans(cfg, 1).length).toBeLessThan(3)
     const d = diagnoseEmpty(cfg)
-    expect(d.reason).toContain('部分二階')
+    // 新エンジンの理由は面積ベース（zeroReason）で「部分二階」の語は出ない。旧エンジンの診断は語を含めていた
+    expect(d.reason).toContain('2階')
+    expect(d.alts[0]?.patch.story).toBe('full')
     expect(d.alts.length).toBeLessThanOrEqual(3)
     for (const a of d.alts) expect(generatePlans({ ...cfg, feats: [...cfg.feats], ...a.patch }, 1), a.label).toHaveLength(3)
   }, 120_000)

@@ -4,10 +4,11 @@ import { privateStorageCount, storageOf, storageRatio } from './closets'
 import { computeDoors, sharedEdge } from './derive'
 import { GEN_VERSION, candidatesOf, generatePlans } from './generate'
 import { gridFullSample } from './fixtureSamples'
+import { randomIndependentViolations } from './random/independent'
 import { ROOM } from './rooms'
 import { SCORE_WEIGHTS, scorePlan } from './score'
 import {
-  CONDITIONS, PARTIAL_CONDITIONS, SEEDS, defined, independentViolations, ownerViolations,
+  CONDITIONS, PARTIAL_CONDITIONS, SEEDS, defined, ownerViolations,
   privateStorageIndependent, storageRatioIndependent,
 } from './testing'
 import type { Plan, Room, RoomType } from './types'
@@ -28,7 +29,8 @@ describe('GEN_VERSION 5: 付属収納の不変条件（全候補）', () => {
     for (const { name, cfg } of ALL) {
       for (const p of candidatesOf(cfg, 1)) {
         n++
-        const v = independentViolations(p)
+        // 新エンジンの独立検証（持ち主の関係 ownerViolations を含む。帯のホール規則は外してある）
+        const v = randomIndependentViolations(p, cfg)
         if (v.length && bad.length < 10) bad.push(`${name} ${label(p)}: ${v[0]}`)
       }
     }
@@ -73,7 +75,7 @@ describe('GEN_VERSION 5: 付属収納の不変条件（全候補）', () => {
         expect(privateStorageCount(p)).toEqual(privateStorageIndependent(p))
       }
     }
-  })
+  }, 120_000)
 })
 
 describe('収納率の退行防止（人気6条件 × 6 seed、feasibility グリッド seed 1）', () => {
@@ -137,7 +139,7 @@ describe('スコア: 個室収納', () => {
         expect(scorePlan(p).total).toBe(p.score.total)
       }
     }
-  })
+  }, 120_000)
 })
 
 describe('carveFloor（割り付け後の収納化）', () => {
@@ -199,21 +201,32 @@ describe('carveFloor（割り付け後の収納化）', () => {
     expect(thin.some((r) => r.name === '納戸')).toBe(false)
   })
 
-  it('全候補（seed 1）で、持ち主のない奥行3以上の store だけが「納戸」と表示される', () => {
+  it('全候補（seed 1）で、「納戸」は持ち主のない store だけ。持ち主のない奥行3以上の store は必ず「納戸」', () => {
+    // v16 実測: 新エンジンの repair.ts（ホール片の収納化 1c）が持ち主のない納戸（面積 6〜16・短辺 2 以上）を直接作るので、
+    // 奥行 2 の持ち主のない store も「納戸」になる（seed 1・全 ALL 条件で 1838 室）。旧基準は「持ち主のない奥行3以上だけが納戸」。
+    // 持ち主のない奥行 2 の store は納戸・収納のどちらもありうるので、名前の一致は見ない（納戸は持ち主なしに限る、で固定）
     let nando = 0
+    let fatSeen = 0
     for (const { cfg } of ALL) {
       for (const p of candidatesOf(cfg, 1)) {
         for (const fl of p.floors) {
           for (const r of fl.rooms) {
             if (r.type !== 'store') continue
-            const fat = !r.of && Math.min(r.w, r.h) > 2
-            if (fat) nando++
-            expect(r.name, `${label(p)} ${r.x},${r.y},${r.w},${r.h}`).toBe(fat ? '納戸' : '収納')
+            const msg = `${label(p)} ${r.x},${r.y},${r.w},${r.h}`
+            if (r.name === '納戸') {
+              nando++
+              expect(r.of, msg).toBeUndefined()
+            }
+            if (!r.of && r.name !== 'SC' && Math.min(r.w, r.h) > 2) {
+              fatSeen++
+              expect(r.name, msg).toBe('納戸')
+            }
           }
         }
       }
     }
     expect(nando).toBeGreaterThan(0)
+    expect(fatSeen).toBeGreaterThan(0)
   }, 120_000)
 
   it('持ち主のない収納（奥行2・2×4 以上）を、収納のない個室のクローゼットに付け替える', () => {
@@ -267,5 +280,5 @@ describe('解説文との整合（収納）', () => {
     }
     expect(all).toBeGreaterThan(0)
     expect(some).toBeGreaterThan(0)
-  })
+  }, 120_000)
 })

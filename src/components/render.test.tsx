@@ -6,7 +6,7 @@ import { siteLayout } from '../core/site'
 import { explainSite } from '../core/siteText'
 import { computeWindows } from '../core/windows'
 import { computeDoors } from '../core/derive'
-import { washerInWash, washerSpot } from '../core/washer'
+import { dryPipeLine, washerInWash, washerSpot } from '../core/washer'
 import { floorRect } from '../core/types'
 import { randomGalleryPlans } from '../core/enumerate'
 import { candidatesOf } from '../core/generate'
@@ -258,9 +258,21 @@ describe('コンポーネントの描画', () => {
     }))
     const svg = renderToStaticMarkup(<FloorSvg plan={plan} floorIdx={0} uid="t" backDoor={siteLayout(plan, cfg).backDoor} />)
     expect(svg).toContain('rx="0.25"')
-    const lcfg = { ...cfg, feats: ['laundry'] } as typeof cfg
-    const lp = candidatesOf(lcfg, 1).find((p) => p.floors[0]?.rooms.some((r) => r.type === 'laundry' && r.w * r.h >= 16 && Math.min(r.w, r.h) >= 3))
-    if (lp) expect(renderToStaticMarkup(<FloorSvg plan={lp} floorIdx={0} uid="t" />)).toContain('stroke="#5f9bbd"')
+    // v16 実測（ランドリーを足した条件・seed 1〜6 の全候補）: パイプが描ける（hasDryPipe かつ dryPipeLine が非 null）のは
+    //   30坪/2階/個室3 0/217 案（面積16以上・短辺3以上のランドリー 15 室）・35坪/2階/個室4 14/933・30坪/平屋/個室3 260/1800。
+    // 旧版は 30坪/2階/個室3 の最初の案で描けたが、新エンジンの2階建てではほとんど描けない（ランドリーが小さい・戸口で通路が塞がる）ので、平屋の条件で確かめる
+    const lcfg = { ...defined(CONDITIONS[1]).cfg, feats: ['laundry'] } as typeof cfg
+    // 面積・短辺の条件を満たしても、ドアの弧・開口・勝手口の通路を避けて 2 セル以上が取れないとパイプは描かない（dryPipeLine が null）。
+    // v16 実測は下のコメント。旧版は条件を満たす最初の案を選んでいたが、新エンジンでは最初の案が null になることがあるので、パイプが取れる案を選ぶ
+    const withPipe = (p: (typeof plans)[number]) => {
+      const rooms = p.floors[0]?.rooms ?? []
+      const doors = computeDoors(rooms)
+      const bd = siteLayout(p, lcfg).backDoor
+      return rooms.some((r) => r.type === 'laundry' && r.w * r.h >= 16 && Math.min(r.w, r.h) >= 3 && dryPipeLine(r, doors, bd))
+    }
+    const lp = candidatesOf(lcfg, 1).find(withPipe)
+    expect(lp, 'パイプが描ける案が標本にある').toBeDefined()
+    expect(renderToStaticMarkup(<FloorSvg plan={defined(lp)} floorIdx={0} uid="t" backDoor={siteLayout(defined(lp), lcfg).backDoor} />)).toContain('stroke="#5f9bbd"')
   })
 
   it('SiteSvg: 物干し場（竿の線）と勝手口が、物干し場のある案にだけ出る', () => {

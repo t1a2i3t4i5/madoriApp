@@ -1,10 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { candidatesOf, generatePlans, selectPlans } from './generate'
 import { planSignature } from './diversity'
-import { shortSideViolations, validatePlan } from './validate'
+import { shortSideViolations } from './validate'
+import { randomIndependentViolations } from './random/independent'
 import { diagnoseEmpty, fewReason } from './random/diagnose'
 import { feasibility } from './random/feasibility'
-import { BOUNDARY, CONDITIONS, SEEDS, defined, independentViolations } from './testing'
+import { BOUNDARY, CONDITIONS, SEEDS, defined } from './testing'
 import type { Plan, PlanConfig, Room, RoomType, ScoredPlan } from './types'
 
 const label = (p: Plan) => `seed${p.trial?.seed}-t${p.trial?.t}`
@@ -17,12 +18,13 @@ describe('人気条件での生成', () => {
       for (const seed of SEEDS) {
         expect(generatePlans(cfg, seed), `seed=${seed}`).toHaveLength(3)
       }
-    })
+    }, 120_000)
 
     it(`${name}: 生成プランがハード制約を満たす`, () => {
       for (const seed of SEEDS) {
         for (const p of generatePlans(cfg, seed)) {
-          expect(validatePlan(p)).toBe(true)
+          // validatePlan は旧エンジンの帯のホール規則（帯のホールは1個）を含むので、新エンジンの独立検証で見る
+          expect(randomIndependentViolations(p, cfg), `seed=${seed} ${label(p)}`).toEqual([])
           for (const fl of p.floors) {
             const sum = fl.rooms.reduce((s, r) => s + r.w * r.h, 0)
             expect(sum).toBe(p.W * p.H)
@@ -53,10 +55,10 @@ describe('人気条件での生成', () => {
         expect(plans, `seed=${seed}`).toHaveLength(3)
         for (const p of plans) {
           for (const f of p.floors) expect(shortSideViolations(f.rooms), `seed=${seed} ${label(p)}`).toEqual([])
-          expect(independentViolations(p), `seed=${seed} ${label(p)}`).toEqual([])
+          expect(randomIndependentViolations(p, cfg), `seed=${seed} ${label(p)}`).toEqual([])
         }
       }
-    })
+    }, 300_000) // v16: 30 秒の既定に収まらない（seed 20 個分の生成。実測 40〜56 秒）
   }
 
   it('30坪/2階/個室3: seed 1..30 の3案の組がすべて異なる', () => {
@@ -68,7 +70,7 @@ describe('人気条件での生成', () => {
       sets.add(keys.join('+'))
     }
     expect(sets.size).toBe(30)
-  })
+  }, 120_000)
 
   it('選抜は候補（pool）を書き換えない。同じ条件・seed の候補は同じ配列（メモ）', () => {
     const { cfg } = defined(CONDITIONS[0])
@@ -104,7 +106,7 @@ describe('人気条件での生成', () => {
       }
     }
     expect(beds).toBeGreaterThan(0)
-  })
+  }, 120_000)
 
   it('吹抜はLDK直上（x方向・y方向とも）に収まる', () => {
     const cfg: PlanConfig = { area: 32, floors: 2, rooms: 3, parking: 1, garden: 1, feats: ['void'] }
@@ -150,7 +152,7 @@ describe('0案の診断 diagnoseEmpty', () => {
       expect(feasibility(cfg).ok, name).toBe(true)
       for (const seed of SEEDS) expect(generatePlans(cfg, seed), `${name} seed=${seed}`).toHaveLength(0)
     }
-  })
+  }, 300_000)
 
   it('理由が出て、代替案は最大3件で、どれを適用しても実際に3案出る', () => {
     for (const { name, cfg } of zeros) {
