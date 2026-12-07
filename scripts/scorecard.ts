@@ -62,6 +62,7 @@ if (flags.includes('--prod')) {
     writeFileSync(cache, JSON.stringify(prod))
   }
 }
+// 注: chokkaMed・chokkaLt40 は CHOKKA_MIN フィルタ（直下率 0.4 未満の試行は候補にしない）を通った提示案の値。chokkaLt40 は低く出るのが前提で、フィルタなしの分布ではない
 const agg = (rs: Row[]) => {
   const all = (k: 'hall' | 'chokka' | 'hall1' | 'hall2') => rs.flatMap((r) => r.n === 3 ? r[k] : [])
   const ch = all('chokka')

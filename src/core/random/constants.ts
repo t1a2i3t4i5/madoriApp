@@ -78,15 +78,13 @@ export const THIN_HALL_W = 1
  * 面積 16 を超えるホールは角から納戸の大きさを切り出す。1 階分に作る納戸の上限は STORE_MAX
  */
 export const STORE_MAX = 2
-/** 収納化を行う条件: その階のホールが、階段の口 + 床面積のこの比を超える（0 なら常に試す） */
+/** 収納化を行う条件: その階のホールが、階段の口 + 床面積のこの比を超える（ホール面積が階段の口以下なら試さない。口がない階は床面積の比だけで判定） */
 export const STORE_EXCESS = 0.06
 
 /** 直下率（chokka.ts の chokkaRate）がこれ未満の 2 階建ての試行は候補にしない（生成側の絞り込み。採点・ハード制約ではない） */
 export const CHOKKA_MIN = 0.4
 
-/** 実験値の置き場（env で上書きできる。計測用。確定した値は既定値） */
-const envNum = (k: string, d: number) => (typeof process !== 'undefined' && process.env[k] !== undefined ? Number(process.env[k]) : d)
-/** 居室（HABITABLE）を板の角（南北と東西の外壁の両方に接する位置）に寄せる重み。exp(CORNER_BIAS × 角)。0 で無効（二面採光のため） */
-export const CORNER_BIAS = envNum('CORNER', 2)
+/** 居室（HABITABLE）を、外壁に 2 辺以上接する位置（place.ts の ns + ew >= 2。北南の両方・東西の両方に接する部屋も含む）に寄せる重み。exp(CORNER_BIAS × 該当)。二面採光の確保が狙い。0 で無効 */
+export const CORNER_BIAS = 2
 /** 板の余裕に応じて部屋の面積の上限を最大面積の側へ寄せる強さ（place.ts の drawSize）。0 で無効 */
-export const ADAPT_GROW = envNum('ADAPT', 2)
+export const ADAPT_GROW = 2

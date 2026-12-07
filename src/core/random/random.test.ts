@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Plan, PlanConfig, ScoredPlan } from '../types'
 import { isKaiyuCfg, isLivingStairCfg, isShoeCloakCfg } from '../types'
 import { computeDoors } from '../derive'
-import { canon, CONDITIONS, PARTIAL_CONDITIONS } from '../testing'
+import { canon, CONDITIONS, hallRatioIndependent, PARTIAL_CONDITIONS } from '../testing'
 import { ldkCoversMouth, opensToLdkOnly } from '../stair'
 import { CHOKKA_MIN, CUTOFF } from './constants'
 import { doorPairs, floorViolations, stairEndViolations } from './check'
@@ -11,7 +11,6 @@ import { randomIndependentViolations } from './independent'
 import { trialRng } from './rng'
 import { runTrial } from './trial'
 import { chokkaRate } from '../chokka'
-import { hallRatioIndependent } from '../testing'
 
 /** 人気6 = CONDITIONS の先頭3件 + PARTIAL_CONDITIONS の先頭3件（fixtureSamples.ts と同じ定義） */
 const POPULAR = [...CONDITIONS.slice(0, 3), ...PARTIAL_CONDITIONS.slice(0, 3)]
@@ -65,6 +64,21 @@ describe('試行の独立性・再現性', () => {
       for (let t = 0; t < 40; t++) runTrial(c, 3, t)
       expect(canon(runTrial(c, 3, 40))).toBe(canon(alone))
     }
+  })
+  it('2F の lower・圧縮フェーズが効く2階建てでも、試行 t を単独で回した結果は、ほかの試行を先に回した後と一致する', () => {
+    const c = CONDITIONS[0]!.cfg // 30坪/2階/個室3
+    // 2F まで成立し、圧縮・吸収が実際に動いた試行を探す（2F は 1F の壁線 lower を使って修復する）
+    let t = -1
+    for (let i = 0; i < 80 && t < 0; i++) {
+      const r = runTrial(c, 7, i)
+      if (r.plan && r.repair.absorbMoves > 0) t = i
+    }
+    expect(t, '2F まで成立して修復が動く試行が見つからない').toBeGreaterThanOrEqual(0)
+    const alone = runTrial(c, 7, t)
+    for (let i = 0; i < 40; i++) runTrial(c, 7, i)
+    const again = runTrial(c, 7, t)
+    expect(canon(again.plan)).toBe(canon(alone.plan))
+    expect(again.repair).toEqual(alone.repair)
   })
   it('打ち切り件数を変えても、先頭の試行の結果は変わらない', () => {
     for (const c of [cfg, CONDITIONS[0]!.cfg]) {
@@ -298,8 +312,20 @@ describe('品質改善（PR4）の退行防止', () => {
         const ck = chokkaRate(c.plan)
         if (ck !== null) expect(ck, `${name} t=${c.trial}`).toBeGreaterThanOrEqual(CHOKKA_MIN)
       }
-      expect(Object.keys(r.stats.fails)).toContain('chokka')
     }
+  }, 120_000)
+  it('直下率のフィルタが実際に働く: chokka で棄却される試行があり、runTrial が fail: chokka を返す', () => {
+    let total = 0
+    for (const { cfg } of TWO) total += gen(cfg, 1).stats.fails.chokka
+    expect(total).toBeGreaterThan(0)
+    // 試行単位でも確かめる（同じ条件・seed の試行を直接回す）
+    const cfg = TWO[0]!.cfg
+    let seen: ReturnType<typeof runTrial> | null = null
+    for (let t = 0; t < 400 && !seen; t++) {
+      const r = runTrial(cfg, 1, t)
+      if (r.fail === 'chokka') seen = r
+    }
+    expect(seen?.plan).toBeNull()
   }, 120_000)
   it('提示案の廊下率の中央値は、収納化・圧縮の前（PR3。人気6 で 18% 前後）より十分に低い（≤ 14%）', () => {
     const hs = POPULAR.flatMap(({ cfg }) => gen(cfg, 1).plans.map(hallRatioIndependent)).sort((a, b) => a - b)
@@ -314,5 +340,8 @@ describe('品質改善（PR4）の退行防止', () => {
       stores += c.plan.floors.flatMap((f) => f.rooms).filter((x) => x.type === 'store' && !x.of).length
     }
     expect(stores).toBeGreaterThan(0)
+    // carveFloor（付け替え・納戸化）が作る納戸と区別するため、1c（ホール片の収納化）自身の件数を見る
+    expect(r.stats.repair.hallStores).toBeGreaterThan(0)
+    expect(r.stats.repair.hallStores).toBeLessThanOrEqual(r.stats.repair.closets)
   }, 120_000)
 })

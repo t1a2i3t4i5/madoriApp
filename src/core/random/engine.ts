@@ -22,7 +22,7 @@ export interface RandomStats {
   /** 使った打ち切り */
   cutoff: Cutoff
   /** 修復の統計の合計 */
-  repair: { absorbMoves: number; closets: number; carved: number; evals: number }
+  repair: { absorbMoves: number; closets: number; hallStores: number; carved: number; evals: number }
   /** 経過時間（ms。統計用で、結果には影響しない） */
   ms: number
 }
@@ -69,7 +69,7 @@ export function generateCandidates(cfg: PlanConfig, seed: number, opts: RandomOp
   const t0 = Date.now()
   const cutoff = cutoffFor(cfg, opts.cutoff)
   const fails: Record<TrialFail, number> = { footprint: 0, place1: 0, floor1: 0, place2: 0, floor2: 0, plan: 0, chokka: 0 }
-  const repair = { absorbMoves: 0, closets: 0, carved: 0, evals: 0 }
+  const repair = { absorbMoves: 0, closets: 0, hallStores: 0, carved: 0, evals: 0 }
   const valid: Candidate[] = []
   let t = 0
   let stopReason: StopReason = 'trial-cap'
@@ -82,6 +82,7 @@ export function generateCandidates(cfg: PlanConfig, seed: number, opts: RandomOp
       const r = runTrial(cfg, seed, t, { entryShape: opts.entryShape !== false })
       repair.absorbMoves += r.repair.absorbMoves
       repair.closets += r.repair.closets
+      repair.hallStores += r.repair.hallStores
       repair.carved += r.repair.carved
       repair.evals += r.repair.evals
       if (!r.plan) {

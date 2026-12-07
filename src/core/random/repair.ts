@@ -27,13 +27,15 @@ export interface RepairStats {
   absorbMoves: number
   /** 切り出したクローゼットの数 */
   closets: number
+  /** ホール片の収納化（1c）で作ったクローゼット・納戸の数（closets の内数） */
+  hallStores: number
   /** carveFloor の結果を採った階の数 */
   carved: number
   /** 検証（floorViolations）を回した回数 */
   evals: number
 }
 
-export const newRepairStats = (): RepairStats => ({ absorbMoves: 0, closets: 0, carved: 0, evals: 0 })
+export const newRepairStats = (): RepairStats => ({ absorbMoves: 0, closets: 0, hallStores: 0, carved: 0, evals: 0 })
 
 /** 余りを吸収できない部屋（水回りは吸収しない。R-PROG-12。階段・吹抜・ホールも） */
 const NO_ABSORB: ReadonlySet<RoomType> = new Set<RoomType>(['stair', 'void', 'hall', 'bath', 'wash', 'wc', 'laundry'])
@@ -341,6 +343,7 @@ export function repairFloor(rng: Rng, solid0: readonly Room[], ctx: RepairCtx, s
         cur = nc
         if (made.type === 'store') stores++
         stat.closets++
+        stat.hallStores++
         done = true
         break
       }
