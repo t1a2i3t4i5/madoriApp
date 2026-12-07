@@ -1,0 +1,8 @@
+export * from './constants'
+export { buildProgram } from './program'
+export { runTrial, planViolations } from './trial'
+export type { TrialFail, TrialResult, TrialOptions } from './trial'
+export { generateRandom, generateCandidates, cutoffFor, scoredPlan } from './engine'
+export type { RandomResult, RandomStats, RandomOptions, Candidate, StopReason } from './engine'
+export { trialRng } from './rng'
+export { floorViolations, isHallFragment, entryShapeOk } from './check'
