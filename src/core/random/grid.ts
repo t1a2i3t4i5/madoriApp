@@ -28,6 +28,8 @@ export function onOuterWall(r: Rect, plate: FloorRect): boolean {
 /** 占有グリッド（座標は1F基準の共通座標。板の外のセルは最初から占有扱い） */
 export class Grid {
   private occ: Uint8Array
+  /** 占有の積分画像（put で無効になる。positions の複数回の呼び出しで使い回す） */
+  private integral: Int32Array | null = null
   constructor(readonly W: number, readonly H: number, plate?: FloorRect) {
     this.occ = new Uint8Array(W * H)
     if (plate) {
@@ -44,6 +46,7 @@ export class Grid {
     return true
   }
   put(x: number, y: number, w: number, h: number): void {
+    this.integral = null
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.occ[j * this.W + i] = 1
   }
   isFree(i: number, j: number): boolean {
@@ -52,13 +55,17 @@ export class Grid {
   /** w×h の矩形を置ける左上の座標すべて（行優先の決定的な順序）。占有の積分画像で1か所 O(1) */
   positions(w: number, h: number): [number, number][] {
     const { W, H } = this
-    const S = new Int32Array((W + 1) * (H + 1))
-    for (let y = 0; y < H; y++) {
-      let row = 0
-      for (let x = 0; x < W; x++) {
-        row += this.occ[y * W + x] as number
-        S[(y + 1) * (W + 1) + x + 1] = (S[y * (W + 1) + x + 1] as number) + row
+    let S = this.integral
+    if (!S) {
+      S = new Int32Array((W + 1) * (H + 1))
+      for (let y = 0; y < H; y++) {
+        let row = 0
+        for (let x = 0; x < W; x++) {
+          row += this.occ[y * W + x] as number
+          S[(y + 1) * (W + 1) + x + 1] = (S[y * (W + 1) + x + 1] as number) + row
+        }
       }
+      this.integral = S
     }
     const out: [number, number][] = []
     for (let y = 0; y + h <= H; y++) {
