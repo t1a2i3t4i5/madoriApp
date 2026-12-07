@@ -30,19 +30,20 @@ export const PARTIAL_CONDITIONS: { name: string; cfg: PlanConfig }[] = [
 export const INFEASIBLE: { name: string; cfg: PlanConfig }[] = [
   { name: '20坪/個室5', cfg: { ...base, area: 20, floors: 2, rooms: 5, feats: [] } },
   { name: '平屋+吹抜', cfg: { ...base, area: 30, floors: 1, rooms: 3, feats: ['void'] } },
-  { name: '22坪/和室+書斎+個室4', cfg: { ...base, area: 22, floors: 1, rooms: 4, feats: ['washitsu', 'study'] } },
+  { name: '20坪/平屋/個室5/和室', cfg: { ...base, area: 20, floors: 1, rooms: 5, feats: ['washitsu'] } },
 ]
 
 /** 実現可能と判定されるのに、検証を通る案が0になる条件（diagnoseEmpty の経路） */
 export const ZERO_PLAN: PlanConfig = { ...base, area: 26, floors: 2, rooms: 2, feats: ['doma'] }
 
 /**
- * 0案・3案の境界条件（件数が変わったら気づくために件数を固定する）（GEN_VERSION 6 の実測。すべて0案）。
+ * 旧エンジン（GEN_VERSION 15 まで。PR7 で削除）の0案の境界条件（旧エンジンのテストが使う。件数が変わったら気づくために件数を固定する）（GEN_VERSION 6 の実測。すべて0案）。
+ * 新エンジンでは 26坪/個室2/土間 が2〜3案、ほかの5件は3案が出る（STRESS）。
  * 「0案: 階段」の3件（36坪/吹抜+個室4+WIC、36坪/吹抜+WIC+書斎、38坪/全部のせ）は、階段を上下で同じ 4×5/4×6 にする制約（GEN_VERSION 6）で
  * 0案になる条件。v5 では 1F の階段が 4×4（どの階段形式も成立しない寸法）か、上下で高さが食い違う案だけを出していた（golden-fixture.test.ts の移行検証で確かめる）。
  * 30坪/平屋/個室5 は短辺（GEN_VERSION 4）で0案。CONDITIONS には、これらの代わりに v6 でも3案が出る 40坪の同種の条件を置いた
  */
-export const BOUNDARY: { name: string; cfg: PlanConfig; /** generatePlans が全 SEEDS で返す件数（0案なら候補プールも空） */ expected: number }[] = [
+export const BOUNDARY_LEGACY: { name: string; cfg: PlanConfig; /** generatePlans が全 SEEDS で返す件数（0案なら候補プールも空） */ expected: number }[] = [
   { name: '境界: 36坪/2階/吹抜+個室4+WIC+書斎（0案）', cfg: { ...base, area: 36, floors: 2, rooms: 4, feats: ['void', 'wic', 'study', 'kitchenFace'] }, expected: 0 },
   { name: '境界: 36坪/2階/吹抜+個室4+WIC（0案: 階段）', cfg: { ...base, area: 36, floors: 2, rooms: 4, feats: ['void', 'wic', 'kitchenFace'] }, expected: 0 },
   { name: '境界: 36坪/2階/吹抜+WIC+書斎（0案: 階段）', cfg: { ...base, area: 36, floors: 2, rooms: 3, feats: ['void', 'wic', 'study', 'kitchenFace'] }, expected: 0 },
@@ -50,6 +51,23 @@ export const BOUNDARY: { name: string; cfg: PlanConfig; /** generatePlans が全
   { name: '境界: 26坪/2階/個室2/土間（0案）', cfg: ZERO_PLAN, expected: 0 },
   { name: '境界: 30坪/平屋/個室5（0案: 短辺）', cfg: { ...base, area: 30, floors: 1, rooms: 5, feats: [] }, expected: 0 },
 ]
+
+/**
+ * 新エンジンの0案の境界条件（GEN_VERSION 16 の実測: 実現可能性は通るが、全 SEEDS（6 個）で0案。診断（面積の理由と、固定 seed で3案を確かめた代替案）の対象）。
+ * 旧エンジンの境界条件（BOUNDARY_LEGACY）のうち新エンジンでも0案になるものはなく、5件は3案、26坪/個室2/土間 は seed により 2〜3 案になった。
+ * 面積に余白がない条件（最小面積の合計が床面積の 8〜9 割）と、こだわりが多い2階建て 30坪。
+ */
+export const BOUNDARY: { name: string; cfg: PlanConfig; /** generatePlans が全 SEEDS で返す件数（0案） */ expected: number }[] = [
+  { name: '境界: 23坪/2階/個室3（0案）', cfg: { ...base, area: 23, floors: 2, rooms: 3, feats: [] }, expected: 0 },
+  { name: '境界: 26坪/2階/個室5（0案）', cfg: { ...base, area: 26, floors: 2, rooms: 5, feats: [] }, expected: 0 },
+  { name: '境界: 20坪/平屋/個室5（0案）', cfg: { ...base, area: 20, floors: 1, rooms: 5, feats: [] }, expected: 0 },
+  { name: '境界: 23坪/平屋/個室5/和室+ランドリー+パントリー+WIC（0案）', cfg: { ...base, area: 23, floors: 1, rooms: 5, feats: ['washitsu', 'laundry', 'pantry', 'wic'] }, expected: 0 },
+  { name: '境界: 30坪/2階/個室3/和室+ランドリー+パントリー+WIC（0案）', cfg: { ...base, area: 30, floors: 2, rooms: 3, feats: ['washitsu', 'laundry', 'pantry', 'wic'] }, expected: 0 },
+  { name: '境界: 30坪/2階/個室5/吹抜+書斎（0案）', cfg: { ...base, area: 30, floors: 2, rooms: 5, feats: ['void', 'study'] }, expected: 0 },
+]
+
+/** golden-fixture に入れている負荷条件（旧エンジンの境界条件 BOUNDARY_LEGACY の条件。新エンジンでは3案が出る（26坪/個室2/土間 だけ 2〜3案）。fixture の名前は旧 BOUNDARY の名前から「（0案…）」を外したもの） */
+export const STRESS: { name: string; cfg: PlanConfig }[] = BOUNDARY_LEGACY.map((b) => ({ name: b.name.replace(/（0案[^）]*）/, '').replace('境界:', '負荷:'), cfg: b.cfg }))
 
 /** 末尾の 2**40+5 は 2^32 以上の seed（seed32 の上位ビット経路を通す）。golden.test.ts は先頭2件だけ使う */
 export const SEEDS = [1, 2, 3, 20261121, 99999, 2 ** 40 + 5]
@@ -429,15 +447,14 @@ export function doorPartnerViolations(plan: Plan, doorsOf: (rooms: Room[]) => { 
   return out
 }
 
-/** SC（種別 store・表示名 SC）の扉の独立検証: どの案の SC も、扉はちょうど1つで、相手は玄関か土間（R-DOOR-17） */
+/** SC（種別 store・表示名 SC）の扉の独立検証: どの案の SC も、扉が1つ以上あり、相手はすべて辺を共有する玄関か土間（R-DOOR-17。玄関と土間の両方に付くのは可。新エンジンで両方に付く案がある） */
 export function scDoorViolations(plan: Plan, doorsOf: (rooms: Room[]) => { a: Room; b: Room }[]): string[] {
   const out: string[] = []
   for (const fl of plan.floors) {
     const doors = doorsOf(fl.rooms)
     for (const sc of fl.rooms.filter((r) => r.type === 'store' && r.name === 'SC')) {
       const others = doors.filter((d) => d.a === sc || d.b === sc).map((d) => (d.a === sc ? d.b : d.a))
-      const [only] = others
-      if (others.length !== 1 || !only || (only.type !== 'entry' && only.type !== 'doma') || !sharesEdge(sc, only)) {
+      if (others.length === 0 || others.some((o) => (o.type !== 'entry' && o.type !== 'doma') || !sharesEdge(sc, o))) {
         out.push(`${fl.label} SC の扉の相手が [${others.map((r) => r.name).join(',')}]`)
       }
     }
@@ -847,3 +864,6 @@ export function houseworkLoopIndependent(plan: Plan, doorsOf: (rooms: Room[]) =>
     ofType(['wash', 'laundry']).some((w) =>
       connected(k, w, -1, true) && nodes.every((x) => x === k || x === w || connected(k, w, x, false))))
 }
+
+/** 新エンジンの案の表示用の目印（失敗メッセージ用。条件を持たない場所で key の代わりに使う） */
+export const trialLabel = (p: Plan): string => (p.trial ? `seed${p.trial.seed}-t${p.trial.t}` : '?')

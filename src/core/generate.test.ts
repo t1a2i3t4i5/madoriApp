@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { candidatePool, dedupeBySig, generatePlans, generatePlansUncached, poolSizeWithoutStairUnify, selectPlans } from './generate'
+import { candidatePool, dedupeBySig, generatePlansLegacy as generatePlans, generatePlansUncached, poolSizeWithoutStairUnify, selectPlans } from './generate'
 import { planSignature } from './diversity'
 import { planKey } from './enumerate'
 import { shortSideViolations, validatePlan } from './validate'
-import { diagnoseEmpty, fewReason, feasibility } from './program'
-import { BOUNDARY, CONDITIONS, SEEDS, ZERO_PLAN, defined, independentViolations } from './testing'
+import { diagnoseEmptyLegacy as diagnoseEmpty, fewReasonLegacy as fewReason, feasibilityLegacy as feasibility } from './program'
+import { BOUNDARY_LEGACY as BOUNDARY, CONDITIONS, SEEDS, ZERO_PLAN, defined, independentViolations } from './testing'
 import type { Plan, PlanConfig, Room, RoomType, ScoredPlan } from './types'
 
 const POPULAR = CONDITIONS.slice(0, 3).map(({ name, cfg }): [string, PlanConfig] => [name, cfg])

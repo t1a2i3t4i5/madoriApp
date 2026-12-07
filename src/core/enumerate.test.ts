@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { candidatePool, generatePlans } from './generate'
+import { candidatePool, generatePlansLegacy as generatePlans } from './generate'
 import {
   GALLERY_LIMIT, enumeratePlans, galleryPlans, isPlanKey, parsePlanKey, planFromKey, planKey,
 } from './enumerate'
 import { footprintList } from './slicing'
 import { CANONICAL, type PlanConfig } from './types'
-import { BOUNDARY, CONDITIONS, SEEDS, defined, independentViolations } from './testing'
+import { BOUNDARY_LEGACY as BOUNDARY, CONDITIONS, SEEDS, defined, independentViolations } from './testing'
 
 const ALL: { name: string; cfg: PlanConfig; expected?: number }[] = [...CONDITIONS, ...BOUNDARY]
 

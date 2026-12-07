@@ -3,10 +3,10 @@ import type { ArchId, FloorRect, PlanConfig, PlanKey, Plan, ScoredPlan, Variant 
 import { buildPlan } from './archetypes'
 import { footprintList, footprintPairs } from './slicing'
 import { validatePlan } from './validate'
-import { FOOTPRINT_LIMIT, candidatePool, scored } from './generate'
+import { FOOTPRINT_LIMIT, candidatePool, generateWithStats, scored } from './generate'
 import { planDistance } from './diversity'
 import { parseRandomKey, randomCfgToken, randomKey } from './random/key'
-import { generateCandidates, scoredPlan } from './random/engine'
+import { scoredPlan } from './random/engine'
 import { runTrial } from './random/trial'
 
 /** 変種の key 部分: stairEnd + rev4桁(0/1) + shift(m=-1 / 0 / 1 / 2)。2階建て（v6）は続けて "-h" + 北帯の高さ */
@@ -89,11 +89,11 @@ export function galleryPlans(cfg: PlanConfig, limit = GALLERY_LIMIT): ScoredPlan
 }
 
 /**
- * 新エンジンのギャラリー（R-COMPAT の PR5。本番 UI への接続は切り替え PR）: 1回の生成（cfg + seed）の候補から、galleryPlans と同じ多様性優先の貪欲選択で上位 limit 件。
+ * 本番のギャラリー（GEN_VERSION 16 から。新エンジン）: 1回の生成（cfg + seed）の候補から、galleryPlans と同じ多様性優先の貪欲選択で上位 limit 件。
  * 各案は Plan.trial を持つので、keyOfPlan で key になる
  */
 export function randomGalleryPlans(cfg: PlanConfig, seed: number, limit = GALLERY_LIMIT): ScoredPlan[] {
-  return diversePick(generateCandidates(cfg, seed).candidates.map((c) => c.plan), limit)
+  return diversePick(generateWithStats(cfg, seed)?.candidates.map((c) => c.plan) ?? [], limit)
 }
 
 function diversePick(pool: readonly ScoredPlan[], limit: number): ScoredPlan[] {

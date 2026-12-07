@@ -5,11 +5,11 @@ import type { Diagnosis } from '../core/program'
 export type GenerationRequest =
   | { id: number; type: 'generate'; cfg: PlanConfig; seed: number }
   | { id: number; type: 'diagnose'; cfg: PlanConfig }
-  | { id: number; type: 'gallery'; cfg: PlanConfig }
+  | { id: number; type: 'gallery'; cfg: PlanConfig; seed: number }
 
 export interface GenerateResult {
   plans: ScoredPlan[]
-  /** 候補プールの件数（seed と無関係） */
+  /** その条件・seed の有効な候補の件数（新エンジンの重複除去の後。seed ごとに変わる。実現可能でない条件は 0） */
   poolCount: number
 }
 

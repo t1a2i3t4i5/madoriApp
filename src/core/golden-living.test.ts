@@ -2,18 +2,19 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { GEN_VERSION, candidatePool, generatePlans } from './generate'
+import { GEN_VERSION, candidatesOf, generatePlans } from './generate'
 import { feasibility } from './program'
 import { planName, planTags } from './describe'
 import { explainPlan } from './explain'
-import { planFromKey, planKey } from './enumerate'
-import { validatePlan } from './validate'
+import { keyOfPlan, planFromKey } from './enumerate'
+import { planViolations } from './random/trial'
 import { computeDoors } from './derive'
 import { derivedDigest, type DerivedDigest } from './derivedDigest'
 import { loadGrid } from './fixtureSamples'
+import { randomIndependentViolations } from './random/independent'
 import {
   CONDITIONS, PARTIAL_CONDITIONS, SEEDS, canon, chokkaRate, defined, guardViolationsIndependent, hallRatioIndependent,
-  doorPartnerViolations, independentViolations, livingStairViolations, quantile, scDoorViolations, stairDoorViolations,
+  doorPartnerViolations, livingStairViolations, quantile, scDoorViolations, stairDoorViolations,
 } from './testing'
 import { isPartial, type PlanConfig, type ScoredPlan } from './types'
 
@@ -80,18 +81,18 @@ function build(): Fixture {
       const gen = generatePlans(copy(cfg), seed)
       if (i < POPULAR) popularPlans.push(...gen)
       derived.cases.push(gen.map((p) => derivedDigest(cfg, p)))
-      cases.push({ name, seed, plans: gen.map((p) => ({ key: planKey(p), score: p.score.total, name: planName(cfg, p), tags: planTags(cfg, p), explain: explainPlan(cfg, p), floors: rooms(p) })) })
+      cases.push({ name, seed, plans: gen.map((p) => ({ key: keyOfPlan(p, cfg), score: p.score.total, name: planName(cfg, p), tags: planTags(cfg, p), explain: explainPlan(cfg, p), floors: rooms(p) })) })
     }
   }
   const pools = ALL.map(({ name, cfg }) => {
-    const pool = candidatePool(copy(cfg))
-    return { name, count: pool.length, top: pool.slice(0, 10).map(planKey), sha256: createHash('sha256').update(canon(pool)).digest('hex') }
+    const pool = candidatesOf(copy(cfg), 1)
+    return { name, count: pool.length, top: pool.slice(0, 10).map((p) => keyOfPlan(p, cfg)), sha256: createHash('sha256').update(canon(pool)).digest('hex') }
   })
   const grid: Fixture['grid'] = {}
   for (const cfg of gridCfgs()) {
     const plans = generatePlans(cfg, 1)
     gridPlans.push({ cfg, plans })
-    grid[JSON.stringify(cfg)] = plans.map(planKey)
+    grid[JSON.stringify(cfg)] = plans.map((p) => keyOfPlan(p, cfg))
     derived.grid[JSON.stringify(cfg)] = plans.map((p) => derivedDigest(cfg, p))
   }
   return { genVersion: GEN_VERSION, cases, pools, grid, derived }
@@ -110,7 +111,7 @@ describe(`gen-v${GEN_VERSION}-living スナップショット`, () => {
         }
       }
       writeFileSync(FIXTURE, JSON.stringify(next, null, 1) + '\n')
-    }, 300_000)
+    }, 3_600_000)
     return
   }
 
@@ -119,7 +120,7 @@ describe(`gen-v${GEN_VERSION}-living スナップショット`, () => {
   beforeAll(() => {
     fixture = JSON.parse(readFileSync(FIXTURE, 'utf8')) as Fixture
     now = build()
-  }, 300_000)
+  }, 3_600_000)
 
   it('fixture.genVersion が現在の GEN_VERSION と一致する', () => {
     expect(fixture.genVersion).toBe(GEN_VERSION)
@@ -136,21 +137,21 @@ describe(`gen-v${GEN_VERSION}-living スナップショット`, () => {
     expect(now.derived).toEqual(fixture.derived)
   })
 
-  it('3案がそろう条件: 人気6の2階建て 5/5・総二階 31 以上・部分二階 44 以上（GEN_VERSION 11 の実測。通常の生成の 31・44 と同じ）', () => {
+  it('3案がそろう条件: 人気6の2階建て 5/5・総二階 42 以上・部分二階 51 以上（GEN_VERSION 16 の実測 42・51。v15 は 31・44）', () => {
     for (let i = 0; i < POPULAR * SEEDS.length; i++) expect(fixture.cases[i]?.plans, `${fixture.cases[i]?.name}`).toHaveLength(3)
     const three = (partial: boolean) => gridPlans.filter((g) => isPartial(g.cfg) === partial && g.plans.length === 3).length
-    expect(three(false)).toBeGreaterThanOrEqual(31)
-    expect(three(true)).toBeGreaterThanOrEqual(44)
+    expect(three(false)).toBeGreaterThanOrEqual(42)
+    expect(three(true)).toBeGreaterThanOrEqual(51)
   })
 
   it('提示案はすべてリビング階段の形で、ハード制約と独立検証を満たし、planKey から組み直せる', () => {
     const all = [...popularPlans.map((p, i) => ({ cfg: defined(ALL[Math.floor(i / (SEEDS.length * 3))]).cfg, p })), ...gridPlans.flatMap((g) => g.plans.map((p) => ({ cfg: g.cfg, p })))]
     expect(all.length).toBeGreaterThan(300)
     for (const { cfg, p } of all) {
-      const k = `${JSON.stringify(cfg)} ${planKey(p)}`
-      expect(validatePlan(p), k).toBe(true)
+      const k = `${JSON.stringify(cfg)} ${keyOfPlan(p, cfg)}`
+      expect(planViolations(p, cfg), k).toEqual([])
       expect(livingStairViolations(p), k).toEqual([])
-      expect(independentViolations(p), k).toEqual([])
+      expect(randomIndependentViolations(p, cfg), k).toEqual([])
       expect(guardViolationsIndependent(p, computeDoors), k).toEqual([])
       expect(stairDoorViolations(p, computeDoors), k).toEqual([])
       expect(doorPartnerViolations(p, computeDoors), k).toEqual([])
@@ -158,18 +159,17 @@ describe(`gen-v${GEN_VERSION}-living スナップショット`, () => {
       expect(scDoorViolations(p, computeDoors), k).toEqual([])
       expect(p.floors[1]?.rooms.some((r) => r.name === 'SC'), k).toBe(false)
     }
-    // 扉の検査が空振りしないよう、SC のある案が標本にあることを確かめる
-    expect(all.some(({ p }) => p.floors[0]?.rooms.some((r) => r.name === 'SC'))).toBe(true)
+    // 新エンジンのリビング階段は SC を足さない（SC はこだわり shoeCloak のときだけ。golden-shoes が検査）ので、SC のある案の存在は要求しない
   })
 
-  it('planFromKey で fixture の提示案を組み直せる（SC の印 -s を含む）', () => {
+  it('planFromKey で fixture の提示案を組み直せる（条件が違えば組まない）', () => {
     const sample = loadGrid(`gen-v${GEN_VERSION}-living.json`, (j) => j.grid)
-    expect(sample.plans.map(planKey)).toEqual(Object.values(fixture.grid).flat())
-    expect(Object.values(fixture.grid).flat().some((k) => k.endsWith('-s'))).toBe(true)
-    // SC の key は、リビング階段を選んでいない条件では組まない
-    const [id, keys] = defined(Object.entries(fixture.grid).find(([, ks]) => ks.some((k) => k.endsWith('-s'))))
+    const cfgs = Object.keys(fixture.grid).map((id) => JSON.parse(id) as PlanConfig)
+    expect(sample.groups.flatMap((g, i) => g.map((p) => keyOfPlan(p, defined(cfgs[i]))))).toEqual(Object.values(fixture.grid).flat())
+    // 条件が違う（リビング階段を選んでいない）cfg では、その key を組まない
+    const [id, keys] = defined(Object.entries(fixture.grid).find(([, ks]) => ks.length > 0))
     const cfg = JSON.parse(id) as PlanConfig
-    expect(planFromKey({ ...cfg, feats: cfg.feats.filter((f) => f !== 'livingStair') }, defined(keys.find((k) => k.endsWith('-s'))))).toBeNull()
+    expect(planFromKey({ ...cfg, feats: cfg.feats.filter((f) => f !== 'livingStair') }, defined(keys[0]))).toBeNull()
   })
 
   // 目標値ではなく退行の記録。しきい値は GEN_VERSION 11 の実測に余裕を持たせた値（廊下率の上限は GEN_VERSION 14 の実測 8.8〜9.4% に合わせて 8.5 → 9.5）
@@ -185,9 +185,10 @@ describe(`gen-v${GEN_VERSION}-living スナップショット`, () => {
     }))
     console.log(JSON.stringify(rows))
     const [pop, full, part] = rows.map((r) => defined(r))
-    expect(defined(pop).chokka).toBeGreaterThanOrEqual(44)
-    expect(defined(full).chokka).toBeGreaterThanOrEqual(48)
-    expect(defined(part).chokka).toBeGreaterThanOrEqual(52)
-    for (const r of rows) expect(r.hall, r.name).toBeLessThanOrEqual(9.5)
+    // GEN_VERSION 16 の実測: 直下率の中央値 人気 44.4%・総二階 45.1%・部分二階 44.4%（v15 は 49.4・52.5・55.7）、廊下率 10.8%・9.0%・9.5%（v15 は 8.8〜9.4）
+    expect(defined(pop).chokka).toBeGreaterThanOrEqual(42)
+    expect(defined(full).chokka).toBeGreaterThanOrEqual(43)
+    expect(defined(part).chokka).toBeGreaterThanOrEqual(42)
+    for (const r of rows) expect(r.hall, r.name).toBeLessThanOrEqual(11.5)
   })
 })

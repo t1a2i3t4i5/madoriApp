@@ -3,6 +3,7 @@ import type { Alt, PlanConfig, ScoredPlan } from './core/types'
 import { GALLERY_LIMIT, keyOfPlan, planFromKey } from './core/enumerate'
 import { mulberry32 } from './core/rng'
 import { feasibility, type Diagnosis } from './core/program'
+import { DIAG_SEED, zeroReason } from './core/random'
 import { ConditionForm } from './components/ConditionForm'
 import { FavoritesShelf } from './components/FavoritesShelf'
 import { Gallery } from './components/Gallery'
@@ -13,7 +14,6 @@ import { PlanCard } from './components/PlanCard'
 import { PlanDialog } from './components/PlanDialog'
 import { encodeHash, parseHash, toConfig, type AppState } from './lib/hash'
 import { addFavorite, isFavorited, isOldVersion, loadFavorites, removeFavorite, saveFavorites, FAVORITES_STORAGE_KEY, MAX_FAVORITES, type Favorite, type KeyValueStorage } from './lib/favorites'
-import { nextDistinctSeedAsync } from './lib/seedNav'
 import { randomConfigAsync } from './lib/randomCondition'
 import { SUPERSEDED, diagnoseEmptyAsync, galleryPlansAsync, generatePlansAsync } from './lib/generationClient'
 
@@ -48,11 +48,11 @@ interface Generated {
 const NO_PLANS: ScoredPlan[] = []
 
 /** 生成の応答待ちの表示（図面カードの代わり） */
-function GeneratingPanel({ text = '間取りを作っています…' }: { text?: string }) {
+function GeneratingPanel({ text = '間取りを作っています…', sub = '条件によって数秒かかることがあります' }: { text?: string; sub?: string }) {
   return (
     <div role="status" aria-live="polite" className="rounded-2xl bg-surface p-8 text-center shadow-panel">
       <p className="text-[15px] font-bold">{text}</p>
-      <p className="mt-1 text-[12px] text-ink2">条件によって数秒かかることがあります</p>
+      <p className="mt-1 text-[12px] text-ink2">{sub}</p>
     </div>
   )
 }
@@ -69,7 +69,6 @@ export default function App() {
     return plan ? { plan, floor: 0 } : null
   })
   const [seedHistory, setSeedHistory] = useState<number[]>([])
-  const [exhausted, setExhausted] = useState(false)
   const [showGallery, setShowGallery] = useState(false)
   const [favorites, setFavorites] = useState<Favorite[]>(() => {
     const st = getStorage()
@@ -94,7 +93,7 @@ export default function App() {
   // 生成は Web Worker で行う。結果は届くまで null（初回表示）。条件か seed が変わるたびに最新の要求だけを採用する
   const [generated, setGenerated] = useState<Generated | null>(null)
   const [diagnosed, setDiagnosed] = useState<{ cfg: PlanConfig; value: Diagnosis } | null>(null)
-  const [galleryState, setGalleryState] = useState<{ cfg: PlanConfig; plans: ScoredPlan[] } | null>(null)
+  const [galleryState, setGalleryState] = useState<{ cfg: PlanConfig; seed: number; plans: ScoredPlan[] } | null>(null)
   const [genError, setGenError] = useState<string | null>(null)
   /** 「別の3案」「おまかせ」の逐次処理中 */
   const [busy, setBusy] = useState(false)
@@ -142,13 +141,13 @@ export default function App() {
   useEffect(() => {
     if (!feas.ok || !showGallery) return
     let live = true
-    galleryPlansAsync(cfg).then(
-      (list) => { if (live) setGalleryState({ cfg, plans: list }) },
+    galleryPlansAsync(cfg, state.seed).then(
+      (list) => { if (live) setGalleryState({ cfg, seed: state.seed, plans: list }) },
       (e: Error) => { if (live && e.message !== SUPERSEDED) setGenError(e.message) },
     )
     return () => { live = false }
-  }, [feas, cfg, showGallery])
-  const galleryList = galleryState && galleryState.cfg === cfg ? galleryState.plans : null
+  }, [feas, cfg, state.seed, showGallery])
+  const galleryList = galleryState && galleryState.cfg === cfg && galleryState.seed === state.seed ? galleryState.plans : null
   const galleryCount = Math.min(GALLERY_LIMIT, poolCount)
 
   // 別タブでお気に入りが変わったら読み直す（storage イベントは他タブの変更だけで発火する）
@@ -207,7 +206,6 @@ export default function App() {
     setSearching(false)
     setDetail(null)
     setStaleVersion(false)
-    setExhausted(false)
   }
   /** 条件の変更。別条件では seed の履歴も意味を持たないので捨てる */
   const patch = (p: Partial<AppState>) => {
@@ -216,30 +214,16 @@ export default function App() {
     setSeedHistory([])
     setShowGallery(false)
   }
-  const applyAlt = (a: Alt) => patch({ ...a.patch, seed: state.seed + 1 })
+  // 代替案は固定の seed で3案が出ると確かめたもの（R-INFEAS-15）なので、その seed で開く
+  const applyAlt = (a: Alt) => patch({ ...a.patch, seed: DIAG_SEED })
 
-  /** 別の3案: 3案の組が変わる seed まで進める。変わらなければ「ここまで」と伝える。Worker に1 seed ずつ順に頼む */
-  const next = async () => {
-    if (!feas.ok) { patch({ seed: state.seed + 1 }); return }
+  /** 別の3案: seed に 1 を足して作り直す（R-GEN-22。組が変わるまで複数の seed を試すことはしない） */
+  const next = () => {
     if (busy) return
-    const op = ++opRef.current
-    const fromSeed = state.seed
-    const sigsOf = async (s: number) => (await generatePlansAsync(cfg, s)).plans.map((p) => p.sig)
-    setBusy(true)
-    try {
-      // 現在の組は表示中の plans から再利用する（found なら組が変わることは確定している）
-      const r = await nextDistinctSeedAsync(fromSeed, sigsOf, plans.map((p) => p.sig), () => op !== opRef.current)
-      if (r === null || op !== opRef.current) return // 条件変更などで古くなった
-      setState((s) => ({ ...s, seed: r.seed }))
-      setDetail(null)
-      setStaleVersion(false)
-      setExhausted(!r.found)
-      if (r.found) setSeedHistory((h) => [...h, fromSeed].slice(-HISTORY_LIMIT))
-    } catch (e) {
-      if (op === opRef.current) setGenError(e instanceof Error ? e.message : String(e))
-    } finally {
-      if (op === opRef.current) setBusy(false)
-    }
+    if (feas.ok) setSeedHistory((h) => [...h, state.seed].slice(-HISTORY_LIMIT))
+    setState((s) => ({ ...s, seed: s.seed + 1 }))
+    setDetail(null)
+    setStaleVersion(false)
   }
   const prev = () => {
     const last = seedHistory[seedHistory.length - 1]
@@ -251,7 +235,7 @@ export default function App() {
   const random = async () => {
     if (busy) return
     const op = ++opRef.current
-    const seed = state.seed + 1 // patch 後に実際に使う seed で3案が出る条件を選ぶ
+    const seed = DIAG_SEED // 固定の seed で3案が出る条件を選び、その seed で開く（R-GEN-22）
     setBusy(true)
     setSearching(true)
     try {
@@ -302,7 +286,8 @@ export default function App() {
     body = busy ? (
       <GeneratingPanel text={searching ? 'おまかせ条件を探しています…' : '別の3案を探しています…'} />
     ) : diagnosing ? (
-      <GeneratingPanel text="検証を通る案が作れませんでした。調整案を確かめています…" />
+      // 段階表示（R-INFEAS-16）: 面積の計算の理由を先に出し、代替案の確認（再生成）は Worker で続ける
+      <GeneratingPanel text="検証を通る案が作れませんでした。調整案を確かめています…" sub={zeroReason(cfg)} />
     ) : loading ? (
       <GeneratingPanel />
     ) : (
@@ -324,7 +309,7 @@ export default function App() {
           <h2 className="text-[20px] font-bold">間取り {plans.length}案{loading && <span role="status" className="ml-2 text-[13px] font-normal text-ink2">生成中…</span>}</h2>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={prev} disabled={seedHistory.length === 0 || busy} className={`min-h-[40px] px-4 py-2 text-[13px] ${BTN_SECONDARY}`}>← 前の3案</button>
-            <button type="button" onClick={() => void next()} disabled={loading} className={`min-h-[40px] px-4 py-2 text-[13px] ${BTN_PRIMARY} disabled:cursor-not-allowed disabled:opacity-40`}>{busy ? '生成中…' : '別の3案を作る'}</button>
+            <button type="button" onClick={() => next()} disabled={loading} className={`min-h-[40px] px-4 py-2 text-[13px] ${BTN_PRIMARY} disabled:cursor-not-allowed disabled:opacity-40`}>{busy ? '生成中…' : '別の3案を作る'}</button>
           </div>
         </div>
         {plans.length < 3 && diagnosing && !loading && (
@@ -341,13 +326,6 @@ export default function App() {
               </div>
             )}
           </div>
-        )}
-        {exhausted && (
-          <p role="status" className={`no-print mb-3.5 ${NOTE}`}>
-            この条件で出せる案はここまでです。
-            <button type="button" onClick={() => { setShowGallery(true); setTimeout(() => document.getElementById('gallery')?.scrollIntoView(), 0) }} className="ml-1 cursor-pointer border-0 bg-transparent p-0 font-bold text-accent underline underline-offset-2">全候補（上位{galleryCount}案／全{poolCount}案）を見る</button>
-            か、条件を少し変えてみてください。
-          </p>
         )}
         <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity' : undefined}>
         <PlanCarousel key={plans.map((p) => p.sig).join("|")}>
@@ -414,7 +392,7 @@ export default function App() {
             <div className="hidden items-center justify-between px-4 pt-3 max-[860px]:flex">
               <span aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-line" />
             </div>
-            <ConditionForm state={state} onChange={patch} busy={loading || busy} searching={searching} onGenerate={() => { void next(); closeSheet() }} onRandom={() => { void random(); closeSheet() }} />
+            <ConditionForm state={state} onChange={patch} busy={loading || busy} searching={searching} onGenerate={() => { next(); closeSheet() }} onRandom={() => { void random(); closeSheet() }} />
             <div className="hidden px-4 pb-4 max-[860px]:block">
               <button type="button" onClick={closeSheet} className={`min-h-11 w-full text-[14px] ${BTN_SECONDARY}`}>閉じる</button>
             </div>
