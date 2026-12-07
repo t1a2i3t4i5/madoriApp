@@ -4,12 +4,14 @@ import { isKaiyuCfg, isLivingStairCfg, isShoeCloakCfg } from '../types'
 import { computeDoors } from '../derive'
 import { canon, CONDITIONS, PARTIAL_CONDITIONS } from '../testing'
 import { ldkCoversMouth, opensToLdkOnly } from '../stair'
-import { CUTOFF } from './constants'
+import { CHOKKA_MIN, CUTOFF } from './constants'
 import { doorPairs, floorViolations, stairEndViolations } from './check'
 import { generateCandidates, generateRandom, type RandomResult } from './engine'
 import { randomIndependentViolations } from './independent'
 import { trialRng } from './rng'
 import { runTrial } from './trial'
+import { chokkaRate } from '../chokka'
+import { hallRatioIndependent } from '../testing'
 
 /** 人気6 = CONDITIONS の先頭3件 + PARTIAL_CONDITIONS の先頭3件（fixtureSamples.ts と同じ定義） */
 const POPULAR = [...CONDITIONS.slice(0, 3), ...PARTIAL_CONDITIONS.slice(0, 3)]
@@ -285,4 +287,32 @@ describe('検証の軽量版 doorPairs は computeDoors と同じ結果になる
     }
     expect(checked).toBeGreaterThan(40)
   })
+})
+
+describe('品質改善（PR4）の退行防止', () => {
+  const TWO = POPULAR.filter((x) => x.cfg.floors === 2)
+  it('2階建て・部分二階の候補はすべて直下率が下限（CHOKKA_MIN）以上。下回る試行は chokka として数える', () => {
+    for (const { name, cfg } of TWO) {
+      const r = gen(cfg, 1)
+      for (const c of r.candidates) {
+        const ck = chokkaRate(c.plan)
+        if (ck !== null) expect(ck, `${name} t=${c.trial}`).toBeGreaterThanOrEqual(CHOKKA_MIN)
+      }
+      expect(Object.keys(r.stats.fails)).toContain('chokka')
+    }
+  }, 120_000)
+  it('提示案の廊下率の中央値は、収納化・圧縮の前（PR3。人気6 で 18% 前後）より十分に低い（≤ 14%）', () => {
+    const hs = POPULAR.flatMap(({ cfg }) => gen(cfg, 1).plans.map(hallRatioIndependent)).sort((a, b) => a - b)
+    expect(hs[Math.floor(hs.length / 2)] as number).toBeLessThanOrEqual(0.14)
+  }, 120_000)
+  it('余りのホールの収納化で、持ち主のない納戸・個室のクローゼットが作られても独立検証は通る（候補全体）', () => {
+    const cfg = TWO[0]!.cfg
+    const r = gen(cfg, 2)
+    let stores = 0
+    for (const c of r.candidates) {
+      expect(randomIndependentViolations(c.plan, cfg)).toEqual([])
+      stores += c.plan.floors.flatMap((f) => f.rooms).filter((x) => x.type === 'store' && !x.of).length
+    }
+    expect(stores).toBeGreaterThan(0)
+  }, 120_000)
 })

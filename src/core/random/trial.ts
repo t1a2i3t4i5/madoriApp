@@ -3,18 +3,20 @@ import { isKaiyuCfg, isLivingStairCfg, isPartial, isShoeCloakCfg } from '../type
 import { hasHouseworkLoopIn } from '../loop'
 import { ldkCoversMouth, opensToLdkOnly } from '../stair'
 import { isShoeCloak } from '../rooms'
-import { STAIR_HS, STAIR_W } from './constants'
+import { chokkaRate } from '../chokka'
+import { CHOKKA_MIN, SC_LONG, SC_SHORT, STAIR_HS, STAIR_W, VOID_D, VOID_W } from './constants'
+import { ROOM } from '../rooms'
 import { floorViolations, stairEndViolations } from './check'
 import { drawFootprint } from './footprint'
 import { mk } from './grid'
 import { placeFloor, stairRect } from './place'
-import { buildProgram } from './program'
+import { buildProgram, type Item } from './program'
 import { newRepairStats, repairFloor, type RepairStats } from './repair'
 import { pick, rint } from './rng'
 import { trialRng } from './rng'
 
 /** 試行が候補にならなかった理由 */
-export type TrialFail = 'footprint' | 'place1' | 'floor1' | 'place2' | 'floor2' | 'plan'
+export type TrialFail = 'footprint' | 'place1' | 'floor1' | 'place2' | 'floor2' | 'plan' | 'chokka'
 
 export interface TrialResult {
   plan: Plan | null
@@ -28,6 +30,16 @@ export interface TrialResult {
 export interface TrialOptions {
   /** 玄関の形（R-SPACE-59）を守る。既定 true。false は「守らない場合」との比較用 */
   entryShape?: boolean
+}
+
+/**
+ * 事前検査（速度のため。結果は変えない）: その階に置く部屋の最小面積の合計 + 階段 + 口の前が板の面積を超えるなら、配置は必ず失敗する
+ * （drawSize は最小面積以上しか引かず、部屋は重ならない）。吹抜は最小 VOID_W[0] × VOID_D[0]、SC は SC_SHORT[0] × SC_LONG[0]
+ */
+function minAreaSum(items: readonly Item[]): number {
+  let n = 0
+  for (const it of items) n += it.kind === 'void' ? VOID_W[0] * VOID_D[0] : it.kind === 'sc' ? SC_SHORT[0] * SC_LONG[0] : ROOM[it.type].minArea
+  return n
 }
 
 /** 洋室のラベルを位置順（北→南、西→東）で「洋室1..n」に振り直す */
@@ -113,6 +125,12 @@ export function runTrial(cfg: PlanConfig, seed: number, t: number, opts: TrialOp
   const st = two ? drawStair(rng, plate2, partial ? (stairEastWest ? 'E' : 'W') : undefined) : null
   if (two && !st) return fail('place1')
   const prog = buildProgram(cfg, studyOn2F)
+  const stairOnly = st ? st.stair.w * st.stair.h : 0
+  const mouthArea = st ? st.mouth.w * st.mouth.h : 0
+  // 1F のリビング階段は口の前を LDK が覆う（予約しない）ので口の分を数えない
+  if (minAreaSum(prog.f1) + stairOnly + (living ? 0 : mouthArea) > W * H) return fail('place1')
+  // 2F も 1F の前に見る（結果は同じで、1F の修復の時間を省く。失敗の分類だけが place2 に寄る）
+  if (two && minAreaSum(prog.f2) + stairOnly + mouthArea > plate2.W * plate2.H) return fail('place2')
   const stairRoom = st ? mk('stair', st.stair.x, st.stair.y, st.stair.w, st.stair.h) : null
 
   // 1F
@@ -141,12 +159,13 @@ export function runTrial(cfg: PlanConfig, seed: number, t: number, opts: TrialOp
       {
         W, H, plate: plate2, isFirst: false, entryShape,
         fixed: [stairRoom], reserved: [st.mouth],
+        lower: rooms1.filter((r) => r.type !== 'void'),
         ...(ldk1 ? { ldk1: { x: ldk1.x, y: ldk1.y, w: ldk1.w, h: ldk1.h } } : {}),
       },
       prog.f2,
     )
     if (!solid2) return fail('place2')
-    const rooms2 = repairFloor(rrng, solid2, { W, H, plate: plate2, mouth: st.mouth, rules: {}, entryShape }, repair)
+    const rooms2 = repairFloor(rrng, solid2, { W, H, plate: plate2, mouth: st.mouth, rules: {}, entryShape, lower: rooms1.filter((r) => r.type !== 'void') }, repair)
     const v2 = floorViolations(rooms2, plate2, {}, entryShape)
     if (v2.length) return fail('floor2', v2)
     const floor2: Floor = { label: '2F', rooms: relabelBeds(rooms2) }
@@ -165,5 +184,9 @@ export function runTrial(cfg: PlanConfig, seed: number, t: number, opts: TrialOp
   }
   const pv = planViolations(plan, cfg)
   if (pv.length) return fail('plan', pv)
+  if (two) {
+    const ck = chokkaRate(plan)
+    if (ck !== null && ck < CHOKKA_MIN) return fail('chokka')
+  }
   return { plan, repair }
 }

@@ -68,7 +68,7 @@ export function scoredPlan(plan: Plan): ScoredPlan {
 export function generateCandidates(cfg: PlanConfig, seed: number, opts: RandomOptions = {}): { candidates: Candidate[]; stats: RandomStats } {
   const t0 = Date.now()
   const cutoff = cutoffFor(cfg, opts.cutoff)
-  const fails: Record<TrialFail, number> = { footprint: 0, place1: 0, floor1: 0, place2: 0, floor2: 0, plan: 0 }
+  const fails: Record<TrialFail, number> = { footprint: 0, place1: 0, floor1: 0, place2: 0, floor2: 0, plan: 0, chokka: 0 }
   const repair = { absorbMoves: 0, closets: 0, carved: 0, evals: 0 }
   const valid: Candidate[] = []
   let t = 0

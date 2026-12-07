@@ -56,3 +56,37 @@ export const BATCH = 3
 /** 個室のクローゼットの厚さと、切り出せる辺の長さの範囲（slicing.ts と同じ見た目: 厚さ 2、長さ 4〜8） */
 export const CLOSET_DEPTH = 2
 export const CLOSET_LEN: readonly [number, number] = [4, 8]
+
+/**
+ * PR4 の品質改善の調整値（seed 1〜3 の計測で確定。GEN_VERSION 15 の本番とは別。値を変えると同じ (cfg, seed, t) から別の案が出る）。
+ *
+ * 位置の引き方（place.ts）: 候補位置の重み = exp(CONTACT_BIAS × 接触率 + ALIGN_BIAS × 1F の壁との一致率 + FLUSH_BIAS × ぴったり接する辺の数)。
+ *   接触率 = 部屋の外周のうち、既に置いた部屋・予約・板の外に接する割合（隙間を作りにくくする）。
+ *   一致率（2F だけ）= 外周のうち、1F の部屋の辺（壁）の真上に乗る割合。
+ *   辺の数 = 外側がすべて塞がっている辺（既存の部屋・予約・板の外）の数（0〜4）。
+ */
+export const CONTACT_BIAS = 1
+export const ALIGN_BIAS = 40
+export const FLUSH_BIAS = 2
+
+/** 圧縮フェーズ（repair.ts）: 反復の上限と、短辺 2 以下のホールの面積の重み（費用 = ホール面積 + 重み × 細いホールの面積） */
+export const COMPACT_ITER = 12
+export const THIN_HALL_W = 1
+
+/**
+ * ホール片の収納化（repair.ts）: 余りのホールを、収納のない個室のクローゼット（奥行 2・長さ 4〜8）か、持ち主のない納戸（面積 6〜16）にする。
+ * 面積 16 を超えるホールは角から納戸の大きさを切り出す。1 階分に作る納戸の上限は STORE_MAX
+ */
+export const STORE_MAX = 2
+/** 収納化を行う条件: その階のホールが、階段の口 + 床面積のこの比を超える（0 なら常に試す） */
+export const STORE_EXCESS = 0.06
+
+/** 直下率（chokka.ts の chokkaRate）がこれ未満の 2 階建ての試行は候補にしない（生成側の絞り込み。採点・ハード制約ではない） */
+export const CHOKKA_MIN = 0.4
+
+/** 実験値の置き場（env で上書きできる。計測用。確定した値は既定値） */
+const envNum = (k: string, d: number) => (typeof process !== 'undefined' && process.env[k] !== undefined ? Number(process.env[k]) : d)
+/** 居室（HABITABLE）を板の角（南北と東西の外壁の両方に接する位置）に寄せる重み。exp(CORNER_BIAS × 角)。0 で無効（二面採光のため） */
+export const CORNER_BIAS = envNum('CORNER', 2)
+/** 板の余裕に応じて部屋の面積の上限を最大面積の側へ寄せる強さ（place.ts の drawSize）。0 で無効 */
+export const ADAPT_GROW = envNum('ADAPT', 2)
