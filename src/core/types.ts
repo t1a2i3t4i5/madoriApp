@@ -180,6 +180,8 @@ export interface Plan {
   kaiyu?: true
   /** シューズクロークを選んだ案（入力で選んだときだけ付ける。GEN_VERSION 13）。1F に SC がある。名前・タグ・解説文が参照する（リビング階段の SC の変種には付けない） */
   shoeCloak?: true
+  /** 新エンジンの案が、どの試行から作られたか（seed と試行番号 t。planKey `r-<条件>-<seed>-<t>` の元。R-COMPAT-21）。現行エンジンの案にはない */
+  trial?: { seed: number; t: number }
 }
 
 /** スコア内訳の項目名（重みは score.ts の SCORE_WEIGHTS。型の循環を避けるため、キーの型はここに置く） */
@@ -200,7 +202,7 @@ export interface ScoredPlan extends Plan {
  * 案の識別子。v1: "アーキタイプ-幅x高さ"（例: "2-18x14"）。
  * v2: 末尾に変種 "-" + stairEnd + rev4桁 + shift（例: "1-16x14-E01000"）。同じ条件なら1つの案に対応する
  */
-export type PlanKey = `${ArchId}-${number}x${number}` | `${ArchId}-${number}x${number}-${string}`
+export type PlanKey = `${ArchId}-${number}x${number}` | `${ArchId}-${number}x${number}-${string}` | `r-${string}`
 // 部分二階は末尾に -p<W2>x<H2>（例: "1-18x14-E01000-p12x14"）。強モード（Variant.closet）の案は末尾に -k、SC あり（Variant.sc）はさらに末尾に -s、端寄せ（Variant.endAlign）は -e
 
 export interface Edge {
