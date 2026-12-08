@@ -205,16 +205,19 @@ describe('carveFloor（割り付け後の収納化）', () => {
     // v16 実測: 新エンジンの repair.ts（ホール片の収納化 1c）が持ち主のない納戸（面積 6〜16・短辺 2 以上）を直接作るので、
     // 奥行 2 の持ち主のない store も「納戸」になる（seed 1・全 ALL 条件で 1838 室）。旧基準は「持ち主のない奥行3以上だけが納戸」。
     // 持ち主のない奥行 2 の store は納戸・収納のどちらもありうるので、名前の一致は見ない（納戸は持ち主なしに限る、で固定）
-    // なお旧検査「持ち主のある store は『収納』」は復活させていない。v16 を動かして確かめたところ、seed 1・全 ALL 条件の提示案に
-    // 持ち主のある store は 0 室（持ち主の付く収納は repair・carve で closet になるため type が store のまま残らない）で、検査が空振りになるため
+    // なお旧検査「持ち主のある store は『収納』」は復活させていない。seed 1・全 ALL 条件の全候補（candidatesOf）で
+    // 持ち主のある store は 0 室（持ち主の付く収納は repair・carve で closet になるため type が store のまま残らない）で、検査が空振りになるため。
+    // 番兵（ownedStore）で 0 を固定する。将来の版で持ち主のある store が出たらここが落ちるので、旧検査を復活させる
     let nando = 0
     let fatSeen = 0
+    let ownedStore = 0
     for (const { cfg } of ALL) {
       for (const p of candidatesOf(cfg, 1)) {
         for (const fl of p.floors) {
           for (const r of fl.rooms) {
             if (r.type !== 'store') continue
             const msg = `${label(p)} ${r.x},${r.y},${r.w},${r.h}`
+            if (r.of) ownedStore++
             if (r.name === '納戸') {
               nando++
               expect(r.of, msg).toBeUndefined()
@@ -229,6 +232,8 @@ describe('carveFloor（割り付け後の収納化）', () => {
     }
     expect(nando).toBeGreaterThan(0)
     expect(fatSeen).toBeGreaterThan(0)
+    // 番兵: 持ち主のある store は全候補で 0 室（出てきたら「持ち主のある store は『収納』」の旧検査を復活させる）
+    expect(ownedStore).toBe(0)
   }, 120_000)
 
   it('持ち主のない収納（奥行2・2×4 以上）を、収納のない個室のクローゼットに付け替える', () => {
