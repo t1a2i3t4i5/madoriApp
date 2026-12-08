@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
+import { withoutGenCache } from '../test/genCache.setup'
+import { generateRandom } from './random/engine'
 import { candidatesOf, generatePlans, selectPlans } from './generate'
 import { planSignature } from './diversity'
 import { shortSideViolations } from './validate'
@@ -41,9 +43,12 @@ describe('人気条件での生成', () => {
 
     it(`${name}: 同じseed+入力で同じ結果（再現性）`, () => {
       for (const seed of SEEDS) {
-        expect(JSON.stringify(generatePlans(cfg, seed))).toBe(JSON.stringify(generatePlans(cfg, seed)))
+        // generatePlans は結果メモ・ファイルキャッシュを通るので、キャッシュを外して2回とも計算させた結果と比べる
+        const [a, b] = withoutGenCache(() => [generateRandom(cfg, seed).plans, generateRandom(cfg, seed).plans] as const)
+        expect(JSON.stringify(a)).toBe(JSON.stringify(b))
+        expect(JSON.stringify(generatePlans(cfg, seed))).toBe(JSON.stringify(a))
       }
-    })
+    }, 120_000)
   }
 
   // R-EVAL-24、R-VERIFY-06: 最小の短辺を入れても人気3条件が3案を保つ

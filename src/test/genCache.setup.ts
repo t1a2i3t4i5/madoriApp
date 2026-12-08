@@ -1,12 +1,12 @@
 // テスト専用: 生成結果（候補と stats）のファイル間キャッシュ。vitest の setupFiles から読まれる。
 // キー = 条件・seed・オプション + src/core のソース（*.test.ts 以外）のハッシュ + GEN_VERSION。
-// ソースが変われば別のキーになるので、古い結果は使われない（古いファイルは残るだけ）。
+// ソースが変われば別のキーになるので、古い結果は使われない。古い版のファイル（書きかけの .tmp を含む）は起動時に消す。
 // 無効化: MADORI_GEN_CACHE=0
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { GEN_VERSION } from '../core/generate'
-import { setCandidateStore, type CandidatePool } from '../core/random/engine'
+import { setCandidateStore, type CandidatePool, type CandidateStore } from '../core/random/engine'
 
 const ROOT = process.cwd()
 const SRC = join(ROOT, 'src/core')
@@ -33,11 +33,32 @@ function sourceHash(): string {
   return h.digest('hex').slice(0, 16)
 }
 
+let store: CandidateStore | null = null
+
+/** 再現性の検証用: fn の間だけキャッシュを外し、中の生成を必ず計算させる（終わったら元の store に戻す） */
+export function withoutGenCache<T>(fn: () => T): T {
+  setCandidateStore(null)
+  try {
+    return fn()
+  } finally {
+    setCandidateStore(store)
+  }
+}
+
 if (process.env.MADORI_GEN_CACHE !== '0') {
   mkdirSync(DIR, { recursive: true })
   const ver = `v${GEN_VERSION}-${sourceHash()}`
+  // 現行版のプレフィックスで始まらないファイルだけを消す（現行版のファイルは他ワーカーが使用中でも触らない）
+  for (const name of readdirSync(DIR)) {
+    if (name.startsWith(`${ver}-`)) continue
+    try {
+      unlinkSync(join(DIR, name))
+    } catch {
+      /* 他ワーカーが先に消した等は無視 */
+    }
+  }
   const fileOf = (key: string) => join(DIR, `${ver}-${createHash('sha1').update(key).digest('hex')}.json`)
-  setCandidateStore({
+  store = {
     get(key) {
       const f = fileOf(key)
       if (!existsSync(f)) return undefined
@@ -57,5 +78,6 @@ if (process.env.MADORI_GEN_CACHE !== '0') {
         /* キャッシュは補助なので、書けなくてもテストは続ける */
       }
     },
-  })
+  }
+  setCandidateStore(store)
 }
