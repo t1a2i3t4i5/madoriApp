@@ -67,7 +67,35 @@ export function scoredPlan(plan: Plan): ScoredPlan {
  * 打ち切りは件数だけ（R-GEN-17）: 検証通過が maxValid 件に達するか、試行が maxTrials に達したとき。
  * 左右反転の重複（sig / sigM）は先着（試行番号が小さい方）を残し、スコア降順（同点は先着順）に並べる
  */
-export function generateCandidates(cfg: PlanConfig, seed: number, opts: RandomOptions = {}): { candidates: Candidate[]; stats: RandomStats } {
+export function generateCandidates(cfg: PlanConfig, seed: number, opts: RandomOptions = {}): CandidatePool {
+  if (!externalStore) return computeCandidates(cfg, seed, opts)
+  const key = `${cfgId(cfg)}#${seed}#${opts.entryShape === false ? 'e0' : 'e1'}#${JSON.stringify(opts.cutoff ?? null)}`
+  const hit = externalStore.get(key)
+  if (hit) return hit
+  const r = computeCandidates(cfg, seed, opts)
+  externalStore.set(key, r)
+  return r
+}
+
+export interface CandidatePool {
+  candidates: Candidate[]
+  stats: RandomStats
+}
+
+/**
+ * 候補のプールの外部キャッシュの差し込み口（テスト専用。vitest の setupFiles が登録する。本番では登録されず、挙動は従来どおり）。
+ * 本体には Node 専用の import を入れない。キーには条件・seed・オプションだけを渡す（ソースの版は登録する側が持つ）
+ */
+export interface CandidateStore {
+  get(key: string): CandidatePool | undefined
+  set(key: string, value: CandidatePool): void
+}
+let externalStore: CandidateStore | null = null
+export function setCandidateStore(store: CandidateStore | null): void {
+  externalStore = store
+}
+
+function computeCandidates(cfg: PlanConfig, seed: number, opts: RandomOptions): CandidatePool {
   const t0 = Date.now()
   const cutoff = cutoffFor(cfg, opts.cutoff)
   const fails: Record<TrialFail, number> = { footprint: 0, place1: 0, floor1: 0, place2: 0, floor2: 0, plan: 0, chokka: 0 }

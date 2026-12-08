@@ -11,6 +11,7 @@ import { randomIndependentViolations } from './independent'
 import { trialRng } from './rng'
 import { runTrial } from './trial'
 import { chokkaRate } from '../chokka'
+import { withoutGenCache } from '../../test/genCache.setup'
 
 /** 人気6 = CONDITIONS の先頭3件 + PARTIAL_CONDITIONS の先頭3件（fixtureSamples.ts と同じ定義） */
 const POPULAR = [...CONDITIONS.slice(0, 3), ...PARTIAL_CONDITIONS.slice(0, 3)]
@@ -113,8 +114,8 @@ function stripScore(p: ScoredPlan): Plan {
 describe('決定的再現性', () => {
   it('同じ (cfg, seed) を2回生成すると、案・試行番号・統計（時間を除く）が完全に一致する', () => {
     for (const { cfg } of [CONDITIONS[1]!, CONDITIONS[0]!, PARTIAL_CONDITIONS[2]!]) {
-      const a = generateRandom(cfg, 20261121)
-      const b = generateRandom(cfg, 20261121)
+      // ファイルキャッシュを外して、2回とも実際に計算させる
+      const [a, b] = withoutGenCache(() => [generateRandom(cfg, 20261121), generateRandom(cfg, 20261121)] as const)
       expect(canon(a.plans)).toBe(canon(b.plans))
       expect(a.trials).toEqual(b.trials)
       expect(canon(without(a.stats))).toBe(canon(without(b.stats)))
