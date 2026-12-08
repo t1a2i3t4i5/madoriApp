@@ -78,6 +78,8 @@ describe('部分二階の生成', () => {
 
 describe('部分二階の feasibility / 診断', () => {
   // 部分二階の診断の固定値（26坪/個室3/吹抜）は golden-partial の diagnoses が持つ。診断の本体は random/diagnose.ts
+  // v16 実測: 26坪/個室4 は feasibility が不可（2F の板が延床の 45% 以下に限られ、2階の部屋の最小面積の合計が乗らない。延床は約 27 坪以上必要）。
+  // 28坪は可になるので、旧入力（28坪）ではこの検査は成り立たない
   it('2F の最低面積が 延床×0.45 に収まらなければ不可。代替の先頭は総二階（総二階なら可）', () => {
     const cfg = cfgOf(26, 4, [], 'partial')
     const f = feasibility(cfg)
@@ -96,13 +98,16 @@ describe('部分二階の feasibility / 診断', () => {
     }
   })
 
-  it('部分二階で3案に満たないとき、診断の代替の先頭に総二階（3案が出ると確かめ済み）と部分二階向けの理由', () => {
+  // v16 実測（seed 1）: 32坪/個室4/吹抜/部分二階は 0 案（3案に満たない）。34坪は 3 案そろうので、旧入力（34坪）ではこの検査は成り立たない
+  it('部分二階で3案に満たないとき、診断の代替の先頭は総二階（3案が出ると確かめ済み）', () => {
     const cfg = cfgOf(32, 4, ['void'], 'partial')
     expect(feasibility(cfg).ok).toBe(true)
     expect(generatePlans(cfg, 1).length).toBeLessThan(3)
     const d = diagnoseEmpty(cfg)
-    // 新エンジンの理由は面積ベース（zeroReason）で「部分二階」の語は出ない。旧エンジンの診断は語を含めていた
-    expect(d.reason).toContain('2階')
+    // 新エンジンの理由は面積ベース（zeroReason）で「部分二階」の語は出ない。旧エンジンの診断は語を含めていた。
+    // 部分二階に固有の検査として、2F の板がボトルネックであること（2階の最小面積の合計が床面積の 92%）を理由の文言で確かめる。
+    // 実質的な検証は次の alts[0]（代替の先頭が総二階）のほう
+    expect(d.reason).toContain('2階（最小面積の合計は床面積の92%）')
     expect(d.alts[0]?.patch.story).toBe('full')
     expect(d.alts.length).toBeLessThanOrEqual(3)
     for (const a of d.alts) expect(generatePlans({ ...cfg, feats: [...cfg.feats], ...a.patch }, 1), a.label).toHaveLength(3)

@@ -42,8 +42,8 @@ describe('explainPlan: 二面採光の節（GEN_VERSION 7。1文目の節。双�
     expect(rate((p) => p.floors.length === 2)).toBeGreaterThanOrEqual(0.7)
     expect(rate((p) => p.floors.length === 1)).toBeGreaterThanOrEqual(0.1)
     // v16 実測: 2階建て 81.9%（177/216）・平屋 100%（72/72）。旧基準は 平屋 < 50%（v15 実測 12.5%。常套句にならない）。
-    // 新エンジンの平屋は提示案の LDK がすべて二面に窓を持つ（角に置かれる）ので、上限は外した（≤ 1）。「二面に窓がある」の文が平屋で常に出る＝常套句化は新エンジンの性質。下限は据え置き
-    expect(rate((p) => p.floors.length === 1)).toBeLessThanOrEqual(1)
+    // 新エンジンの平屋は提示案の LDK がすべて二面に窓を持つ（角に置かれる）ので上限のアサーションは削除した（割合の ≤ 1 は常に成り立つ空の検査）。
+    // 「二面に窓がある」の文が平屋で常に出る＝常套句化は新エンジンの性質で、CLAUDE.md の v16 の実測に記録した。下限は据え置き
     for (const { cfg, p } of shown) {
       const n = sentenceCount(explainPlan(cfg, p)) - (p.floors[1]?.fp ? 1 : 0)
       expect(n).toBeGreaterThanOrEqual(2)

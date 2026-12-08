@@ -263,7 +263,7 @@ describe('コンポーネントの描画', () => {
     // 旧版は 30坪/2階/個室3 の最初の案で描けたが、新エンジンの2階建てではほとんど描けない（ランドリーが小さい・戸口で通路が塞がる）ので、平屋の条件で確かめる
     const lcfg = { ...defined(CONDITIONS[1]).cfg, feats: ['laundry'] } as typeof cfg
     // 面積・短辺の条件を満たしても、ドアの弧・開口・勝手口の通路を避けて 2 セル以上が取れないとパイプは描かない（dryPipeLine が null）。
-    // v16 実測は下のコメント。旧版は条件を満たす最初の案を選んでいたが、新エンジンでは最初の案が null になることがあるので、パイプが取れる案を選ぶ
+    // v16 実測は上のコメント。旧版は条件を満たす最初の案を選んでいたが、新エンジンでは最初の案が null になることがあるので、パイプが取れる案を選ぶ
     const withPipe = (p: (typeof plans)[number]) => {
       const rooms = p.floors[0]?.rooms ?? []
       const doors = computeDoors(rooms)
